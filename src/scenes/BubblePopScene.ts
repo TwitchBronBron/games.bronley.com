@@ -225,6 +225,25 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private handleResize() {
+        const prevSize = this.bubbleSize;
+        this.computeSizing();
+
+        if (prevSize !== this.bubbleSize) {
+            const topMargin = this.getTopMargin();
+            const updateBubbleSize = (bubble: Sprite) => {
+                bubble.displayWidth = this.bubbleSize;
+                bubble.displayHeight = this.bubbleSize;
+            };
+            this.bubbleBucket.forEach(updateBubbleSize);
+            this.bubbles.forEach(bubble => {
+                const col = Math.round((bubble.x - prevSize / 2) / prevSize);
+                const row = Math.round((bubble.y - topMargin - prevSize / 2) / prevSize);
+                updateBubbleSize(bubble);
+                bubble.x = col * this.bubbleSize + this.bubbleSize / 2;
+                bubble.y = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
+            });
+        }
+
         // Reposition UI elements
         this.repositionProgressCounter();
         this.repositionButtons();
@@ -539,8 +558,7 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private computeSizing() {
-        const minDim = Math.min(this.scale.gameSize.width, this.scale.gameSize.height);
-        this.bubbleSize = Math.max(72, Math.min(140, Math.round(minDim / 5.2)));
+        this.bubbleSize = Math.max(64, Math.min(200, Math.floor(this.scale.gameSize.width / 5)));
 
         const bubble = this.createBubble(0, 0);
         this.bubbleWidth = bubble.displayWidth;
