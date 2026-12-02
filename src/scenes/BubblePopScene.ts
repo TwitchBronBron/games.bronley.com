@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
+import { clearVictory, showVictory } from '../gameBridge';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -43,6 +44,7 @@ export default class BubblePopScene extends Phaser.Scene {
      * Flag to prevent bubble creation during reset
      */
     private isResetting = false;
+    private isFinalized = false;
 
     preload() {
         this.load.image('bubble', 'assets/images/bubble.png');
@@ -54,6 +56,8 @@ export default class BubblePopScene extends Phaser.Scene {
 
     create() {
         console.log('create bubble scene');
+        this.isFinalized = false;
+        clearVictory();
         this.loadSettings(); // Load saved settings before creating the scene
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
         this.addSettingsButton();
@@ -387,8 +391,19 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     finalize() {
-        playSound(this, 'victory');
-        this.addPlayAgainButton();
+        if (this.isFinalized) return;
+        this.isFinalized = true;
+
+        try {
+            playSound(this, 'victory');
+        } catch (e) {
+            console.warn('Victory sound failed:', e);
+        }
+
+        showVictory(() => {
+            this.cleanupBubbles();
+            this.scene.restart();
+        });
     }
 
     private cleanupBubbles(preserveSettingsPanel = false) {
@@ -538,12 +553,12 @@ export default class BubblePopScene extends Phaser.Scene {
             onComplete: () => {
                 bubble.destroy();
 
-                // Try to fill this spot with a bubble from the bucket
-                this.fillSpecificSpot(bubbleX, bubbleY);
-
                 // Check if we've depleted the entire bucket (win condition) - but not in infinite mode
                 if (this.TOTAL_BUBBLES !== -1 && this.bubblesPopped >= this.TOTAL_BUBBLES) {
                     this.finalize();
+                } else {
+                    // Try to fill this spot with a bubble from the bucket
+                    this.fillSpecificSpot(bubbleX, bubbleY);
                 }
             }
         });

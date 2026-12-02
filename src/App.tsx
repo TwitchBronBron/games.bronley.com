@@ -1,7 +1,7 @@
 import { onCleanup, onMount, Show } from 'solid-js';
 import Phaser from 'phaser';
 import { SceneName } from './constants';
-import { activeScene, launchScene, registerGame } from './gameBridge';
+import { activeScene, launchScene, registerGame, triggerPlayAgain, victoryAction } from './gameBridge';
 import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
@@ -106,6 +106,22 @@ export default function App() {
           <span class="home-btn__icon" aria-hidden="true">🏠</span>
           <span class="home-btn__text">Games</span>
         </button>
+      </Show>
+
+      <Show when={victoryAction()}>
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="You Win!">
+          <div class="victory-card">
+            <div class="victory-emoji" aria-hidden="true">🎉</div>
+            <h2 class="victory-title">Awesome!</h2>
+            <button
+              type="button"
+              class="play-again-btn"
+              onClick={triggerPlayAgain}
+            >
+              Play Again!
+            </button>
+          </div>
+        </div>
       </Show>
     </div>
   );

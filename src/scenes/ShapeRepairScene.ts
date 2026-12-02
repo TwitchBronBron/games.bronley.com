@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
+import { clearVictory, showVictory } from '../gameBridge';
 import { playSound, preloadSound, randomInt, spliceRandom } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -23,6 +24,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
     create() {
         console.log('create shape scene');
+        clearVictory();
         this.reset();
 
         //break the window into quadrants. We always need an even number of quadrants
@@ -121,8 +123,14 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
 
     private finishRound() {
-        playSound(this, 'victory');
-        this.addPlayAgainButton();
+        try {
+            playSound(this, 'victory');
+        } catch (e) {
+            console.warn('Victory sound failed:', e);
+        }
+        showVictory(() => {
+            this.scene.restart();
+        });
     }
 
 
