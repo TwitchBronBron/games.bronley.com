@@ -56,7 +56,7 @@ export default class BubblePopScene extends Phaser.Scene {
         console.log('create bubble scene');
         this.loadSettings(); // Load saved settings before creating the scene
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
-        this.addBackButton();
+        this.addSettingsButton();
         this.addProgressCounter();
         this.computeSizing();
         this.createBubbleGrid();
@@ -255,31 +255,12 @@ export default class BubblePopScene extends Phaser.Scene {
     private repositionButtons() {
         const scaleFactor = this.getUIScaleFactor();
 
-        if (this.backButton) {
-            // Scale the back button - make it larger on mobile
-            const backFontSize = Math.round(60 * scaleFactor); // Increased from 48 to 60
-            const backPaddingH = Math.round(25 * scaleFactor); // Increased from 20 to 25
-            const backPaddingV = Math.round(12 * scaleFactor); // Increased from 10 to 12
-
-            this.backButton.setStyle({ fontSize: `${backFontSize}px` });
-            this.backButton.setPadding(backPaddingH, 0, backPaddingH, backPaddingV);
-        }
-
         if (this.settingsButton) {
-            // Scale the settings button - make it larger on mobile
-            const settingsFontSize = Math.round(45 * scaleFactor); // Increased from 36 to 45
-            const settingsPadding = Math.round(18 * scaleFactor); // Increased from 15 to 18
-            const settingsPaddingV = Math.round(12 * scaleFactor); // Increased from 10 to 12
+            const settingsFontSize = Math.round(40 * scaleFactor);
+            const settingsPadding = Math.round(16 * scaleFactor);
+            const settingsPaddingV = Math.round(10 * scaleFactor);
 
-            // Reposition it relative to the back button
-            if (this.backButton) {
-                const backButtonBounds = this.backButton.getBounds();
-                const settingsX = backButtonBounds.right + (Math.round(25 * scaleFactor) * 0.5); // Adjusted spacing
-                const settingsY = backButtonBounds.centerY;
-
-                this.settingsButton.setPosition(settingsX, settingsY);
-            }
-
+            this.settingsButton.setPosition(Math.max(150, Math.round(150 * scaleFactor)), Math.round(36 * scaleFactor));
             this.settingsButton.setStyle({ fontSize: `${settingsFontSize}px` });
             this.settingsButton.setPadding(settingsPadding, settingsPaddingV, settingsPadding, settingsPaddingV);
         }
@@ -437,7 +418,6 @@ export default class BubblePopScene extends Phaser.Scene {
         this.particleManagers.clear();
     }
 
-    private backButton!: Text;
     private settingsButton!: Text;
     private progressText!: Text;
     private progressHint!: Text;
@@ -566,46 +546,20 @@ export default class BubblePopScene extends Phaser.Scene {
         // No need to delete from bubbles set since it was never added
     }
 
-    private addBackButton() {
-        // Use the same scaling system as repositionButtons - make buttons larger on mobile
+    private addSettingsButton() {
         const scaleFactor = this.getUIScaleFactor();
-        const backButtonFontSize = Math.round(60 * scaleFactor); // Increased from 48 to 60
-        const backPaddingH = Math.round(25 * scaleFactor); // Increased from 20 to 25
-        const backPaddingV = Math.round(12 * scaleFactor); // Increased from 10 to 12
+        const settingsButtonFontSize = Math.round(40 * scaleFactor);
+        const settingsPadding = Math.round(16 * scaleFactor);
+        const settingsPaddingV = Math.round(10 * scaleFactor);
 
-        this.backButton = this.add.text(10, 10, '←', {
-            fontSize: `${backButtonFontSize}px`,
-            color: 'white'
-        })
-            .setOrigin(0)
-            .setPadding(backPaddingH, 0, backPaddingH, backPaddingV)
-            .setStyle({ backgroundColor: '#111' })
-            .setInteractive({ useHandCursor: true })
-            .on('pointerdown', (pointer: Phaser.Input.Pointer, localX: number, localY: number, event: Phaser.Types.Input.EventData) => {
-                event.stopPropagation();
-                this.scene.restart();
-                this.scene.switch(SceneName.TitleScene);
-            })
-            .setDepth(10)
-            .on('pointerover', () => this.backButton.setStyle({ fill: '#f39c12' }))
-            .on('pointerout', () => this.backButton.setStyle({ fill: '#FFF' }))
+        const settingsButtonX = Math.max(150, Math.round(150 * scaleFactor));
+        const settingsButtonY = Math.round(36 * scaleFactor);
 
-        // Calculate settings button dimensions using the same scaling system - make it larger on mobile
-        const settingsButtonFontSize = Math.round(45 * scaleFactor); // Increased from 36 to 45
-        const settingsPadding = Math.round(18 * scaleFactor); // Increased from 15 to 18
-        const settingsPaddingV = Math.round(12 * scaleFactor); // Increased from 10 to 12
-
-        // Calculate position for settings button to be next to back button
-        const backButtonBounds = this.backButton.getBounds();
-        const settingsButtonX = backButtonBounds.right + (backPaddingH * 0.5);
-        const settingsButtonY = backButtonBounds.centerY;
-
-        // Add settings button next to the back button
         this.settingsButton = this.add.text(settingsButtonX, settingsButtonY, '⚙', {
             fontSize: `${settingsButtonFontSize}px`,
             color: 'white'
         })
-            .setOrigin(0, 0.5) // Center vertically, align left horizontally
+            .setOrigin(0, 0.5)
             .setPadding(settingsPadding, settingsPaddingV, settingsPadding, settingsPaddingV)
             .setStyle({ backgroundColor: '#333' })
             .setInteractive({ useHandCursor: true })
@@ -615,7 +569,7 @@ export default class BubblePopScene extends Phaser.Scene {
             })
             .setDepth(10)
             .on('pointerover', () => this.settingsButton.setStyle({ fill: '#f39c12', backgroundColor: '#555' }))
-            .on('pointerout', () => this.settingsButton.setStyle({ fill: '#FFF', backgroundColor: '#333' }))
+            .on('pointerout', () => this.settingsButton.setStyle({ fill: '#FFF', backgroundColor: '#333' }));
     }
 
     private addPlayAgainButton() {
