@@ -44,7 +44,8 @@ export function launchScene(scene: SceneName) {
   }
 
   if (gameInstance && prev !== scene) {
-    gameInstance.scene.switch(prev, scene);
+    gameInstance.scene.stop(prev);
+    gameInstance.scene.start(scene);
   }
 }
 
