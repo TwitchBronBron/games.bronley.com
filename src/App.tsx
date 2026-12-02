@@ -109,17 +109,26 @@ export default function App() {
       </Show>
 
       <Show when={victoryAction()}>
-        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="You Win!">
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="You Won!">
           <div class="victory-card">
             <div class="victory-emoji" aria-hidden="true">🎉</div>
-            <h2 class="victory-title">Awesome!</h2>
-            <button
-              type="button"
-              class="play-again-btn"
-              onClick={triggerPlayAgain}
-            >
-              Play Again!
-            </button>
+            <h2 class="victory-title">You Won!</h2>
+            <div class="victory-actions">
+              <button
+                type="button"
+                class="play-again-btn"
+                onClick={triggerPlayAgain}
+              >
+                Play Again!
+              </button>
+              <button
+                type="button"
+                class="pick-game-btn"
+                onClick={() => launchScene(SceneName.TitleScene)}
+              >
+                Pick a Game
+              </button>
+            </div>
           </div>
         </div>
       </Show>
