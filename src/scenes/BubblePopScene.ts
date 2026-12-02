@@ -496,7 +496,7 @@ export default class BubblePopScene extends Phaser.Scene {
         const bubbleY = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
 
         const v = 50;
-        // One-shot burst of particles so it never emits infinitely
+        // Original splatter burst capped at 100ms so it can never emit infinitely
         const particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
             speed: 2000,
             quantity: 5,
@@ -504,9 +504,8 @@ export default class BubblePopScene extends Phaser.Scene {
             scale: { min: 0.05, max: 0.1 },
             x: { min: -v, max: v },
             y: { min: -v, max: v },
-            emitting: false
+            duration: 100
         });
-        particleManager.explode(10);
 
         // Track particle manager for cleanup
         this.particleManagers.add(particleManager);
