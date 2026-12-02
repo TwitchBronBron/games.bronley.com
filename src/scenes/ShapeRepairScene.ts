@@ -109,7 +109,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         var playAgain = this.add.text(this.cameras.main.centerX, this.cameras.main.centerY, 'Play Again', { fontSize: '48px', color: 'white' })
             .setOrigin(.5)
             .setPadding(50)
-            .setResolution(10)
+            .setResolution(Math.min(window.devicePixelRatio || 1, 2))
             .setStyle({ backgroundColor: 'green' })
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => {

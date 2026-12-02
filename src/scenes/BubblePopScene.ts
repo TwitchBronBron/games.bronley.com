@@ -616,7 +616,7 @@ export default class BubblePopScene extends Phaser.Scene {
         })
             .setOrigin(.5)
             .setPadding(padding)
-            .setResolution(10)
+            .setResolution(Math.min(window.devicePixelRatio || 1, 2))
             .setStyle({ backgroundColor: 'green' })
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', (pointer: Phaser.Input.Pointer, localX: number, localY: number, event: Phaser.Types.Input.EventData) => {
