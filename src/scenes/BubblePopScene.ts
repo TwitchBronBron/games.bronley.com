@@ -496,7 +496,7 @@ export default class BubblePopScene extends Phaser.Scene {
         const bubbleY = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
 
         const v = 50;
-        // Original splatter burst capped at 100ms so it can never emit infinitely
+        // One-shot splatter burst (35 sparks matches the 100ms multi-frame burst)
         const particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
             speed: 2000,
             quantity: 5,
@@ -504,8 +504,9 @@ export default class BubblePopScene extends Phaser.Scene {
             scale: { min: 0.05, max: 0.1 },
             x: { min: -v, max: v },
             y: { min: -v, max: v },
-            duration: 100
+            emitting: false
         });
+        particleManager.explode(35);
 
         // Track particle manager for cleanup
         this.particleManagers.add(particleManager);
@@ -516,10 +517,15 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         });
 
-        playSound(this, 'pop');
+        try {
+            playSound(this, 'pop');
+        } catch (e) {
+            console.warn('Pop sound failed:', e);
+        }
 
-        // Remove bubble from active set and increment popped count
+        // Remove bubble from active set and disable further taps immediately
         this.bubbles.delete(bubble);
+        bubble.disableInteractive();
         this.bubblesPopped++;
         this.updateProgressCounter();
 
@@ -530,9 +536,7 @@ export default class BubblePopScene extends Phaser.Scene {
             ease: 'Sine.easeInOut',
             duration: 100,
             onComplete: () => {
-                if (bubble.active) {
-                    bubble.destroy();
-                }
+                bubble.destroy();
 
                 // Try to fill this spot with a bubble from the bucket
                 this.fillSpecificSpot(bubbleX, bubbleY);
