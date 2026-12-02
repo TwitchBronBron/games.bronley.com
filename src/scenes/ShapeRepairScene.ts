@@ -52,15 +52,25 @@ export default class ShapeRepairScene extends Phaser.Scene {
         }
         console.log('Total pairs created:', this.pairsRemaining);
 
-        this.input.on('drag', function (pointer: Pointer, gameObject: Sprite, dragX: number, dragY: number) {
+        let isPairHighlighted = false;
+
+        this.input.on('drag', (pointer: Pointer, gameObject: Sprite, dragX: number, dragY: number) => {
             gameObject.x = dragX;
             gameObject.y = dragY;
+
+            const partner = this.shapePairMap.get(gameObject);
+            const inZone = Boolean(partner && this.shapesCollide(gameObject, partner));
+            if (partner && inZone !== isPairHighlighted) {
+                isPairHighlighted = inZone;
+                this.setPairHighlight(gameObject, partner, inZone);
+            }
         });
 
         const dragstartPositions = new Map<GameObject, { x: number; y: number; }>();
         this.input.on('dragstart', (pointer: Pointer, sprite: Sprite, dragX: number, dragY: number) => {
             //draw this sprite on top of everything
             sprite.depth = 1;
+            isPairHighlighted = false;
             dragstartPositions.set(sprite, { x: sprite.x, y: sprite.y });
         });
 
@@ -68,14 +78,11 @@ export default class ShapeRepairScene extends Phaser.Scene {
             //reset zindex of the sprite now that it's not being dragged
             sprite.depth = 0;
 
-            const spriteBounds = sprite.getBounds();
-
             const partner = this.shapePairMap.get(sprite);
-            const partnerBounds = partner?.getBounds();
-
-            console.log('Drag ended. Checking collision between sprite and partner');
-            console.log('Sprite bounds:', spriteBounds);
-            console.log('Partner bounds:', partnerBounds);
+            if (partner && isPairHighlighted) {
+                isPairHighlighted = false;
+                this.setPairHighlight(sprite, partner, false);
+            }
 
             //is this shape overlapping its corresponding pair's actual shape?
             if (partner && this.shapesCollide(sprite, partner)) {
@@ -345,6 +352,19 @@ export default class ShapeRepairScene extends Phaser.Scene {
         } else {
             this.quadrantColumnCount = 4;
             this.quadrantRowCount = 4;
+        }
+    }
+
+    private setPairHighlight(a: Sprite, b: Sprite, active: boolean) {
+        for (const s of [a, b]) {
+            if (!s.active) continue;
+            s.setScale(active ? 1.06 : 1);
+            if (s.postFX) {
+                s.postFX.clear();
+                if (active) {
+                    s.postFX.addGlow(0xffffff, 5, 0, false, 0.25, 16);
+                }
+            }
         }
     }
 
