@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import solidPlugin from 'vite-plugin-solid';
 import replace from '@rollup/plugin-replace';
 
 // Generate build timestamp
@@ -12,6 +13,7 @@ const buildTimestamp = new Date().toLocaleString('en-US', {
 }).replace(/(\d+)\/(\d+)\/(\d+), (\d+:\d+)/, '$3-$1-$2 $4');
 
 export default defineConfig({
+  plugins: [solidPlugin()],
   define: {
     __BUILD_TIMESTAMP__: JSON.stringify(buildTimestamp),
   },
