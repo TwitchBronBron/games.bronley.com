@@ -24,8 +24,17 @@ function loadShapeDifficulty(): ShapeDifficulty {
   return 'medium';
 }
 
+export interface ZoomTileInfo {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  variant: 'bubbles' | 'shapes';
+  image: string;
+}
+
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
-const [transitionState, setTransitionState] = createSignal<'idle' | 'cover-forward' | 'reveal-forward' | 'cover-back' | 'reveal-back'>('idle');
+const [zoomTile, setZoomTile] = createSignal<{ info: ZoomTileInfo; phase: 'expand' | 'fade' } | null>(null);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
@@ -91,16 +100,18 @@ export function triggerPlayAgain() {
 
 let transitionTimer: number | undefined;
 
-export function launchScene(scene: SceneName) {
+export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
   const prev = activeScene();
   if (prev === scene) return;
 
-  const performSwitch = () => {
+  const clearAndSetUrl = () => {
     setVictoryAction(null);
     setShapeSettingsOpen(false);
     setBubbleSettingsOpen(false);
-    setBubbleScore(null);
-    setSettingsHandler(null);
+    if (scene === SceneName.TitleScene) {
+      setBubbleScore(null);
+      setSettingsHandler(null);
+    }
     setActiveScene(scene);
 
     if (typeof window !== 'undefined') {
@@ -112,38 +123,43 @@ export function launchScene(scene: SceneName) {
       }
       window.history.replaceState({}, '', url.toString());
     }
-
-    if (gameInstance) {
-      gameInstance.scene.stop(prev);
-      gameInstance.scene.start(scene);
-    }
   };
 
   if (!gameInstance) {
-    performSwitch();
+    clearAndSetUrl();
     return;
   }
 
   if (transitionTimer !== undefined) {
     window.clearTimeout(transitionTimer);
   }
-  const dir = scene === SceneName.TitleScene ? 'back' : 'forward';
-  setTransitionState(`cover-${dir}`);
 
-  transitionTimer = window.setTimeout(() => {
-    performSwitch();
-    requestAnimationFrame(() => {
-      setTransitionState(`reveal-${dir}`);
+  if (tileInfo) {
+    // Start rendering the new game immediately in the background while the tile zooms up
+    setVictoryAction(null);
+    setShapeSettingsOpen(false);
+    setBubbleSettingsOpen(false);
+    gameInstance.scene.stop(prev);
+    gameInstance.scene.start(scene);
+
+    setZoomTile({ info: tileInfo, phase: 'expand' });
+    transitionTimer = window.setTimeout(() => {
+      clearAndSetUrl();
+      setZoomTile({ info: tileInfo, phase: 'fade' });
       transitionTimer = window.setTimeout(() => {
-        setTransitionState('idle');
-      }, 240);
-    });
-  }, 220);
+        setZoomTile(null);
+      }, 200);
+    }, 260);
+  } else {
+    clearAndSetUrl();
+    gameInstance.scene.stop(prev);
+    gameInstance.scene.start(scene);
+  }
 }
 
 export {
   activeScene,
-  transitionState,
+  zoomTile,
   bubbleCountSetting,
   setBubbleCountSetting,
   bubbleScore,

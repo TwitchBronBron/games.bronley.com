@@ -16,9 +16,9 @@ import {
   shapeDifficulty,
   shapeSettingsOpen,
   swipeToPopSetting,
-  transitionState,
   triggerPlayAgain,
   victoryAction,
+  zoomTile,
   type ShapeDifficulty,
 } from './gameBridge';
 import BubblePopScene from './scenes/BubblePopScene';
@@ -107,7 +107,17 @@ export default function App() {
             <button
               type="button"
               class="game-card game-card--bubbles"
-              onClick={() => launchScene(SceneName.BubblePopScene)}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.BubblePopScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'bubbles',
+                  image: 'assets/images/bubble-tile.png',
+                });
+              }}
             >
               <div class="game-card__art">
                 <img
@@ -122,7 +132,17 @@ export default function App() {
             <button
               type="button"
               class="game-card game-card--shapes"
-              onClick={() => launchScene(SceneName.ShapeRepairScene)}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.ShapeRepairScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'shapes',
+                  image: 'assets/images/shape-tile.png',
+                });
+              }}
             >
               <div class="game-card__art">
                 <img
@@ -305,10 +325,22 @@ export default function App() {
         </div>
       </Show>
 
-      <div
-        class={`scene-transition scene-transition--${transitionState()}`}
-        aria-hidden="true"
-      />
+      <Show when={zoomTile()}>
+        {(tile) => (
+          <div
+            class={`hero-zoom-tile hero-zoom-tile--${tile().info.variant} hero-zoom-tile--${tile().phase}`}
+            style={{
+              '--start-x': `${tile().info.x}px`,
+              '--start-y': `${tile().info.y}px`,
+              '--start-w': `${tile().info.width}px`,
+              '--start-h': `${tile().info.height}px`,
+            }}
+            aria-hidden="true"
+          >
+            <img src={tile().info.image} alt="" draggable={false} />
+          </div>
+        )}
+      </Show>
     </div>
   );
 }
