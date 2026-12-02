@@ -601,12 +601,50 @@ body,
   inset: 0;
   z-index: 50;
   background: radial-gradient(circle at 50% 35%, #62cbff 0%, #33a5e7 65%, #1d7ec2 100%);
-  opacity: 0;
+  box-shadow: 0 0 40px rgba(0, 30, 70, 0.35);
   pointer-events: none;
-  transition: opacity 0.18s ease-in-out;
+  transform: translateX(105%);
+  opacity: 0;
 }
 
-.scene-transition.is-active {
+.scene-transition--cover-forward {
   opacity: 1;
   pointer-events: auto;
+  animation: slide-cover-forward 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.scene-transition--reveal-forward {
+  opacity: 1;
+  animation: slide-reveal-forward 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.scene-transition--cover-back {
+  opacity: 1;
+  pointer-events: auto;
+  animation: slide-cover-back 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.scene-transition--reveal-back {
+  opacity: 1;
+  animation: slide-reveal-back 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes slide-cover-forward {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-reveal-forward {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes slide-cover-back {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-reveal-back {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
 }

@@ -25,7 +25,7 @@ function loadShapeDifficulty(): ShapeDifficulty {
 }
 
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
-const [isTransitioning, setIsTransitioning] = createSignal(false);
+const [transitionState, setTransitionState] = createSignal<'idle' | 'cover-forward' | 'reveal-forward' | 'cover-back' | 'reveal-back'>('idle');
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
@@ -127,18 +127,23 @@ export function launchScene(scene: SceneName) {
   if (transitionTimer !== undefined) {
     window.clearTimeout(transitionTimer);
   }
-  setIsTransitioning(true);
+  const dir = scene === SceneName.TitleScene ? 'back' : 'forward';
+  setTransitionState(`cover-${dir}`);
+
   transitionTimer = window.setTimeout(() => {
     performSwitch();
     requestAnimationFrame(() => {
-      setIsTransitioning(false);
+      setTransitionState(`reveal-${dir}`);
+      transitionTimer = window.setTimeout(() => {
+        setTransitionState('idle');
+      }, 240);
     });
-  }, 180);
+  }, 220);
 }
 
 export {
   activeScene,
-  isTransitioning,
+  transitionState,
   bubbleCountSetting,
   setBubbleCountSetting,
   bubbleScore,

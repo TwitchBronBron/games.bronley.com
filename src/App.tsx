@@ -6,7 +6,6 @@ import {
   bubbleCountSetting,
   bubbleScore,
   bubbleSettingsOpen,
-  isTransitioning,
   launchScene,
   openSettings,
   registerGame,
@@ -17,6 +16,7 @@ import {
   shapeDifficulty,
   shapeSettingsOpen,
   swipeToPopSetting,
+  transitionState,
   triggerPlayAgain,
   victoryAction,
   type ShapeDifficulty,
@@ -306,7 +306,7 @@ export default function App() {
       </Show>
 
       <div
-        class={`scene-transition ${isTransitioning() ? 'is-active' : ''}`}
+        class={`scene-transition scene-transition--${transitionState()}`}
         aria-hidden="true"
       />
     </div>
