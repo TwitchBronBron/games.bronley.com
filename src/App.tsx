@@ -281,6 +281,14 @@ export default function App() {
       <Show when={victoryAction()}>
         <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="You Won!">
           <div class="victory-card">
+            <button
+              type="button"
+              class="victory-home-btn"
+              aria-label="Home"
+              onClick={() => launchScene(SceneName.TitleScene)}
+            >
+              <span aria-hidden="true">🏠</span>
+            </button>
             <div class="victory-emoji" aria-hidden="true">🎉</div>
             <h2 class="victory-title">You Won!</h2>
             <div class="victory-actions">
@@ -290,13 +298,6 @@ export default function App() {
                 onClick={triggerPlayAgain}
               >
                 <span aria-hidden="true">🔁</span> Play Again
-              </button>
-              <button
-                type="button"
-                class="pick-game-btn"
-                onClick={() => launchScene(SceneName.TitleScene)}
-              >
-                <span aria-hidden="true">🏠</span> Home
               </button>
             </div>
           </div>
