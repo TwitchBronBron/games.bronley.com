@@ -7,14 +7,14 @@ import {
   launchScene,
   openSettings,
   registerGame,
-  setShapeGridPreset,
+  setShapeDifficulty,
   setShapeSettingsOpen,
   settingsHandler,
-  shapeGridPreset,
+  shapeDifficulty,
   shapeSettingsOpen,
   triggerPlayAgain,
   victoryAction,
-  type ShapeGridPreset,
+  type ShapeDifficulty,
 } from './gameBridge';
 import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
@@ -26,11 +26,15 @@ const VALID_GAMES = new Set<string>([
   SceneName.ShapeRepairScene,
 ]);
 
-const SHAPE_GRID_OPTIONS: { preset: ShapeGridPreset; label: string; sub: string }[] = [
-  { preset: '2x2', label: '2 × 2', sub: '2 Pairs' },
-  { preset: '3x3', label: '3 × 3', sub: '4 Pairs' },
-  { preset: '3x4', label: '3 × 4', sub: '6 Pairs' },
-  { preset: '4x4', label: '4 × 4', sub: '8 Pairs' },
+const SHAPE_DIFFICULTIES: {
+  id: ShapeDifficulty;
+  emoji: string;
+  label: string;
+  sub: string;
+}[] = [
+  { id: 'easy', emoji: '🌟', label: 'Easy', sub: '2 Pairs · Big' },
+  { id: 'medium', emoji: '🚀', label: 'Medium', sub: '4 Pairs · Mixed' },
+  { id: 'hard', emoji: '🔥', label: 'Hard', sub: '8 Pairs · Master' },
 ];
 
 export default function App() {
@@ -158,23 +162,42 @@ export default function App() {
         )}
       </Show>
 
+      <Show when={activeScene() === SceneName.ShapeRepairScene}>
+        <button
+          type="button"
+          class={`shape-mode-pill shape-mode-pill--${shapeDifficulty()}`}
+          onClick={() => setShapeSettingsOpen(true)}
+          aria-label="Change Shape Mode"
+        >
+          <span>
+            {SHAPE_DIFFICULTIES.find((d) => d.id === shapeDifficulty())?.emoji}
+          </span>
+          <span>
+            {SHAPE_DIFFICULTIES.find((d) => d.id === shapeDifficulty())?.label}
+          </span>
+        </button>
+      </Show>
+
       <Show when={shapeSettingsOpen()}>
-        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Shape Settings">
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Shape Mode">
           <div class="settings-card">
-            <h2 class="settings-title">Shapes Size</h2>
-            <div class="settings-grid">
-              {SHAPE_GRID_OPTIONS.map((opt) => (
+            <h2 class="settings-title">Pick Mode</h2>
+            <div class="settings-modes">
+              {SHAPE_DIFFICULTIES.map((opt) => (
                 <button
                   type="button"
-                  class={`grid-option-btn ${shapeGridPreset() === opt.preset ? 'is-active' : ''}`}
+                  class={`mode-option-btn mode-option-btn--${opt.id} ${shapeDifficulty() === opt.id ? 'is-active' : ''}`}
                   onClick={() => {
-                    setShapeGridPreset(opt.preset);
+                    setShapeDifficulty(opt.id);
                     setShapeSettingsOpen(false);
                     phaserGame?.scene.getScene(SceneName.ShapeRepairScene)?.scene.restart();
                   }}
                 >
-                  <span class="grid-option-btn__label">{opt.label}</span>
-                  <span class="grid-option-btn__sub">{opt.sub}</span>
+                  <span class="mode-option-btn__emoji" aria-hidden="true">{opt.emoji}</span>
+                  <span class="mode-option-btn__text">
+                    <span class="mode-option-btn__label">{opt.label}</span>
+                    <span class="mode-option-btn__sub">{opt.sub}</span>
+                  </span>
                 </button>
               ))}
             </div>

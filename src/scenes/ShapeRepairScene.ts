@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, getShapeGridPreset, registerSettingsHandler, setShapeSettingsOpen, showVictory } from '../gameBridge';
+import { clearVictory, getShapeDifficulty, registerSettingsHandler, setShapeSettingsOpen, showVictory } from '../gameBridge';
 import { playSound, preloadSound, randomInt, spliceRandom } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -15,6 +15,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
     private quadrantColumnCount = 3;
     private quadrantRowCount = 3;
+    private snapFactor = 0.14;
     private resetPositionSpeed = 4500;
 
     preload() {
@@ -26,7 +27,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('create shape scene');
         clearVictory();
         this.reset();
-        this.applyGridPreset();
+        this.applyDifficulty();
 
         registerSettingsHandler(() => setShapeSettingsOpen(true));
         this.events.once('shutdown', () => {
@@ -288,25 +289,106 @@ export default class ShapeRepairScene extends Phaser.Scene {
      * Create a shape split into two chunks, place the first chunk in quadrant1, and the second chunk in quadrant2
      */
     private createShapePair(color: number, quadrant1: Quadrant, quadrant2: Quadrant) {
-        //get a random degree that's within a range
-        const cutDegree = randomInt(30, 120);
-        const radius = Math.min(quadrant1.width, quadrant1.height) / 2.1;
+        const radius = Math.min(quadrant1.width, quadrant1.height) / 2.2;
+        const difficulty = getShapeDifficulty();
+        const patterns: Array<'circle' | 'diamond' | 'hexagon' | 'star' | 'square'> =
+            difficulty === 'easy'
+                ? ['circle', 'diamond']
+                : ['circle', 'diamond', 'hexagon', 'star', 'square'];
+        const pattern = patterns[randomInt(0, patterns.length - 1)];
 
-        const bigger = this.createCirclePart(color, radius, 0, cutDegree);
-        this.makeDraggable(bigger);
-        bigger.x = quadrant1.centerX;
-        bigger.y = quadrant1.centerY;
+        let pieceA: Sprite;
+        let pieceB: Sprite;
 
-        const smaller = this.createCirclePart(color, radius, cutDegree, 360);
-        this.makeDraggable(smaller);
-        smaller.x = quadrant2.centerX;
-        smaller.y = quadrant2.centerY;
+        if (pattern === 'circle') {
+            const cutDegree = randomInt(35, 135);
+            pieceA = this.createCirclePart(color, radius, 0, cutDegree);
+            pieceB = this.createCirclePart(color, radius, cutDegree, 360);
+        } else if (pattern === 'diamond') {
+            const r = radius;
+            pieceA = this.createPolygonPart(color, r, [
+                { x: r, y: 2 },
+                { x: 2 * r - 2, y: r },
+                { x: 2, y: r },
+            ]);
+            pieceB = this.createPolygonPart(color, r, [
+                { x: 2, y: r },
+                { x: 2 * r - 2, y: r },
+                { x: r, y: 2 * r - 2 },
+            ]);
+        } else if (pattern === 'square') {
+            const r = radius;
+            const pad = r * 0.15;
+            pieceA = this.createPolygonPart(color, r, [
+                { x: pad, y: pad },
+                { x: 2 * r - pad, y: pad },
+                { x: 2 * r - pad, y: 2 * r - pad },
+            ]);
+            pieceB = this.createPolygonPart(color, r, [
+                { x: pad, y: pad },
+                { x: 2 * r - pad, y: 2 * r - pad },
+                { x: pad, y: 2 * r - pad },
+            ]);
+        } else if (pattern === 'hexagon') {
+            const r = radius;
+            const hr = r - 3;
+            const pts = Array.from({ length: 6 }, (_, i) => {
+                const ang = Phaser.Math.DegToRad(i * 60);
+                return { x: r + hr * Math.cos(ang), y: r + hr * Math.sin(ang) };
+            });
+            pieceA = this.createPolygonPart(color, r, [pts[0], pts[1], pts[2], pts[3]]);
+            pieceB = this.createPolygonPart(color, r, [pts[3], pts[4], pts[5], pts[0]]);
+        } else {
+            // 5-point star split vertically down the center
+            const r = radius;
+            const outer = r - 3;
+            const inner = outer * 0.45;
+            const starPts: Point[] = [];
+            for (let i = 0; i < 10; i++) {
+                const rad = i % 2 === 0 ? outer : inner;
+                const ang = Phaser.Math.DegToRad(-90 + i * 36);
+                starPts.push({ x: r + rad * Math.cos(ang), y: r + rad * Math.sin(ang) });
+            }
+            // Right half (top vertex 0 -> 1..5) and Left half (5 -> 6..9 -> 0)
+            pieceA = this.createPolygonPart(color, r, [
+                starPts[0], starPts[1], starPts[2], starPts[3], starPts[4], starPts[5],
+            ]);
+            pieceB = this.createPolygonPart(color, r, [
+                starPts[5], starPts[6], starPts[7], starPts[8], starPts[9], starPts[0],
+            ]);
+        }
+
+        this.makeDraggable(pieceA);
+        pieceA.x = quadrant1.centerX;
+        pieceA.y = quadrant1.centerY;
+
+        this.makeDraggable(pieceB);
+        pieceB.x = quadrant2.centerX;
+        pieceB.y = quadrant2.centerY;
 
         //link the objects to each other for user in collision detection later
-        this.shapePairMap.set(bigger, smaller);
-        this.shapePairMap.set(smaller, bigger);
+        this.shapePairMap.set(pieceA, pieceB);
+        this.shapePairMap.set(pieceB, pieceA);
+    }
 
-        console.log('Created shape pair. Total shape pairs in map:', this.shapePairMap.size / 2);
+    private createPolygonPart(color: number, radius: number, points: Point[]) {
+        const graphics = this.add.graphics();
+        graphics.fillStyle(color, 1);
+        graphics.lineStyle(3, 0x000000, 1);
+        graphics.beginPath();
+        graphics.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            graphics.lineTo(points[i].x, points[i].y);
+        }
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+
+        const textureName = 'texture' + this.textureIndex++;
+        graphics.generateTexture(textureName, radius * 2, radius * 2);
+        graphics.destroy();
+
+        return this.physics.add.sprite(radius, radius, textureName);
     }
 
 
@@ -337,21 +419,20 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const sprite = this.physics.add.sprite(radius, radius, textureName);
         return sprite;
     }
-    private applyGridPreset() {
-        const preset = getShapeGridPreset();
-        const isPortrait = this.scale.gameSize.height > this.scale.gameSize.width;
-        if (preset === '2x2') {
+    private applyDifficulty() {
+        const difficulty = getShapeDifficulty();
+        if (difficulty === 'easy') {
             this.quadrantColumnCount = 2;
             this.quadrantRowCount = 2;
-        } else if (preset === '3x3') {
+            this.snapFactor = 0.18;
+        } else if (difficulty === 'medium') {
             this.quadrantColumnCount = 3;
             this.quadrantRowCount = 3;
-        } else if (preset === '3x4') {
-            this.quadrantColumnCount = isPortrait ? 3 : 4;
-            this.quadrantRowCount = isPortrait ? 4 : 3;
+            this.snapFactor = 0.14;
         } else {
             this.quadrantColumnCount = 4;
             this.quadrantRowCount = 4;
+            this.snapFactor = 0.11;
         }
     }
 
@@ -374,7 +455,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
      */
     private shapesCollide(a: Sprite, b: Sprite): boolean {
         const centerDist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-        const snapRadius = Math.max(18, Math.min(a.displayWidth, a.displayHeight) * 0.14);
+        const snapRadius = Math.max(18, Math.min(a.displayWidth, a.displayHeight) * this.snapFactor);
         return centerDist <= snapRadius;
     }
 

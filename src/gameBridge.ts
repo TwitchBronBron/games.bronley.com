@@ -8,27 +8,27 @@ export interface BubbleScoreState {
   infinite: boolean;
 }
 
-export type ShapeGridPreset = '2x2' | '3x3' | '3x4' | '4x4';
+export type ShapeDifficulty = 'easy' | 'medium' | 'hard';
 
-const SHAPE_GRID_STORAGE_KEY = 'shapeRepair_gridSize';
+const SHAPE_DIFFICULTY_STORAGE_KEY = 'shapeRepair_difficulty';
 
-function loadShapeGridPreset(): ShapeGridPreset {
+function loadShapeDifficulty(): ShapeDifficulty {
   try {
-    const saved = localStorage.getItem(SHAPE_GRID_STORAGE_KEY);
-    if (saved === '2x2' || saved === '3x3' || saved === '3x4' || saved === '4x4') {
+    const saved = localStorage.getItem(SHAPE_DIFFICULTY_STORAGE_KEY);
+    if (saved === 'easy' || saved === 'medium' || saved === 'hard') {
       return saved;
     }
   } catch {
     // Ignore storage errors
   }
-  return '3x3';
+  return 'medium';
 }
 
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
-const [shapeGridPreset, setShapeGridPresetSignal] = createSignal<ShapeGridPreset>(loadShapeGridPreset());
+const [shapeDifficulty, setShapeDifficultySignal] = createSignal<ShapeDifficulty>(loadShapeDifficulty());
 const [shapeSettingsOpen, setShapeSettingsOpen] = createSignal(false);
 
 let gameInstance: Phaser.Game | null = null;
@@ -58,14 +58,14 @@ export function openSettings() {
   }
 }
 
-export function getShapeGridPreset() {
-  return shapeGridPreset();
+export function getShapeDifficulty() {
+  return shapeDifficulty();
 }
 
-export function setShapeGridPreset(preset: ShapeGridPreset) {
-  setShapeGridPresetSignal(preset);
+export function setShapeDifficulty(difficulty: ShapeDifficulty) {
+  setShapeDifficultySignal(difficulty);
   try {
-    localStorage.setItem(SHAPE_GRID_STORAGE_KEY, preset);
+    localStorage.setItem(SHAPE_DIFFICULTY_STORAGE_KEY, difficulty);
   } catch {
     // Ignore storage errors
   }
@@ -113,7 +113,7 @@ export {
   activeScene,
   bubbleScore,
   settingsHandler,
-  shapeGridPreset,
+  shapeDifficulty,
   shapeSettingsOpen,
   setShapeSettingsOpen,
   victoryAction,
