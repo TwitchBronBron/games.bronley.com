@@ -225,6 +225,25 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private handleResize() {
+        const prevSize = this.bubbleSize;
+        this.computeSizing();
+
+        if (prevSize !== this.bubbleSize) {
+            const topMargin = this.getTopMargin();
+            const updateBubbleSize = (bubble: Sprite) => {
+                bubble.displayWidth = this.bubbleSize;
+                bubble.displayHeight = this.bubbleSize;
+            };
+            this.bubbleBucket.forEach(updateBubbleSize);
+            this.bubbles.forEach(bubble => {
+                const col = Math.round((bubble.x - prevSize / 2) / prevSize);
+                const row = Math.round((bubble.y - topMargin - prevSize / 2) / prevSize);
+                updateBubbleSize(bubble);
+                bubble.x = col * this.bubbleSize + this.bubbleSize / 2;
+                bubble.y = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
+            });
+        }
+
         // Reposition UI elements
         this.repositionProgressCounter();
         this.repositionButtons();
@@ -539,6 +558,9 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private computeSizing() {
+        const effectiveWidth = Math.min(this.scale.gameSize.width, this.scale.gameSize.height * 1.4);
+        this.bubbleSize = Math.max(64, Math.min(200, Math.round(effectiveWidth / 4.9)));
+
         const bubble = this.createBubble(0, 0);
         this.bubbleWidth = bubble.displayWidth;
         this.bubbleHeight = bubble.displayHeight;
@@ -1029,7 +1051,7 @@ export default class BubblePopScene extends Phaser.Scene {
         // The back button is typically the tallest element in the top area
         const buttonHeight = Math.round(60 * scaleFactor) + Math.round(12 * scaleFactor * 2); // font size + vertical padding
 
-        return buttonHeight - 10;
+        return Math.max(60, buttonHeight - 10);
     }
 
     /**
