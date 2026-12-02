@@ -119,14 +119,14 @@ export default function App() {
                 class="play-again-btn"
                 onClick={triggerPlayAgain}
               >
-                Play Again!
+                <span aria-hidden="true">🔁</span> Again!
               </button>
               <button
                 type="button"
                 class="pick-game-btn"
                 onClick={() => launchScene(SceneName.TitleScene)}
               >
-                Pick a Game
+                <span aria-hidden="true">🏠</span> Home
               </button>
             </div>
           </div>

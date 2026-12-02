@@ -253,6 +253,10 @@ body,
   font-family: inherit;
   font-size: clamp(1.25rem, 4vw, 1.75rem);
   font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
