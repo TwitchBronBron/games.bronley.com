@@ -2,8 +2,35 @@ import { createSignal } from 'solid-js';
 import type Phaser from 'phaser';
 import { SceneName } from './constants';
 
+export interface BubbleScoreState {
+  remaining: number;
+  popped: number;
+  infinite: boolean;
+}
+
+export type ShapeGridPreset = '2x2' | '3x3' | '3x4' | '4x4';
+
+const SHAPE_GRID_STORAGE_KEY = 'shapeRepair_gridSize';
+
+function loadShapeGridPreset(): ShapeGridPreset {
+  try {
+    const saved = localStorage.getItem(SHAPE_GRID_STORAGE_KEY);
+    if (saved === '2x2' || saved === '3x3' || saved === '3x4' || saved === '4x4') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return '3x3';
+}
+
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
+const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
+const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
+const [shapeGridPreset, setShapeGridPresetSignal] = createSignal<ShapeGridPreset>(loadShapeGridPreset());
+const [shapeSettingsOpen, setShapeSettingsOpen] = createSignal(false);
+
 let gameInstance: Phaser.Game | null = null;
 
 export function registerGame(game: Phaser.Game) {
@@ -12,6 +39,31 @@ export function registerGame(game: Phaser.Game) {
 
 export function getActiveScene() {
   return activeScene();
+}
+
+export function setBubbleScoreState(state: BubbleScoreState | null) {
+  setBubbleScore(state);
+}
+
+export function registerSettingsHandler(handler: (() => void) | null) {
+  setSettingsHandler(() => handler);
+}
+
+export function openSettings() {
+  settingsHandler()?.();
+}
+
+export function getShapeGridPreset() {
+  return shapeGridPreset();
+}
+
+export function setShapeGridPreset(preset: ShapeGridPreset) {
+  setShapeGridPresetSignal(preset);
+  try {
+    localStorage.setItem(SHAPE_GRID_STORAGE_KEY, preset);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function showVictory(onPlayAgain: () => void) {
@@ -31,6 +83,9 @@ export function triggerPlayAgain() {
 export function launchScene(scene: SceneName) {
   const prev = activeScene();
   setVictoryAction(null);
+  setShapeSettingsOpen(false);
+  setBubbleScore(null);
+  setSettingsHandler(null);
   setActiveScene(scene);
 
   if (typeof window !== 'undefined') {
@@ -49,4 +104,12 @@ export function launchScene(scene: SceneName) {
   }
 }
 
-export { activeScene, victoryAction };
+export {
+  activeScene,
+  bubbleScore,
+  settingsHandler,
+  shapeGridPreset,
+  shapeSettingsOpen,
+  setShapeSettingsOpen,
+  victoryAction,
+};

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, showVictory } from '../gameBridge';
+import { clearVictory, registerSettingsHandler, setBubbleScoreState, showVictory } from '../gameBridge';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -60,8 +60,8 @@ export default class BubblePopScene extends Phaser.Scene {
         clearVictory();
         this.loadSettings(); // Load saved settings before creating the scene
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
-        this.addSettingsButton();
-        this.addProgressCounter();
+        registerSettingsHandler(() => this.toggleSettingsPanel());
+        this.updateProgressCounter();
         this.computeSizing();
         this.createBubbleGrid();
 
@@ -69,6 +69,8 @@ export default class BubblePopScene extends Phaser.Scene {
         this.scale.on('resize', this.handleResize, this);
         this.events.once('shutdown', () => {
             this.scale.off('resize', this.handleResize, this);
+            setBubbleScoreState(null);
+            registerSettingsHandler(null);
         });
 
         // Set up drag-to-kill input handling
@@ -671,8 +673,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.saveSettings();
 
         // Update the display text immediately
-        const displayText = this.TOTAL_BUBBLES === -1 ? 'Bubbles: ∞' : `Bubbles: ${this.TOTAL_BUBBLES}`;
-        this.progressText.setText(displayText);
+        this.updateProgressCounter();
 
         // Reset the game with new bubble count
         this.resetGame(true); // Preserve settings panel when changing bubble count
@@ -704,13 +705,12 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private updateProgressCounter() {
-        if (this.TOTAL_BUBBLES === -1) {
-            // Infinite mode - just show bubbles popped
-            this.progressText.setText(`Bubbles: ${this.bubblesPopped} popped`);
-        } else {
-            const bubblesLeft = this.TOTAL_BUBBLES - this.bubblesPopped;
-            this.progressText.setText(`Bubbles: ${bubblesLeft}`);
-        }
+        const infinite = this.TOTAL_BUBBLES === -1;
+        setBubbleScoreState({
+            remaining: infinite ? 0 : Math.max(0, this.TOTAL_BUBBLES - this.bubblesPopped),
+            popped: this.bubblesPopped,
+            infinite,
+        });
     }
 
     private resetBubbleInteractivity(bubble: Sprite) {

@@ -1,7 +1,21 @@
 import { onCleanup, onMount, Show } from 'solid-js';
 import Phaser from 'phaser';
 import { SceneName } from './constants';
-import { activeScene, launchScene, registerGame, triggerPlayAgain, victoryAction } from './gameBridge';
+import {
+  activeScene,
+  bubbleScore,
+  launchScene,
+  openSettings,
+  registerGame,
+  setShapeGridPreset,
+  setShapeSettingsOpen,
+  settingsHandler,
+  shapeGridPreset,
+  shapeSettingsOpen,
+  triggerPlayAgain,
+  victoryAction,
+  type ShapeGridPreset,
+} from './gameBridge';
 import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
@@ -12,8 +26,16 @@ const VALID_GAMES = new Set<string>([
   SceneName.ShapeRepairScene,
 ]);
 
+const SHAPE_GRID_OPTIONS: { preset: ShapeGridPreset; label: string; sub: string }[] = [
+  { preset: '2x2', label: '2 × 2', sub: '2 Pairs' },
+  { preset: '3x3', label: '3 × 3', sub: '4 Pairs' },
+  { preset: '3x4', label: '3 × 4', sub: '6 Pairs' },
+  { preset: '4x4', label: '4 × 4', sub: '8 Pairs' },
+];
+
 export default function App() {
   let gameContainer!: HTMLDivElement;
+  let phaserGame: Phaser.Game | null = null;
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -41,6 +63,7 @@ export default function App() {
     game.scene.add(SceneName.ShapeRepairScene, ShapeRepairScene);
     game.scene.add(SceneName.BubblePopScene, BubblePopScene);
 
+    phaserGame = game;
     registerGame(game);
     launchScene(initialScene);
     game.scene.start(initialScene);
@@ -97,15 +120,70 @@ export default function App() {
       </Show>
 
       <Show when={activeScene() !== SceneName.TitleScene}>
-        <button
-          type="button"
-          class="home-btn"
-          aria-label="Back to Games"
-          onClick={() => launchScene(SceneName.TitleScene)}
-        >
-          <span class="home-btn__icon" aria-hidden="true">🏠</span>
-          <span class="home-btn__text">Games</span>
-        </button>
+        <div class="hud-top-left">
+          <button
+            type="button"
+            class="home-btn"
+            aria-label="Back to Games"
+            onClick={() => launchScene(SceneName.TitleScene)}
+          >
+            <span class="home-btn__icon" aria-hidden="true">🏠</span>
+            <span class="home-btn__text">Games</span>
+          </button>
+
+          <Show when={settingsHandler()}>
+            <button
+              type="button"
+              class="settings-btn"
+              aria-label="Game Settings"
+              onClick={openSettings}
+            >
+              ⚙
+            </button>
+          </Show>
+        </div>
+      </Show>
+
+      <Show when={bubbleScore()}>
+        {(score) => (
+          <div class="bubble-score-pill" aria-live="polite">
+            <span class="bubble-score-pill__orb" aria-hidden="true" />
+            <span class="bubble-score-pill__value">
+              {score().infinite ? `${score().popped} ∞` : score().remaining}
+            </span>
+          </div>
+        )}
+      </Show>
+
+      <Show when={shapeSettingsOpen()}>
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Shape Settings">
+          <div class="settings-card">
+            <h2 class="settings-title">Shapes Size</h2>
+            <div class="settings-grid">
+              {SHAPE_GRID_OPTIONS.map((opt) => (
+                <button
+                  type="button"
+                  class={`grid-option-btn ${shapeGridPreset() === opt.preset ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setShapeGridPreset(opt.preset);
+                    setShapeSettingsOpen(false);
+                    phaserGame?.scene.getScene(SceneName.ShapeRepairScene)?.scene.restart();
+                  }}
+                >
+                  <span class="grid-option-btn__label">{opt.label}</span>
+                  <span class="grid-option-btn__sub">{opt.sub}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              class="settings-close-btn"
+              onClick={() => setShapeSettingsOpen(false)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </Show>
 
       <Show when={victoryAction()}>

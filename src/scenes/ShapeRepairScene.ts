@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, showVictory } from '../gameBridge';
+import { clearVictory, getShapeGridPreset, registerSettingsHandler, setShapeSettingsOpen, showVictory } from '../gameBridge';
 import { playSound, preloadSound, randomInt, spliceRandom } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -26,6 +26,12 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('create shape scene');
         clearVictory();
         this.reset();
+        this.applyGridPreset();
+
+        registerSettingsHandler(() => setShapeSettingsOpen(true));
+        this.events.once('shutdown', () => {
+            registerSettingsHandler(null);
+        });
 
         //break the window into quadrants. We always need an even number of quadrants
         this.calculateQuadrants(this.quadrantColumnCount, this.quadrantRowCount)
@@ -71,8 +77,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
             console.log('Sprite bounds:', spriteBounds);
             console.log('Partner bounds:', partnerBounds);
 
-            //is this shape above its corresponding pair?
-            if (partnerBounds && Phaser.Geom.Intersects.RectangleToRectangle(spriteBounds, partnerBounds)) {
+            //is this shape overlapping its corresponding pair's actual shape?
+            if (partner && this.shapesCollide(sprite, partner)) {
                 console.log('Collision detected! Finalizing pair');
                 this.finalizePair(sprite);
 
@@ -324,6 +330,73 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const sprite = this.physics.add.sprite(radius, radius, textureName);
         return sprite;
     }
+    private applyGridPreset() {
+        const preset = getShapeGridPreset();
+        const isPortrait = this.scale.gameSize.height > this.scale.gameSize.width;
+        if (preset === '2x2') {
+            this.quadrantColumnCount = 2;
+            this.quadrantRowCount = 2;
+        } else if (preset === '3x3') {
+            this.quadrantColumnCount = 3;
+            this.quadrantRowCount = 3;
+        } else if (preset === '3x4') {
+            this.quadrantColumnCount = isPortrait ? 3 : 4;
+            this.quadrantRowCount = isPortrait ? 4 : 3;
+        } else {
+            this.quadrantColumnCount = 4;
+            this.quadrantRowCount = 4;
+        }
+    }
+
+    /**
+     * Check whether two shape sprites overlap based on their actual rendered pixels
+     * (or have their circle centers aligned to snap a wedge into its matching gap).
+     */
+    private shapesCollide(a: Sprite, b: Sprite): boolean {
+        const boundsA = a.getBounds();
+        const boundsB = b.getBounds();
+
+        if (!Phaser.Geom.Intersects.RectangleToRectangle(boundsA, boundsB)) {
+            return false;
+        }
+
+        // If the circle centers are close, the wedge is slotted into its matching circle
+        const centerDist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        const snapRadius = Math.min(a.displayWidth, a.displayHeight) * 0.22;
+        if (centerDist <= snapRadius) {
+            return true;
+        }
+
+        // Sample the intersection rectangle against actual non-transparent texture pixels
+        const left = Math.max(boundsA.left, boundsB.left);
+        const right = Math.min(boundsA.right, boundsB.right);
+        const top = Math.max(boundsA.top, boundsB.top);
+        const bottom = Math.min(boundsA.bottom, boundsB.bottom);
+
+        const step = 6;
+        const keyA = a.texture.key;
+        const keyB = b.texture.key;
+
+        for (let wx = left; wx <= right; wx += step) {
+            const lxA = Math.round((wx - boundsA.left) / a.scaleX);
+            const lxB = Math.round((wx - boundsB.left) / b.scaleX);
+            for (let wy = top; wy <= bottom; wy += step) {
+                const lyA = Math.round((wy - boundsA.top) / a.scaleY);
+                const lyB = Math.round((wy - boundsB.top) / b.scaleY);
+
+                const alphaA = this.textures.getPixelAlpha(lxA, lyA, keyA);
+                if (alphaA > 0) {
+                    const alphaB = this.textures.getPixelAlpha(lxB, lyB, keyB);
+                    if (alphaB > 0) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     private textureIndex = 0;
 }
 
