@@ -50,7 +50,12 @@ export function registerSettingsHandler(handler: (() => void) | null) {
 }
 
 export function openSettings() {
-  settingsHandler()?.();
+  const handler = settingsHandler();
+  if (handler) {
+    handler();
+  } else if (activeScene() === SceneName.ShapeRepairScene) {
+    setShapeSettingsOpen(true);
+  }
 }
 
 export function getShapeGridPreset() {

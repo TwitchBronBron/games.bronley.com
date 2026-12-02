@@ -65,8 +65,11 @@ export default function App() {
 
     phaserGame = game;
     registerGame(game);
-    launchScene(initialScene);
-    game.scene.start(initialScene);
+    if (initialScene === SceneName.TitleScene) {
+      game.scene.start(SceneName.TitleScene);
+    } else {
+      launchScene(initialScene);
+    }
 
     onCleanup(() => {
       game.destroy(true);
@@ -131,7 +134,7 @@ export default function App() {
             <span class="home-btn__text">Games</span>
           </button>
 
-          <Show when={settingsHandler()}>
+          <Show when={settingsHandler() || activeScene() === SceneName.ShapeRepairScene}>
             <button
               type="button"
               class="settings-btn"
