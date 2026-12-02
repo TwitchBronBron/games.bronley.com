@@ -289,7 +289,7 @@ export default function App() {
                 class="play-again-btn"
                 onClick={triggerPlayAgain}
               >
-                <span aria-hidden="true">🔁</span> Again!
+                <span aria-hidden="true">🔁</span> Play Again
               </button>
               <button
                 type="button"

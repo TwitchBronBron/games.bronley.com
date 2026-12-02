@@ -310,34 +310,31 @@ body,
 .victory-actions {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.85rem;
+  align-items: center;
+  gap: 0.9rem;
   width: 100%;
 }
 
-.play-again-btn,
-.pick-game-btn {
+.play-again-btn {
+  width: 100%;
   appearance: none;
   border: 5px solid #ffffff;
   border-radius: 999px;
-  padding: clamp(0.75rem, 2.5vw, 1rem) clamp(1.75rem, 5vw, 2.75rem);
+  padding: clamp(0.85rem, 2.8vw, 1.1rem) clamp(1.75rem, 5vw, 2.75rem);
+  background: linear-gradient(180deg, #5ce65c 0%, #2eb82e 100%);
   color: #ffffff;
   font-family: inherit;
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-size: clamp(1.35rem, 4.2vw, 1.85rem);
   font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.play-again-btn {
-  background: linear-gradient(180deg, #5ce65c 0%, #2eb82e 100%);
   box-shadow:
     0 8px 0 #197a19,
     0 14px 24px rgba(0, 30, 0, 0.28);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .play-again-btn:active {
@@ -348,17 +345,29 @@ body,
 }
 
 .pick-game-btn {
-  background: linear-gradient(180deg, #ffcf40 0%, #ff9900 100%);
-  box-shadow:
-    0 8px 0 #c76b00,
-    0 14px 24px rgba(0, 20, 40, 0.24);
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  padding: 0.45rem 1.2rem;
+  background: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: clamp(0.9rem, 2.6vw, 1.05rem);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.pick-game-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .pick-game-btn:active {
-  transform: translateY(5px);
-  box-shadow:
-    0 3px 0 #c76b00,
-    0 6px 12px rgba(0, 20, 40, 0.2);
+  transform: scale(0.97);
 }
 
 .settings-card {
