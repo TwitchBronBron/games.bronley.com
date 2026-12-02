@@ -3,15 +3,19 @@ import Phaser from 'phaser';
 import { SceneName } from './constants';
 import {
   activeScene,
+  bubbleCountSetting,
   bubbleScore,
+  bubbleSettingsOpen,
   launchScene,
   openSettings,
   registerGame,
+  setBubbleSettingsOpen,
   setShapeDifficulty,
   setShapeSettingsOpen,
   settingsHandler,
   shapeDifficulty,
   shapeSettingsOpen,
+  swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
   type ShapeDifficulty,
@@ -25,6 +29,14 @@ const VALID_GAMES = new Set<string>([
   SceneName.BubblePopScene,
   SceneName.ShapeRepairScene,
 ]);
+
+const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
+  { value: 10, label: '10' },
+  { value: 25, label: '25' },
+  { value: 50, label: '50' },
+  { value: 100, label: '100' },
+  { value: -1, label: '∞' },
+];
 
 const SHAPE_DIFFICULTIES: {
   id: ShapeDifficulty;
@@ -176,6 +188,60 @@ export default function App() {
             {SHAPE_DIFFICULTIES.find((d) => d.id === shapeDifficulty())?.label}
           </span>
         </button>
+      </Show>
+
+      <Show when={bubbleSettingsOpen()}>
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Bubble Settings">
+          <div class="settings-card">
+            <h2 class="settings-title">Bubbles</h2>
+
+            <div class="bubble-count-row">
+              {BUBBLE_COUNT_OPTIONS.map((opt) => (
+                <button
+                  type="button"
+                  class={`count-chip-btn ${bubbleCountSetting() === opt.value ? 'is-active' : ''}`}
+                  onClick={() => {
+                    const scene = phaserGame?.scene.getScene(SceneName.BubblePopScene) as BubblePopScene | undefined;
+                    scene?.applyBubbleCount(opt.value);
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div class="pop-style-row">
+              <button
+                type="button"
+                class={`pop-style-btn ${!swipeToPopSetting() ? 'is-active' : ''}`}
+                onClick={() => {
+                  const scene = phaserGame?.scene.getScene(SceneName.BubblePopScene) as BubblePopScene | undefined;
+                  scene?.applySwipeToPop(false);
+                }}
+              >
+                <span aria-hidden="true">👆</span> Tap
+              </button>
+              <button
+                type="button"
+                class={`pop-style-btn ${swipeToPopSetting() ? 'is-active' : ''}`}
+                onClick={() => {
+                  const scene = phaserGame?.scene.getScene(SceneName.BubblePopScene) as BubblePopScene | undefined;
+                  scene?.applySwipeToPop(true);
+                }}
+              >
+                <span aria-hidden="true">👉</span> Swipe
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="settings-close-btn"
+              onClick={() => setBubbleSettingsOpen(false)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </Show>
 
       <Show when={shapeSettingsOpen()}>

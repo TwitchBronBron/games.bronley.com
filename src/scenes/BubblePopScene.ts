@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, registerSettingsHandler, setBubbleScoreState, showVictory } from '../gameBridge';
+import { clearVictory, registerSettingsHandler, setBubbleCountSetting, setBubbleScoreState, setBubbleSettingsOpen, setSwipeToPopSetting, showVictory } from '../gameBridge';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -59,8 +59,10 @@ export default class BubblePopScene extends Phaser.Scene {
         this.isFinalized = false;
         clearVictory();
         this.loadSettings(); // Load saved settings before creating the scene
+        setBubbleCountSetting(this.TOTAL_BUBBLES);
+        setSwipeToPopSetting(this.dragToKillEnabled);
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
-        registerSettingsHandler(() => this.toggleSettingsPanel());
+        registerSettingsHandler(() => setBubbleSettingsOpen(true));
         this.updateProgressCounter();
         this.computeSizing();
         this.createBubbleGrid();
@@ -663,6 +665,23 @@ export default class BubblePopScene extends Phaser.Scene {
             .setPadding(padding, paddingV, padding, paddingV)
             .setStyle({ backgroundColor: '#333' })
             .setDepth(10);
+    }
+
+    public applyBubbleCount(newCount: number) {
+        this.TOTAL_BUBBLES = newCount;
+        setBubbleCountSetting(newCount);
+        this.saveSettings();
+        this.updateProgressCounter();
+        this.resetGame(true);
+    }
+
+    public applySwipeToPop(enabled: boolean) {
+        this.dragToKillEnabled = enabled;
+        setSwipeToPopSetting(enabled);
+        this.saveSettings();
+        this.bubbles.forEach(bubble => {
+            this.resetBubbleInteractivity(bubble);
+        });
     }
 
     private setBubbleCount(newCount: number) {

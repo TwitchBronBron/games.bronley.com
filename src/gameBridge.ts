@@ -30,6 +30,9 @@ const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
 const [shapeDifficulty, setShapeDifficultySignal] = createSignal<ShapeDifficulty>(loadShapeDifficulty());
 const [shapeSettingsOpen, setShapeSettingsOpen] = createSignal(false);
+const [bubbleSettingsOpen, setBubbleSettingsOpen] = createSignal(false);
+const [bubbleCountSetting, setBubbleCountSetting] = createSignal<number>(50);
+const [swipeToPopSetting, setSwipeToPopSetting] = createSignal<boolean>(false);
 
 let gameInstance: Phaser.Game | null = null;
 
@@ -89,6 +92,7 @@ export function launchScene(scene: SceneName) {
   const prev = activeScene();
   setVictoryAction(null);
   setShapeSettingsOpen(false);
+  setBubbleSettingsOpen(false);
   setBubbleScore(null);
   setSettingsHandler(null);
   setActiveScene(scene);
@@ -111,10 +115,16 @@ export function launchScene(scene: SceneName) {
 
 export {
   activeScene,
+  bubbleCountSetting,
+  setBubbleCountSetting,
   bubbleScore,
+  bubbleSettingsOpen,
+  setBubbleSettingsOpen,
   settingsHandler,
   shapeDifficulty,
   shapeSettingsOpen,
   setShapeSettingsOpen,
+  swipeToPopSetting,
+  setSwipeToPopSetting,
   victoryAction,
 };
