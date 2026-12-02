@@ -241,6 +241,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 updateBubbleSize(bubble);
                 bubble.x = col * this.bubbleSize + this.bubbleSize / 2;
                 bubble.y = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
+                this.resetBubbleInteractivity(bubble);
             });
         }
 
@@ -724,14 +725,17 @@ export default class BubblePopScene extends Phaser.Scene {
         }
         // For drag mode, the drag handler will take care of popping
 
-        // Create new floating animation
+        // Create new floating animation scaled proportionally to bubbleSize
+        const floatScale = this.bubbleSize / 200;
+        const dx = Math.max(1, Math.round(randomInt(1, 10) * floatScale));
+        const dy = Math.max(1, Math.round(randomInt(1, 10) * floatScale));
         const floatTween = this.tweens.add({
             targets: bubble,
             props: {
-                x: { value: `+=${randomInt(1, 10)}`, duration: randomInt(1000, 1500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                y: { value: `+=${randomInt(1, 10)}`, duration: randomInt(2000, 2500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                scaleX: { value: `+=.0${randomInt(1, 3)}`, duration: randomInt(2000, 3000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                scaleY: { value: `+=.0${randomInt(1, 3)}`, duration: randomInt(1000, 2000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' }
+                x: { value: `+=${dx}`, duration: randomInt(1000, 1500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
+                y: { value: `+=${dy}`, duration: randomInt(2000, 2500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
+                scaleX: { value: bubble.scaleX * (1 + randomInt(1, 3) * 0.025), duration: randomInt(2000, 3000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
+                scaleY: { value: bubble.scaleY * (1 + randomInt(1, 3) * 0.025), duration: randomInt(1000, 2000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' }
             },
             repeat: -1,
             yoyo: true
