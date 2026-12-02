@@ -56,8 +56,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
         let isPairHighlighted = false;
 
         this.input.on('drag', (pointer: Pointer, gameObject: Sprite, dragX: number, dragY: number) => {
+            const touchOffset = pointer.wasTouch ? Math.min(60, gameObject.displayHeight * 0.4) : 0;
             gameObject.x = dragX;
-            gameObject.y = dragY;
+            gameObject.y = dragY - touchOffset;
 
             const partner = this.shapePairMap.get(gameObject);
             const inZone = Boolean(partner && this.shapesCollide(gameObject, partner));
