@@ -25,6 +25,7 @@ function loadShapeDifficulty(): ShapeDifficulty {
 }
 
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
+const [isTransitioning, setIsTransitioning] = createSignal(false);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
@@ -88,33 +89,56 @@ export function triggerPlayAgain() {
   action?.();
 }
 
+let transitionTimer: number | undefined;
+
 export function launchScene(scene: SceneName) {
   const prev = activeScene();
-  setVictoryAction(null);
-  setShapeSettingsOpen(false);
-  setBubbleSettingsOpen(false);
-  setBubbleScore(null);
-  setSettingsHandler(null);
-  setActiveScene(scene);
+  if (prev === scene) return;
 
-  if (typeof window !== 'undefined') {
-    const url = new URL(window.location.href);
-    if (scene === SceneName.TitleScene) {
-      url.searchParams.delete('game');
-    } else {
-      url.searchParams.set('game', scene);
+  const performSwitch = () => {
+    setVictoryAction(null);
+    setShapeSettingsOpen(false);
+    setBubbleSettingsOpen(false);
+    setBubbleScore(null);
+    setSettingsHandler(null);
+    setActiveScene(scene);
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (scene === SceneName.TitleScene) {
+        url.searchParams.delete('game');
+      } else {
+        url.searchParams.set('game', scene);
+      }
+      window.history.replaceState({}, '', url.toString());
     }
-    window.history.replaceState({}, '', url.toString());
+
+    if (gameInstance) {
+      gameInstance.scene.stop(prev);
+      gameInstance.scene.start(scene);
+    }
+  };
+
+  if (!gameInstance) {
+    performSwitch();
+    return;
   }
 
-  if (gameInstance && prev !== scene) {
-    gameInstance.scene.stop(prev);
-    gameInstance.scene.start(scene);
+  if (transitionTimer !== undefined) {
+    window.clearTimeout(transitionTimer);
   }
+  setIsTransitioning(true);
+  transitionTimer = window.setTimeout(() => {
+    performSwitch();
+    requestAnimationFrame(() => {
+      setIsTransitioning(false);
+    });
+  }, 180);
 }
 
 export {
   activeScene,
+  isTransitioning,
   bubbleCountSetting,
   setBubbleCountSetting,
   bubbleScore,

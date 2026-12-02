@@ -595,3 +595,18 @@ body,
 .pop-style-btn:active {
   transform: translateY(3px);
 }
+
+.scene-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at 50% 35%, #62cbff 0%, #33a5e7 65%, #1d7ec2 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease-in-out;
+}
+
+.scene-transition.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}

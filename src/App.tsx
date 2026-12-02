@@ -6,6 +6,7 @@ import {
   bubbleCountSetting,
   bubbleScore,
   bubbleSettingsOpen,
+  isTransitioning,
   launchScene,
   openSettings,
   registerGame,
@@ -303,6 +304,11 @@ export default function App() {
           </div>
         </div>
       </Show>
+
+      <div
+        class={`scene-transition ${isTransitioning() ? 'is-active' : ''}`}
+        aria-hidden="true"
+      />
     </div>
   );
 }
