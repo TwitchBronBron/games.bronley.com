@@ -349,52 +349,13 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
 
     /**
-     * Check whether two shape sprites overlap based on their actual rendered pixels
-     * (or have their circle centers aligned to snap a wedge into its matching gap).
+     * Check whether the dragged wedge is placed close to its matching spot
+     * (where both wedges share the same circle center to complete the shape).
      */
     private shapesCollide(a: Sprite, b: Sprite): boolean {
-        const boundsA = a.getBounds();
-        const boundsB = b.getBounds();
-
-        if (!Phaser.Geom.Intersects.RectangleToRectangle(boundsA, boundsB)) {
-            return false;
-        }
-
-        // If the circle centers are close, the wedge is slotted into its matching circle
         const centerDist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-        const snapRadius = Math.min(a.displayWidth, a.displayHeight) * 0.22;
-        if (centerDist <= snapRadius) {
-            return true;
-        }
-
-        // Sample the intersection rectangle against actual non-transparent texture pixels
-        const left = Math.max(boundsA.left, boundsB.left);
-        const right = Math.min(boundsA.right, boundsB.right);
-        const top = Math.max(boundsA.top, boundsB.top);
-        const bottom = Math.min(boundsA.bottom, boundsB.bottom);
-
-        const step = 6;
-        const keyA = a.texture.key;
-        const keyB = b.texture.key;
-
-        for (let wx = left; wx <= right; wx += step) {
-            const lxA = Math.round((wx - boundsA.left) / a.scaleX);
-            const lxB = Math.round((wx - boundsB.left) / b.scaleX);
-            for (let wy = top; wy <= bottom; wy += step) {
-                const lyA = Math.round((wy - boundsA.top) / a.scaleY);
-                const lyB = Math.round((wy - boundsB.top) / b.scaleY);
-
-                const alphaA = this.textures.getPixelAlpha(lxA, lyA, keyA);
-                if (alphaA > 0) {
-                    const alphaB = this.textures.getPixelAlpha(lxB, lyB, keyB);
-                    if (alphaB > 0) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        const snapRadius = Math.max(18, Math.min(a.displayWidth, a.displayHeight) * 0.14);
+        return centerDist <= snapRadius;
     }
 
     private textureIndex = 0;
