@@ -363,11 +363,13 @@ export default class BubblePopScene extends Phaser.Scene {
                         targets: bubble,
                         alpha: 1,
                         ease: 'Cubic.easeInOut',
-                        duration: 1500,
-                        onComplete: () => {
-                            // Animation complete - bubble is now fully visible and interactive
-                        }
+                        duration: 1500
                     });
+                } else {
+                    bubble.setVisible(false);
+                    bubble.x = -1000;
+                    bubble.y = -1000;
+                    this.bubbleBucket.push(bubble);
                 }
             });
         }
@@ -486,25 +488,36 @@ export default class BubblePopScene extends Phaser.Scene {
         // Stop any existing tweens on this bubble to prevent conflicts
         this.tweens.killTweensOf(bubble);
 
-        // Store the position before destroying the bubble
-        const bubbleX = bubble.x;
-        const bubbleY = bubble.y;
+        // Snap to the grid cell center so refilled bubbles don't drift
+        const topMargin = this.getTopMargin();
+        const col = Math.round((bubble.x - this.bubbleSize / 2) / this.bubbleSize);
+        const row = Math.round((bubble.y - topMargin - this.bubbleSize / 2) / this.bubbleSize);
+        const bubbleX = col * this.bubbleSize + this.bubbleSize / 2;
+        const bubbleY = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
 
         const v = 50;
-        // Use simpler particle approach similar to original
-        var particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
+        // One-shot burst of particles so it never emits infinitely
+        const particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
             speed: 2000,
             quantity: 5,
             gravityY: 13000,
             scale: { min: 0.05, max: 0.1 },
             x: { min: -v, max: v },
-            y: { min: -v, max: v }
+            y: { min: -v, max: v },
+            emitting: false
         });
+        particleManager.explode(10);
 
         // Track particle manager for cleanup
         this.particleManagers.add(particleManager);
+        this.time.delayedCall(2000, () => {
+            this.particleManagers.delete(particleManager);
+            if (particleManager.active) {
+                particleManager.destroy();
+            }
+        });
 
-        this.popSound?.play();
+        playSound(this, 'pop');
 
         // Remove bubble from active set and increment popped count
         this.bubbles.delete(bubble);
@@ -518,16 +531,9 @@ export default class BubblePopScene extends Phaser.Scene {
             ease: 'Sine.easeInOut',
             duration: 100,
             onComplete: () => {
-                bubble.destroy();
-
-                // Stop the emitter and schedule cleanup
-                particleManager.stop();
-
-                // Clean up particle manager after particles have fallen
-                this.time.delayedCall(2000, () => {
-                    this.particleManagers.delete(particleManager);
-                    particleManager.destroy();
-                });
+                if (bubble.active) {
+                    bubble.destroy();
+                }
 
                 // Try to fill this spot with a bubble from the bucket
                 this.fillSpecificSpot(bubbleX, bubbleY);
@@ -537,7 +543,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     this.finalize();
                 }
             }
-        })
+        });
     }
 
     private createBubble(x: number, y: number) {
