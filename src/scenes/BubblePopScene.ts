@@ -539,6 +539,9 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private computeSizing() {
+        const minDim = Math.min(this.scale.gameSize.width, this.scale.gameSize.height);
+        this.bubbleSize = Math.max(85, Math.min(140, Math.round(minDim / 6)));
+
         const bubble = this.createBubble(0, 0);
         this.bubbleWidth = bubble.displayWidth;
         this.bubbleHeight = bubble.displayHeight;
