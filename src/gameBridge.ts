@@ -34,7 +34,7 @@ export interface ZoomTileInfo {
 }
 
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
-const [zoomTile, setZoomTile] = createSignal<{ info: ZoomTileInfo; phase: 'expand' | 'fade' } | null>(null);
+const [zoomTile, setZoomTile] = createSignal<{ info: ZoomTileInfo; phase: 'expand' | 'hold' | 'fade' } | null>(null);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
@@ -145,10 +145,13 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
     setZoomTile({ info: tileInfo, phase: 'expand' });
     transitionTimer = window.setTimeout(() => {
       clearAndSetUrl();
-      setZoomTile({ info: tileInfo, phase: 'fade' });
+      setZoomTile({ info: tileInfo, phase: 'hold' });
       transitionTimer = window.setTimeout(() => {
-        setZoomTile(null);
-      }, 200);
+        setZoomTile({ info: tileInfo, phase: 'fade' });
+        transitionTimer = window.setTimeout(() => {
+          setZoomTile(null);
+        }, 300);
+      }, 350);
     }, 260);
   } else {
     clearAndSetUrl();
