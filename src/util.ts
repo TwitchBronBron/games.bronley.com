@@ -88,7 +88,7 @@ export function computeContainerSize(con: Container, width: number, height: numb
         var childTop = childY - (childH * child.originY);
         var childBottom = childY + (childH * (1 - child.originY));
         var childLeft = childX - (childW * child.originX);
-        var childRight = childX + (childW * (1 - child.originY));
+        var childRight = childX + (childW * (1 - child.originX));
         //test the positions against
         //top, bottom, left and right
         if (childBottom > bottom) {

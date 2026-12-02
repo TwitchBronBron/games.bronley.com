@@ -61,8 +61,11 @@ export default class BubblePopScene extends Phaser.Scene {
         this.computeSizing();
         this.createBubbleGrid();
 
-        // Listen for resize events
+        // Listen for resize events and clean up on shutdown
         this.scale.on('resize', this.handleResize, this);
+        this.events.once('shutdown', () => {
+            this.scale.off('resize', this.handleResize, this);
+        });
 
         // Set up drag-to-kill input handling
         this.setupDragToKill();

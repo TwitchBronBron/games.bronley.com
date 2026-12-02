@@ -25,8 +25,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('create shape scene');
         this.reset();
 
-        this.addBackButton();
-
         //break the window into quadrants. We always need an even number of quadrants
         this.calculateQuadrants(this.quadrantColumnCount, this.quadrantRowCount)
 
@@ -72,7 +70,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
             console.log('Partner bounds:', partnerBounds);
 
             //is this shape above its corresponding pair?
-            if (Phaser.Geom.Intersects.RectangleToRectangle(spriteBounds, partnerBounds!)) {
+            if (partnerBounds && Phaser.Geom.Intersects.RectangleToRectangle(spriteBounds, partnerBounds)) {
                 console.log('Collision detected! Finalizing pair');
                 this.finalizePair(sprite);
 
@@ -106,22 +104,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
      */
     private shapePairMap = new Map<Sprite, Sprite>();
 
-    private backButton!: Text;
-
-
-    private addBackButton() {
-        this.backButton = this.add.text(10, 10, '←', { fontSize: '48px', color: 'white' })
-            .setOrigin(0)
-            .setPadding(20, 0, 20, 10)
-            .setStyle({ backgroundColor: '#111' })
-            .setInteractive({ useHandCursor: true })
-            .on('pointerdown', () => {
-                this.scene.switch(SceneName.TitleScene);
-            })
-            .setDepth(10)
-            .on('pointerover', () => this.backButton.setStyle({ fill: '#f39c12' }))
-            .on('pointerout', () => this.backButton.setStyle({ fill: '#FFF' }))
-    }
 
     private addPlayAgainButton() {
         var playAgain = this.add.text(this.cameras.main.centerX, this.cameras.main.centerY, 'Play Again', { fontSize: '48px', color: 'white' })
@@ -134,9 +116,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
                 this.scene.restart();
             })
             .setDepth(10)
-            .on('pointerover', () => this.backButton.setStyle({ fill: '#f39c12' }))
-            .on('pointerout', () => this.backButton.setStyle({ fill: '#FFF' }))
-        //TODO show an in-game button or something
+            .on('pointerover', () => playAgain.setStyle({ fill: '#f39c12' }))
+            .on('pointerout', () => playAgain.setStyle({ fill: '#FFF' }));
     }
 
     private finishRound() {
@@ -171,8 +152,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
                 (child as any).destroy();
             }
         }
-
-        this.backButton?.destroy();
     }
 
     private finalizePair(sprite: Sprite) {
