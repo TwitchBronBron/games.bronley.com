@@ -267,22 +267,25 @@ export default class ShapeRepairScene extends Phaser.Scene {
      * Calculate the quadrants avaiable for this game
      */
     private calculateQuadrants(columnCount: number, rowCount: number) {
-        let gameWidth = this.scale.gameSize.width;
-        const quadrantWidth = gameWidth / columnCount;
+        const topMargin = 72;
+        const gameWidth = this.scale.gameSize.width;
         const gameHeight = this.scale.gameSize.height;
-        const quadrantHeight = gameHeight / rowCount;
+        const availableHeight = Math.max(200, gameHeight - topMargin);
+        const quadrantWidth = gameWidth / columnCount;
+        const quadrantHeight = availableHeight / rowCount;
 
-        for (let y = 0; y < gameHeight; y += quadrantHeight) {
-            for (let x = 0; x < gameWidth; x += quadrantWidth) {
-                const quadrant = {
-                    x: x,
-                    y: y,
+        for (let row = 0; row < rowCount; row++) {
+            const y = topMargin + row * quadrantHeight;
+            for (let col = 0; col < columnCount; col++) {
+                const x = col * quadrantWidth;
+                this.quadrants.push({
+                    x,
+                    y,
                     centerX: x + quadrantWidth / 2,
                     centerY: y + quadrantHeight / 2,
                     width: quadrantWidth,
                     height: quadrantHeight
-                };
-                this.quadrants.push(quadrant);
+                });
             }
         }
     }
