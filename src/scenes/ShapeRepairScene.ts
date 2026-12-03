@@ -61,7 +61,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
             gameObject.y = dragY - dragLift.offset;
 
             const partner = this.shapePairMap.get(gameObject);
-            const inZone = Boolean(partner && this.shapesCollide(gameObject, partner));
+            const inZone = Boolean(partner && this.shapesAlignedForHighlight(gameObject, partner));
             if (partner && inZone !== isPairHighlighted) {
                 isPairHighlighted = inZone;
                 this.setPairHighlight(gameObject, partner, inZone);
@@ -478,6 +478,15 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const centerDist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
         const snapRadius = Math.max(18, Math.min(a.displayWidth, a.displayHeight) * this.snapFactor);
         return centerDist <= snapRadius;
+    }
+
+    /**
+     * Tighter threshold for the visual glow so kids can't fish for the answer from far away.
+     */
+    private shapesAlignedForHighlight(a: Sprite, b: Sprite): boolean {
+        const centerDist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        const highlightRadius = Math.max(12, Math.min(a.displayWidth, a.displayHeight) * this.snapFactor * 0.55);
+        return centerDist <= highlightRadius;
     }
 
     private textureIndex = 0;
