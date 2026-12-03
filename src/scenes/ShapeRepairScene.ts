@@ -222,7 +222,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         partner.setScale(1.08);
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 1400,
+            duration: 1100,
             alpha: 0,
             scaleX: 0.85,
             scaleY: 0.85,
