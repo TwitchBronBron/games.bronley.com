@@ -217,21 +217,38 @@ export default class ShapeRepairScene extends Phaser.Scene {
         playSound(this, 'whoosh');
         this.setPairHighlight(sprite, partner, true);
 
-        // Pulse and fade out immediately in parallel while keeping the glow
+        // Expanding shockwave ring + punchy scale pop + brisk fadeout
+        const baseRadius = Math.min(partner.displayWidth, partner.displayHeight) * 0.45;
+        const shockwave = this.add.circle(partner.x, partner.y, baseRadius)
+            .setStrokeStyle(6, 0xffffff, 0.95)
+            .setFillStyle(0xffffff, 0.15)
+            .setScale(0.65)
+            .setDepth(5);
+
         this.tweens.add({
-            targets: [sprite, partner],
-            duration: 130,
-            scaleX: 1.18,
-            scaleY: 1.18,
-            yoyo: true,
-            ease: 'Sine.easeOut'
+            targets: shockwave,
+            scaleX: 2.3,
+            scaleY: 2.3,
+            alpha: 0,
+            duration: 340,
+            ease: 'Cubic.easeOut',
+            onComplete: () => shockwave.destroy()
         });
 
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 1100,
+            duration: 140,
+            scaleX: 1.26,
+            scaleY: 1.26,
+            yoyo: true,
+            ease: 'Back.easeOut'
+        });
+
+        this.tweens.add({
+            targets: [sprite, partner],
+            duration: 650,
             alpha: 0,
-            ease: 'Quad.easeOut',
+            ease: 'Cubic.easeOut',
             onComplete: () => {
                 sprite.destroy();
                 partner.destroy();
