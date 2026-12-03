@@ -220,7 +220,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         // Celebratory pop, then begin a long slow fade while keeping the glow
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 140,
+            duration: 100,
             scaleX: 1.12,
             scaleY: 1.12,
             yoyo: true,
@@ -228,8 +228,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
             onComplete: () => {
                 this.tweens.add({
                     targets: [sprite, partner],
-                    delay: 150,
-                    duration: 2000,
+                    delay: 100,
+                    duration: 1400,
                     alpha: 0,
                     scaleX: 0.9,
                     scaleY: 0.9,
