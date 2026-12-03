@@ -237,24 +237,26 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 140,
-            scaleX: 1.26,
-            scaleY: 1.26,
-            yoyo: true,
-            ease: 'Back.easeOut'
-        });
-
-        this.tweens.add({
-            targets: [sprite, partner],
-            duration: 700,
-            alpha: 0,
-            ease: 'Sine.easeOut',
+            duration: 130,
+            scaleX: 1.24,
+            scaleY: 1.24,
+            ease: 'Back.easeOut',
             onComplete: () => {
-                sprite.destroy();
-                partner.destroy();
-                if (this.pairsRemaining <= 0) {
-                    this.finishRound();
-                }
+                this.tweens.add({
+                    targets: [sprite, partner],
+                    duration: 580,
+                    scaleX: 0.55,
+                    scaleY: 0.55,
+                    alpha: 0,
+                    ease: 'Sine.easeOut',
+                    onComplete: () => {
+                        sprite.destroy();
+                        partner.destroy();
+                        if (this.pairsRemaining <= 0) {
+                            this.finishRound();
+                        }
+                    }
+                });
             }
         });
     }
