@@ -172,28 +172,28 @@ export default function App() {
             <span class="home-btn__text">Games</span>
           </button>
 
-          <Show when={settingsHandler() || activeScene() === SceneName.ShapeRepairScene}>
-            <button
-              type="button"
-              class="settings-btn"
-              aria-label="Game Settings"
-              onClick={openSettings}
-            >
-              ⚙
-            </button>
+          <Show when={bubbleScore()}>
+            {(score) => (
+              <div class="bubble-score-readout" aria-live="polite">
+                <span class="bubble-score-readout__orb" aria-hidden="true" />
+                <span class="bubble-score-readout__value">
+                  {score().infinite ? `${score().popped} ∞` : score().remaining}
+                </span>
+              </div>
+            )}
           </Show>
         </div>
       </Show>
 
-      <Show when={bubbleScore()}>
-        {(score) => (
-          <div class="bubble-score-pill" aria-live="polite">
-            <span class="bubble-score-pill__orb" aria-hidden="true" />
-            <span class="bubble-score-pill__value">
-              {score().infinite ? `${score().popped} ∞` : score().remaining}
-            </span>
-          </div>
-        )}
+      <Show when={activeScene() === SceneName.BubblePopScene && settingsHandler()}>
+        <button
+          type="button"
+          class="settings-btn settings-btn--top-right"
+          aria-label="Game Settings"
+          onClick={openSettings}
+        >
+          ⚙
+        </button>
       </Show>
 
       <Show when={activeScene() === SceneName.ShapeRepairScene}>
