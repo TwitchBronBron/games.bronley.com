@@ -246,9 +246,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 650,
+            duration: 700,
             alpha: 0,
-            ease: 'Cubic.easeOut',
+            ease: 'Sine.easeOut',
             onComplete: () => {
                 sprite.destroy();
                 partner.destroy();
