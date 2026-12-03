@@ -217,31 +217,22 @@ export default class ShapeRepairScene extends Phaser.Scene {
         playSound(this, 'whoosh');
         this.setPairHighlight(sprite, partner, true);
 
-        // Celebratory pop, then begin a long slow fade while keeping the glow
+        // Start shrinking and fading immediately while keeping the glow
+        sprite.setScale(1.08);
+        partner.setScale(1.08);
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 100,
-            scaleX: 1.12,
-            scaleY: 1.12,
-            yoyo: true,
-            ease: 'Sine.easeOut',
+            duration: 1400,
+            alpha: 0,
+            scaleX: 0.85,
+            scaleY: 0.85,
+            ease: 'Sine.easeInOut',
             onComplete: () => {
-                this.tweens.add({
-                    targets: [sprite, partner],
-                    delay: 100,
-                    duration: 1400,
-                    alpha: 0,
-                    scaleX: 0.9,
-                    scaleY: 0.9,
-                    ease: 'Sine.easeInOut',
-                    onComplete: () => {
-                        sprite.destroy();
-                        partner.destroy();
-                        if (this.pairsRemaining <= 0) {
-                            this.finishRound();
-                        }
-                    }
-                });
+                sprite.destroy();
+                partner.destroy();
+                if (this.pairsRemaining <= 0) {
+                    this.finishRound();
+                }
             }
         });
     }
