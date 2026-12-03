@@ -102,13 +102,16 @@ export default class ShapeRepairScene extends Phaser.Scene {
             sprite.depth = 0;
 
             const partner = this.shapePairMap.get(sprite);
-            if (partner && isPairHighlighted) {
+            const matched = Boolean(partner && this.shapesCollide(sprite, partner));
+
+            if (partner && isPairHighlighted && !matched) {
                 isPairHighlighted = false;
                 this.setPairHighlight(sprite, partner, false);
             }
 
             //is this shape overlapping its corresponding pair's actual shape?
-            if (partner && this.shapesCollide(sprite, partner)) {
+            if (matched) {
+                isPairHighlighted = false;
                 console.log('Collision detected! Finalizing pair');
                 this.finalizePair(sprite);
 
@@ -212,8 +215,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('Pair completed! Remaining pairs:', this.pairsRemaining);
 
         playSound(this, 'whoosh');
+        this.setPairHighlight(sprite, partner, true);
 
-        // Celebratory pop, hold so the player sees the completed shape, then smooth fade out
+        // Celebratory pop, then begin a long slow fade while keeping the glow
         this.tweens.add({
             targets: [sprite, partner],
             duration: 140,
@@ -224,11 +228,11 @@ export default class ShapeRepairScene extends Phaser.Scene {
             onComplete: () => {
                 this.tweens.add({
                     targets: [sprite, partner],
-                    delay: 1000,
-                    duration: 800,
+                    delay: 150,
+                    duration: 2000,
                     alpha: 0,
-                    scaleX: 0.85,
-                    scaleY: 0.85,
+                    scaleX: 0.9,
+                    scaleY: 0.9,
                     ease: 'Sine.easeInOut',
                     onComplete: () => {
                         sprite.destroy();
