@@ -45,11 +45,13 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const colors = [...this.distinctColors];
         const isXtreme = getShapeDifficulty() === 'xtreme';
         const singleColor = colors[randomInt(0, 6)];
+        const xtremeDeck = isXtreme ? this.buildUniqueShapeDeck() : [];
         while (quadrants.length > 0) {
             const q1 = spliceRandom(quadrants);
             const q2 = spliceRandom(quadrants);
             if (q1 && q2) {
-                this.createShapePair(isXtreme ? singleColor : colors.shift()!, q1, q2);
+                const spec = isXtreme ? xtremeDeck.pop() : undefined;
+                this.createShapePair(isXtreme ? singleColor : colors.shift()!, q1, q2, spec);
                 this.pairsRemaining++;
             }
         }
@@ -308,25 +310,41 @@ export default class ShapeRepairScene extends Phaser.Scene {
         this.input.setDraggable(sprite);
     }
 
+    private buildUniqueShapeDeck(): ShapeSpec[] {
+        const deck: ShapeSpec[] = [
+            { pattern: 'diamond' },
+            { pattern: 'square' },
+            { pattern: 'hexagon' },
+            { pattern: 'pentagon' },
+            { pattern: 'star' },
+            { pattern: 'circle', cutDegree: 35, startOffset: 0 },
+            { pattern: 'circle', cutDegree: 90, startOffset: 110 },
+            { pattern: 'circle', cutDegree: 155, startOffset: 220 },
+        ];
+        Phaser.Utils.Array.Shuffle(deck);
+        return deck;
+    }
+
     /**
      * Create a shape split into two chunks, place the first chunk in quadrant1, and the second chunk in quadrant2
      */
-    private createShapePair(color: number, quadrant1: Quadrant, quadrant2: Quadrant) {
+    private createShapePair(color: number, quadrant1: Quadrant, quadrant2: Quadrant, spec?: ShapeSpec) {
         const radius = Math.min(quadrant1.width, quadrant1.height) / 2.2;
         const difficulty = getShapeDifficulty();
-        const patterns: Array<'circle' | 'diamond' | 'hexagon' | 'star' | 'square'> =
+        const patterns: ShapePattern[] =
             difficulty === 'easy'
                 ? ['circle', 'diamond']
-                : ['circle', 'diamond', 'hexagon', 'star', 'square'];
-        const pattern = patterns[randomInt(0, patterns.length - 1)];
+                : ['circle', 'diamond', 'hexagon', 'pentagon', 'star', 'square'];
+        const pattern = spec?.pattern ?? patterns[randomInt(0, patterns.length - 1)];
 
         let pieceA: Sprite;
         let pieceB: Sprite;
 
         if (pattern === 'circle') {
-            const cutDegree = randomInt(35, 135);
-            pieceA = this.createCirclePart(color, radius, 0, cutDegree);
-            pieceB = this.createCirclePart(color, radius, cutDegree, 360);
+            const startOffset = spec?.startOffset ?? 0;
+            const cutDegree = spec?.cutDegree ?? randomInt(35, 135);
+            pieceA = this.createCirclePart(color, radius, startOffset, startOffset + cutDegree);
+            pieceB = this.createCirclePart(color, radius, startOffset + cutDegree, startOffset + 360);
         } else if (pattern === 'diamond') {
             const r = radius;
             pieceA = this.createPolygonPart(color, r, [
@@ -352,6 +370,16 @@ export default class ShapeRepairScene extends Phaser.Scene {
                 { x: 2 * r - pad, y: 2 * r - pad },
                 { x: pad, y: 2 * r - pad },
             ]);
+        } else if (pattern === 'pentagon') {
+            const r = radius;
+            const pr = r - 3;
+            const pts = Array.from({ length: 5 }, (_, i) => {
+                const ang = Phaser.Math.DegToRad(-90 + i * 72);
+                return { x: r + pr * Math.cos(ang), y: r + pr * Math.sin(ang) };
+            });
+            // Split from top vertex (0) to bottom-right (2) / bottom-left (3)
+            pieceA = this.createPolygonPart(color, r, [pts[0], pts[1], pts[2], { x: r, y: r }]);
+            pieceB = this.createPolygonPart(color, r, [pts[0], { x: r, y: r }, pts[2], pts[3], pts[4]]);
         } else if (pattern === 'hexagon') {
             const r = radius;
             const hr = r - 3;
@@ -388,6 +416,10 @@ export default class ShapeRepairScene extends Phaser.Scene {
         this.makeDraggable(pieceB);
         pieceB.x = quadrant2.centerX;
         pieceB.y = quadrant2.centerY;
+
+        const angleDeg = spec?.rotationDeg ?? randomInt(0, 359);
+        pieceA.setAngle(angleDeg);
+        pieceB.setAngle(angleDeg);
 
         //link the objects to each other for user in collision detection later
         this.shapePairMap.set(pieceA, pieceB);
@@ -496,6 +528,15 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
 
     private textureIndex = 0;
+}
+
+type ShapePattern = 'circle' | 'diamond' | 'hexagon' | 'pentagon' | 'star' | 'square';
+
+interface ShapeSpec {
+    pattern: ShapePattern;
+    cutDegree?: number;
+    startOffset?: number;
+    rotationDeg?: number;
 }
 
 interface Quadrant {
