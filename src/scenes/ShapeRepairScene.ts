@@ -43,11 +43,13 @@ export default class ShapeRepairScene extends Phaser.Scene {
         //generate shape pairs to fill up quadrants
         const quadrants = [...this.quadrants];
         const colors = [...this.distinctColors];
+        const isXtreme = getShapeDifficulty() === 'xtreme';
+        const singleColor = colors[randomInt(0, 6)];
         while (quadrants.length > 0) {
             const q1 = spliceRandom(quadrants);
             const q2 = spliceRandom(quadrants);
             if (q1 && q2) {
-                this.createShapePair(colors.shift()!, q1, q2);
+                this.createShapePair(isXtreme ? singleColor : colors.shift()!, q1, q2);
                 this.pairsRemaining++;
             }
         }
@@ -450,10 +452,14 @@ export default class ShapeRepairScene extends Phaser.Scene {
             this.quadrantColumnCount = 3;
             this.quadrantRowCount = 3;
             this.snapFactor = 0.14;
-        } else {
+        } else if (difficulty === 'hard') {
             this.quadrantColumnCount = 4;
             this.quadrantRowCount = 4;
             this.snapFactor = 0.11;
+        } else {
+            this.quadrantColumnCount = 4;
+            this.quadrantRowCount = 4;
+            this.snapFactor = 0.1;
         }
     }
 

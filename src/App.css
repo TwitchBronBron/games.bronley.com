@@ -448,6 +448,11 @@ body,
   box-shadow: 0 5px 0 #9e1b24, 0 8px 16px rgba(0, 0, 0, 0.25);
 }
 
+.shape-mode-pill--xtreme {
+  background: linear-gradient(180deg, #b06bff 0%, #7b2cbf 100%);
+  box-shadow: 0 5px 0 #4a148c, 0 8px 16px rgba(0, 0, 0, 0.25);
+}
+
 .shape-mode-pill:active {
   transform: translateY(3px);
 }
@@ -487,6 +492,11 @@ body,
 .mode-option-btn--hard {
   background: linear-gradient(180deg, #ff6b6b 0%, #e63946 100%);
   box-shadow: 0 6px 0 #9e1b24;
+}
+
+.mode-option-btn--xtreme {
+  background: linear-gradient(180deg, #b06bff 0%, #7b2cbf 100%);
+  box-shadow: 0 6px 0 #4a148c;
 }
 
 .mode-option-btn.is-active {

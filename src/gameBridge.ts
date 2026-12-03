@@ -8,14 +8,14 @@ export interface BubbleScoreState {
   infinite: boolean;
 }
 
-export type ShapeDifficulty = 'easy' | 'medium' | 'hard';
+export type ShapeDifficulty = 'easy' | 'medium' | 'hard' | 'xtreme';
 
 const SHAPE_DIFFICULTY_STORAGE_KEY = 'shapeRepair_difficulty';
 
 function loadShapeDifficulty(): ShapeDifficulty {
   try {
     const saved = localStorage.getItem(SHAPE_DIFFICULTY_STORAGE_KEY);
-    if (saved === 'easy' || saved === 'medium' || saved === 'hard') {
+    if (saved === 'easy' || saved === 'medium' || saved === 'hard' || saved === 'xtreme') {
       return saved;
     }
   } catch {
