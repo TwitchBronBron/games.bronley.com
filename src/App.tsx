@@ -45,10 +45,10 @@ const SHAPE_DIFFICULTIES: {
   label: string;
   sub: string;
 }[] = [
-  { id: 'easy', emoji: '🌟', label: 'Easy', sub: '2 Pairs · Big' },
-  { id: 'medium', emoji: '🚀', label: 'Medium', sub: '4 Pairs · Mixed' },
-  { id: 'hard', emoji: '🔥', label: 'Hard', sub: '8 Pairs · Master' },
-  { id: 'xtreme', emoji: '⚡', label: 'Xtreme', sub: '8 Pairs · 1 Color' },
+  { id: 'easy', emoji: '🌟', label: 'Easy', sub: '3 Pairs · Big' },
+  { id: 'medium', emoji: '🚀', label: 'Medium', sub: '6 Pairs · Mixed' },
+  { id: 'hard', emoji: '🔥', label: 'Hard', sub: '10 Pairs · Master' },
+  { id: 'xtreme', emoji: '⚡', label: 'Xtreme', sub: '10 Pairs · 1 Color' },
 ];
 
 export default function App() {

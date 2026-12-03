@@ -213,26 +213,27 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         playSound(this, 'whoosh');
 
-        // Create scale up tween
+        // Celebratory pop, hold so the player sees the completed shape, then smooth fade out
         this.tweens.add({
             targets: [sprite, partner],
-            duration: 50,
-            scaleX: 1.2,
-            scaleY: 1.2,
+            duration: 140,
+            scaleX: 1.12,
+            scaleY: 1.12,
             yoyo: true,
+            ease: 'Sine.easeOut',
             onComplete: () => {
-                // Create scale down tween
                 this.tweens.add({
                     targets: [sprite, partner],
-                    duration: 50,
-                    scaleX: 0.001,
-                    scaleY: 0.001,
+                    delay: 1000,
+                    duration: 800,
+                    alpha: 0,
+                    scaleX: 0.85,
+                    scaleY: 0.85,
+                    ease: 'Sine.easeInOut',
                     onComplete: () => {
                         sprite.destroy();
                         partner.destroy();
-                        console.log('Tween completed. Checking if game is finished. Pairs remaining:', this.pairsRemaining);
                         if (this.pairsRemaining <= 0) {
-                            console.log('Game finished! Calling finishRound()');
                             this.finishRound();
                         }
                     }
@@ -316,10 +317,12 @@ export default class ShapeRepairScene extends Phaser.Scene {
             { pattern: 'square' },
             { pattern: 'hexagon' },
             { pattern: 'pentagon' },
+            { pattern: 'octagon' },
             { pattern: 'star' },
-            { pattern: 'circle', cutDegree: 35, startOffset: 0 },
-            { pattern: 'circle', cutDegree: 90, startOffset: 110 },
-            { pattern: 'circle', cutDegree: 155, startOffset: 220 },
+            { pattern: 'circle', cutDegree: 30, startOffset: 0 },
+            { pattern: 'circle', cutDegree: 65, startOffset: 75 },
+            { pattern: 'circle', cutDegree: 105, startOffset: 160 },
+            { pattern: 'circle', cutDegree: 155, startOffset: 245 },
         ];
         Phaser.Utils.Array.Shuffle(deck);
         return deck;
@@ -333,8 +336,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const difficulty = getShapeDifficulty();
         const patterns: ShapePattern[] =
             difficulty === 'easy'
-                ? ['circle', 'diamond']
-                : ['circle', 'diamond', 'hexagon', 'pentagon', 'star', 'square'];
+                ? ['circle', 'diamond', 'pentagon']
+                : ['circle', 'diamond', 'hexagon', 'pentagon', 'octagon', 'star', 'square'];
         const pattern = spec?.pattern ?? patterns[randomInt(0, patterns.length - 1)];
 
         let pieceA: Sprite;
@@ -389,6 +392,15 @@ export default class ShapeRepairScene extends Phaser.Scene {
             });
             pieceA = this.createPolygonPart(color, r, [pts[0], pts[1], pts[2], pts[3]]);
             pieceB = this.createPolygonPart(color, r, [pts[3], pts[4], pts[5], pts[0]]);
+        } else if (pattern === 'octagon') {
+            const r = radius;
+            const or = r - 3;
+            const pts = Array.from({ length: 8 }, (_, i) => {
+                const ang = Phaser.Math.DegToRad(i * 45);
+                return { x: r + or * Math.cos(ang), y: r + or * Math.sin(ang) };
+            });
+            pieceA = this.createPolygonPart(color, r, [pts[0], pts[1], pts[2], pts[3], pts[4]]);
+            pieceB = this.createPolygonPart(color, r, [pts[4], pts[5], pts[6], pts[7], pts[0]]);
         } else {
             // 5-point star split vertically down the center
             const r = radius;
@@ -451,18 +463,19 @@ export default class ShapeRepairScene extends Phaser.Scene {
      * Create a partial circle sprite
      */
     private createCirclePart(color: number, radius: number, startDegree: number, endDegree: number) {
+        const drawRadius = Math.max(4, radius - 2);
         var graphics = this.add.graphics();
         graphics.fillStyle(color, 1);
-        //draw the circle
+        //draw the circle inset by 2px so the 3px stroke is never clipped by texture bounds
         graphics.lineStyle(3, 0x000000, 1);
         graphics.beginPath();
-        graphics.arc(radius, radius, radius, Phaser.Math.DegToRad(endDegree), Phaser.Math.DegToRad(startDegree), true);
+        graphics.arc(radius, radius, drawRadius, Phaser.Math.DegToRad(endDegree), Phaser.Math.DegToRad(startDegree), true);
         graphics.lineTo(radius, radius);
         graphics.fillPath();
         graphics.strokePath();
 
         //draw the border
-        graphics.arc(radius, radius, radius, Phaser.Math.DegToRad(endDegree), Phaser.Math.DegToRad(startDegree), true);
+        graphics.arc(radius, radius, drawRadius, Phaser.Math.DegToRad(endDegree), Phaser.Math.DegToRad(startDegree), true);
         graphics.strokePath();
 
         const textureName = 'texture' + this.textureIndex++;
@@ -476,21 +489,22 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
     private applyDifficulty() {
         const difficulty = getShapeDifficulty();
+        const isPortrait = this.scale.gameSize.height > this.scale.gameSize.width;
         if (difficulty === 'easy') {
-            this.quadrantColumnCount = 2;
-            this.quadrantRowCount = 2;
+            this.quadrantColumnCount = isPortrait ? 2 : 3;
+            this.quadrantRowCount = isPortrait ? 3 : 2;
             this.snapFactor = 0.18;
         } else if (difficulty === 'medium') {
-            this.quadrantColumnCount = 3;
-            this.quadrantRowCount = 3;
+            this.quadrantColumnCount = isPortrait ? 3 : 4;
+            this.quadrantRowCount = isPortrait ? 4 : 3;
             this.snapFactor = 0.14;
         } else if (difficulty === 'hard') {
-            this.quadrantColumnCount = 4;
-            this.quadrantRowCount = 4;
+            this.quadrantColumnCount = isPortrait ? 4 : 5;
+            this.quadrantRowCount = isPortrait ? 5 : 4;
             this.snapFactor = 0.11;
         } else {
-            this.quadrantColumnCount = 4;
-            this.quadrantRowCount = 4;
+            this.quadrantColumnCount = isPortrait ? 4 : 5;
+            this.quadrantRowCount = isPortrait ? 5 : 4;
             this.snapFactor = 0.1;
         }
     }
@@ -530,7 +544,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
     private textureIndex = 0;
 }
 
-type ShapePattern = 'circle' | 'diamond' | 'hexagon' | 'pentagon' | 'star' | 'square';
+type ShapePattern = 'circle' | 'diamond' | 'hexagon' | 'pentagon' | 'octagon' | 'star' | 'square';
 
 interface ShapeSpec {
     pattern: ShapePattern;
