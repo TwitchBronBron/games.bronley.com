@@ -226,7 +226,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
             alpha: 0,
             scaleX: 0.85,
             scaleY: 0.85,
-            ease: 'Sine.easeInOut',
+            ease: 'Quad.easeOut',
             onComplete: () => {
                 sprite.destroy();
                 partner.destroy();
