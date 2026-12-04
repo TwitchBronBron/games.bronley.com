@@ -77,8 +77,52 @@ function createSeededRng(seed: number) {
   };
 }
 
+function getThemePalette(title: string, worldId: number, fallback: number[]): number[] {
+  const t = title.toLowerCase();
+  // World 1: Sunny Meadow
+  if (t.includes('bumblebee') || t.includes('honey')) return [0xffd400, 0x222222, 0xf59f00];
+  if (t.includes('sunflower') || t.includes('sunbeam') || t.includes('sunny') || t.includes('buttercup')) return [0xffe119, 0xf58231, 0x3cb44b];
+  if (t.includes('daisy')) return [0xffffff, 0xffe119, 0x74c69d];
+  if (t.includes('clover') || t.includes('garden') || t.includes('meadow')) return [0x2eb82e, 0x80ed99, 0x52b788];
+  if (t.includes('acorn')) return [0x8d5524, 0xc68642, 0x588157];
+  if (t.includes('rainbow')) return [0xe6194b, 0xf58231, 0xffe119, 0x3cb44b, 0x4363d8, 0x911eb4];
+  if (t.includes('dewdrop')) return [0x90e0ef, 0x48cae4, 0xffffff];
+  if (t.includes('picnic')) return [0xe6194b, 0xffffff, 0x3cb44b, 0xffe119];
+
+  // World 2: Sky High
+  if (t.includes('cloud') || t.includes('cirrus') || t.includes('breeze') || t.includes('tailwind')) return [0xffffff, 0x90e0ef, 0x48cae4];
+  if (t.includes('thunder')) return [0x3d405b, 0xffe119, 0x577590];
+  if (t.includes('aurora')) return [0x00f5d4, 0x9b5de5, 0xf15bb5, 0x00bbf9];
+  if (t.includes('comet') || t.includes('jet') || t.includes('sky')) return [0x4cc9f0, 0x4361ee, 0xf72585, 0xffe119];
+
+  // World 3: Volcano Peak
+  if (t.includes('lava') || t.includes('magma') || t.includes('molten') || t.includes('inferno') || t.includes('fire') || t.includes('eruption') || t.includes('scorch')) {
+    return [0xe6194b, 0xf58231, 0xffd400, 0x9e1b24];
+  }
+  if (t.includes('ash') || t.includes('basalt') || t.includes('obsidian') || t.includes('crater')) {
+    return [0x2b2d42, 0x6c757d, 0xf58231, 0x8d99ae];
+  }
+  if (t.includes('ember') || t.includes('spark') || t.includes('warm') || t.includes('heat')) {
+    return [0xff5400, 0xffbd00, 0xff0054];
+  }
+
+  // World 4: Neon Galaxy (1-color levels pick index 0)
+  if (t.includes('moon')) return [0xe0fbfc];
+  if (t.includes('starlight') || t.includes('photon')) return [0xffe119];
+  if (t.includes('nebula')) return [0xf032e6];
+  if (t.includes('supernova')) return [0x00f5d4];
+  if (t.includes('eclipse') || t.includes('void') || t.includes('dark')) return [0x7209b7];
+  if (t.includes('ion') || t.includes('pulsar') || t.includes('warp')) return [0x4cc9f0];
+  if (t.includes('orbit') || t.includes('gravity')) return [0x4363d8];
+
+  if (worldId === 4) return [0xb5179e];
+  return fallback;
+}
+
 function buildDeterministicPairs(
   seed: number,
+  title: string,
+  worldId: number,
   cols: number,
   rows: number,
   pairCount: number,
@@ -94,11 +138,12 @@ function buildDeterministicPairs(
     [slots[i], slots[j]] = [slots[j], slots[i]];
   }
 
-  const colors = [...PALETTE];
-  for (let i = colors.length - 1; i > 0; i--) {
+  const fallbackColors = [...PALETTE];
+  for (let i = fallbackColors.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [colors[i], colors[j]] = [colors[j], colors[i]];
+    [fallbackColors[i], fallbackColors[j]] = [fallbackColors[j], fallbackColors[i]];
   }
+  const colors = getThemePalette(title, worldId, fallbackColors);
   const fixedColor = colors[0];
 
   const circlePresets = [
@@ -255,6 +300,8 @@ export const SHAPE_LEVELS: ShapeLevel[] = LEVEL_CONFIGS.map((cfg) => ({
   starTimes: cfg.starTimes,
   pairs: buildDeterministicPairs(
     cfg.id,
+    cfg.title,
+    cfg.worldId,
     cfg.cols,
     cfg.rows,
     cfg.pairCount,
