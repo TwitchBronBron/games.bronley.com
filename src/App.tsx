@@ -75,9 +75,9 @@ const MODIFIER_LABELS: Record<string, string> = {
 
 function StarGoalRow(props: { threeStar: number; twoStar: number; compact?: boolean }) {
   const goals = () => [
-    { label: `≤${props.threeStar}s`, sub: '3' },
-    { label: `≤${props.twoStar}s`, sub: '2' },
     { label: '✓', sub: '1' },
+    { label: `≤${props.twoStar}s`, sub: '2' },
+    { label: `≤${props.threeStar}s`, sub: '3' },
   ];
   return (
     <div class={`star-goal-row ${props.compact ? 'is-compact' : ''}`} aria-label="Star time goals">
