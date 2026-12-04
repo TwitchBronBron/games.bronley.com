@@ -247,7 +247,7 @@ export default function App() {
                   aria-label="Open Game Menu"
                   onClick={() => setPauseMenuOpen(true)}
                 >
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <rect x="4" y="5" width="16" height="3.2" rx="1.6" fill="currentColor" />
                     <rect x="4" y="10.4" width="16" height="3.2" rx="1.6" fill="currentColor" />
                     <rect x="4" y="15.8" width="16" height="3.2" rx="1.6" fill="currentColor" />

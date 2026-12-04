@@ -1148,9 +1148,9 @@ body,
 .pause-menu-btn {
   appearance: none;
   border: 4px solid #ffffff;
-  border-radius: 16px;
-  width: clamp(44px, 6vw, 50px);
-  height: clamp(44px, 6vw, 50px);
+  border-radius: 20px;
+  width: clamp(54px, 7.5vw, 64px);
+  height: clamp(54px, 7.5vw, 64px);
   padding: 0;
   background: linear-gradient(180deg, #ffcf40 0%, #ff9900 100%);
   color: #ffffff;
