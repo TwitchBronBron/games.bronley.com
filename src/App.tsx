@@ -73,6 +73,34 @@ const MODIFIER_LABELS: Record<string, string> = {
   colormatch: '🎯 Color Match',
 };
 
+function StarGoalRow(props: { threeStar: number; twoStar: number; compact?: boolean }) {
+  const goals = () => [
+    { label: `≤${props.threeStar}s`, sub: '3' },
+    { label: `≤${props.twoStar}s`, sub: '2' },
+    { label: '✓', sub: '1' },
+  ];
+  return (
+    <div class={`star-goal-row ${props.compact ? 'is-compact' : ''}`} aria-label="Star time goals">
+      <For each={goals()}>
+        {(g) => (
+          <div class="star-goal-badge">
+            <svg viewBox="0 0 64 64" class="star-goal-badge__svg" aria-hidden="true">
+              <path
+                d="M32 3l8.6 17.5 19.3 2.8-14 13.6 3.3 19.2L32 47l-17.2 9.1 3.3-19.2-14-13.6 19.3-2.8z"
+                fill="#ffe14d"
+                stroke="#ffffff"
+                stroke-width="3.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="star-goal-badge__text">{g.label}</span>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
 function formatSec(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
 }
@@ -327,11 +355,12 @@ export default function App() {
                   <Show
                     when={isBubble()}
                     fallback={
-                      <div class="side-nav-obj-text">
-                        <span>Match all shapes!</span>
-                        <span class="side-nav-obj-sub">
-                          ⭐⭐⭐ ≤ {sLevel().starTimes[0]}s · ⭐⭐ ≤ {sLevel().starTimes[1]}s
-                        </span>
+                      <div class="side-nav-obj-text side-nav-obj-text--full">
+                        <StarGoalRow
+                          threeStar={sLevel().starTimes[0]}
+                          twoStar={sLevel().starTimes[1]}
+                          compact
+                        />
                       </div>
                     }
                   >
@@ -745,10 +774,10 @@ export default function App() {
                 </button>
                 <div class="ready-badge">Round {lvl().levelNumber}</div>
                 <h2 class="victory-title">{lvl().title}</h2>
-                <div class="star-targets">
-                  <span>⭐⭐⭐ ≤ {lvl().starTimes[0]}s</span>
-                  <span>⭐⭐ ≤ {lvl().starTimes[1]}s</span>
-                </div>
+                <StarGoalRow
+                  threeStar={lvl().starTimes[0]}
+                  twoStar={lvl().starTimes[1]}
+                />
                 <div class="victory-actions">
                   <button
                     type="button"

@@ -1298,3 +1298,51 @@ body,
   background: rgba(21, 92, 145, 0.45);
   box-shadow: 0 4px 0 rgba(15, 65, 105, 0.55);
 }
+
+.star-goal-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.star-goal-badge {
+  position: relative;
+  width: clamp(64px, 18vw, 78px);
+  height: clamp(64px, 18vw, 78px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 0 rgba(140, 95, 0, 0.55));
+}
+
+.star-goal-row.is-compact .star-goal-badge {
+  width: 58px;
+  height: 58px;
+}
+
+.star-goal-badge__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.star-goal-badge__text {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  font-size: clamp(0.85rem, 2.5vw, 1rem);
+  font-weight: 900;
+  color: #5c3a00;
+  letter-spacing: -0.02em;
+}
+
+.star-goal-row.is-compact .star-goal-badge__text {
+  font-size: 0.78rem;
+}
+
+.side-nav-obj-text--full {
+  width: 100%;
+}
