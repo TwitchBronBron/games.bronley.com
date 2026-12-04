@@ -1,3 +1,13 @@
+export type BubbleModifier =
+  | 'normal'
+  | 'giant'
+  | 'tiny'
+  | 'pulse'
+  | 'wrap'
+  | 'peekaboo'
+  | 'obstacles'
+  | 'turbo';
+
 export interface BubbleLevel {
   id: number;
   worldId: number;
@@ -8,6 +18,10 @@ export interface BubbleLevel {
   moveSpeed: number;
   /** Bubble size multiplier (1.0 = normal, 0.72 = smaller/harder) */
   sizeScale: number;
+  /** Gameplay modifier for variety */
+  modifier: BubbleModifier;
+  /** Themed color palette for bubbles in this round */
+  colors: number[];
   /** [max misses for 3 stars, max misses for 2 stars] */
   starMaxMisses: [number, number];
 }
@@ -59,14 +73,79 @@ const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
   ],
 };
 
+function getBubbleThemeColors(title: string, worldId: number): number[] {
+  const t = title.toLowerCase();
+  if (t.includes('soap') || t.includes('cloud') || t.includes('feather') || t.includes('daydream')) {
+    return [0xffffff, 0xcaf0f8, 0x90e0ef];
+  }
+  if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
+    return [0xff85c0, 0xffd166, 0x72efdd, 0xb8b8ff];
+  }
+  if (t.includes('sunny') || t.includes('buttercup') || t.includes('popcorn')) {
+    return [0xffe119, 0xff9f1c, 0xffffff];
+  }
+  if (t.includes('rainbow')) {
+    return [0xe6194b, 0xf58231, 0xffe119, 0x3cb44b, 0x4363d8, 0x911eb4];
+  }
+  if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
+    return [0x00f5d4, 0x48cae4, 0xff6b6b, 0x90e0ef];
+  }
+  if (t.includes('deep blue') || t.includes('whale') || t.includes('tsunami')) {
+    return [0x023e8a, 0x0077b6, 0x00b4d8, 0x90e0ef];
+  }
+  if (t.includes('hurricane') || t.includes('typhoon') || t.includes('storm') || t.includes('blizzard')) {
+    return [0x4a5759, 0xadb5bd, 0x4cc9f0, 0xffffff];
+  }
+  if (t.includes('laser') || t.includes('plasma') || t.includes('supernova') || t.includes('hyper')) {
+    return [0xf72585, 0x7209b7, 0x4cc9f0, 0x00f5d4];
+  }
+  if (t.includes('solar') || t.includes('flash') || t.includes('bolt') || t.includes('photon')) {
+    return [0xffe119, 0xff5400, 0x4cc9f0];
+  }
+
+  if (worldId === 1) return [0x4cc9f0, 0xff85c0, 0xffe119, 0x80ed99];
+  if (worldId === 2) return [0x00b4d8, 0x48cae4, 0x52b788, 0x90e0ef];
+  if (worldId === 3) return [0xff6b6b, 0xf58231, 0xffe119, 0x9b5de5];
+  return [0xf72585, 0x00f5d4, 0xffe119, 0x7209b7];
+}
+
+const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
+  1: [
+    'normal', 'giant', 'normal', 'pulse', 'tiny',
+    'normal', 'peekaboo', 'giant', 'wrap', 'obstacles',
+    'tiny', 'pulse', 'normal', 'peekaboo', 'giant',
+    'wrap', 'obstacles', 'pulse', 'tiny', 'obstacles',
+  ],
+  2: [
+    'wrap', 'giant', 'pulse', 'obstacles', 'tiny',
+    'peekaboo', 'wrap', 'pulse', 'obstacles', 'turbo',
+    'tiny', 'peekaboo', 'giant', 'wrap', 'obstacles',
+    'pulse', 'tiny', 'peekaboo', 'turbo', 'obstacles',
+  ],
+  3: [
+    'pulse', 'tiny', 'wrap', 'obstacles', 'turbo',
+    'peekaboo', 'giant', 'tiny', 'wrap', 'obstacles',
+    'turbo', 'peekaboo', 'pulse', 'tiny', 'wrap',
+    'obstacles', 'turbo', 'peekaboo', 'tiny', 'turbo',
+  ],
+  4: [
+    'turbo', 'pulse', 'tiny', 'peekaboo', 'wrap',
+    'obstacles', 'turbo', 'tiny', 'peekaboo', 'pulse',
+    'wrap', 'obstacles', 'turbo', 'tiny', 'peekaboo',
+    'pulse', 'wrap', 'obstacles', 'turbo', 'turbo',
+  ],
+};
+
 function buildBubbleLevels(): BubbleLevel[] {
   const levels: BubbleLevel[] = [];
   let id = 1;
 
   for (let worldId = 1; worldId <= 4; worldId++) {
     const names = BUBBLE_ROUND_NAMES[worldId];
+    const mods = WORLD_MODIFIERS[worldId];
     for (let r = 1; r <= 20; r++) {
       const t = (r - 1) / 19;
+      const modifier = mods[r - 1];
       let bubbleCount: number;
       let moveSpeed: number;
       let sizeScale: number;
@@ -74,24 +153,33 @@ function buildBubbleLevels(): BubbleLevel[] {
 
       if (worldId === 1) {
         bubbleCount = Math.round(15 + t * 20); // 15..35
-        moveSpeed = Math.round(20 + t * 45); // 20..65 px/s gentle drift
+        moveSpeed = Math.round(25 + t * 45); // 25..70 px/s gentle drift
         sizeScale = 1.0;
         starMaxMisses = [1, 4];
       } else if (worldId === 2) {
         bubbleCount = Math.round(25 + t * 20); // 25..45
-        moveSpeed = Math.round(65 + t * 85); // 65..150 px/s
+        moveSpeed = Math.round(70 + t * 85); // 70..155 px/s
         sizeScale = Number((1.0 - t * 0.08).toFixed(2));
         starMaxMisses = [2, 5];
       } else if (worldId === 3) {
         bubbleCount = Math.round(30 + t * 25); // 30..55
-        moveSpeed = Math.round(155 + t * 105); // 155..260 px/s
+        moveSpeed = Math.round(160 + t * 100); // 160..260 px/s
         sizeScale = Number((0.92 - t * 0.1).toFixed(2));
         starMaxMisses = [2, 6];
       } else {
         bubbleCount = Math.round(35 + t * 25); // 35..60
         moveSpeed = Math.round(265 + t * 125); // 265..390 px/s
-        sizeScale = Number((0.84 - t * 0.12).toFixed(2)); // 0.84..0.72
+        sizeScale = Number((0.86 - t * 0.12).toFixed(2));
         starMaxMisses = [3, 7];
+      }
+
+      if (modifier === 'giant') {
+        sizeScale = Number((sizeScale * 1.35).toFixed(2));
+        bubbleCount = Math.max(10, Math.round(bubbleCount * 0.75));
+      } else if (modifier === 'tiny') {
+        sizeScale = Number((sizeScale * 0.65).toFixed(2));
+      } else if (modifier === 'turbo') {
+        moveSpeed = Math.round(moveSpeed * 1.45);
       }
 
       levels.push({
@@ -102,6 +190,8 @@ function buildBubbleLevels(): BubbleLevel[] {
         bubbleCount,
         moveSpeed,
         sizeScale,
+        modifier,
+        colors: getBubbleThemeColors(names[r - 1], worldId),
         starMaxMisses,
       });
     }

@@ -11,7 +11,7 @@ import {
     setBubbleSettingsOpen,
     setSwipeToPopSetting,
 } from '../gameBridge';
-import { getBubbleLevel } from '../bubbleLevels';
+import { getBubbleLevel, type BubbleModifier } from '../bubbleLevels';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -58,6 +58,9 @@ export default class BubblePopScene extends Phaser.Scene {
     private isFinalized = false;
     private moveSpeed = 0;
     private sizeScale = 1;
+    private currentModifier: BubbleModifier = 'normal';
+    private levelColors: number[] = [];
+    private obstacles: Phaser.GameObjects.GameObject[] = [];
     private missedTaps = 0;
 
     preload() {
@@ -79,6 +82,8 @@ export default class BubblePopScene extends Phaser.Scene {
         this.TOTAL_BUBBLES = level.bubbleCount;
         this.moveSpeed = level.moveSpeed;
         this.sizeScale = level.sizeScale;
+        this.currentModifier = level.modifier;
+        this.levelColors = level.colors;
 
         setBubbleCountSetting(this.TOTAL_BUBBLES);
         setSwipeToPopSetting(this.dragToKillEnabled);
@@ -87,6 +92,9 @@ export default class BubblePopScene extends Phaser.Scene {
         this.updateProgressCounter();
         this.computeSizing();
         this.createBubbleGrid();
+        if (this.currentModifier === 'obstacles') {
+            this.createObstacles();
+        }
 
         // Track missed taps on empty background (when in tap mode)
         this.input.on('pointerdown', (_pointer: Pointer, currentlyOver: GameObject[]) => {
@@ -444,8 +452,8 @@ export default class BubblePopScene extends Phaser.Scene {
         completeBubbleLevel(this.missedTaps);
     }
 
-    public update(_time: number, delta: number): void {
-        if (this.moveSpeed <= 0 || this.isFinalized || bubbleScreen() !== 'play') return;
+    public update(time: number, delta: number): void {
+        if (this.isFinalized || bubbleScreen() !== 'play') return;
 
         const dt = Math.min(delta, 50) / 1000;
         const topMargin = this.getTopMargin();
@@ -457,38 +465,98 @@ export default class BubblePopScene extends Phaser.Scene {
 
         this.bubbles.forEach((bubble) => {
             const b = bubble as any;
-            if (b.vx === undefined || b.vy === undefined) return;
-            bubble.x += b.vx * dt;
-            bubble.y += b.vy * dt;
+            const phase = (b.animPhase as number) ?? 0;
 
-            if (bubble.x < minX) {
-                bubble.x = minX;
-                b.vx = Math.abs(b.vx);
-            } else if (bubble.x > maxX) {
-                bubble.x = maxX;
-                b.vx = -Math.abs(b.vx);
+            if (this.moveSpeed > 0 && b.vx !== undefined && b.vy !== undefined) {
+                bubble.x += b.vx * dt;
+                bubble.y += b.vy * dt;
+
+                if (this.currentModifier === 'wrap') {
+                    if (bubble.x < -half) bubble.x = this.gameWidth + half;
+                    else if (bubble.x > this.gameWidth + half) bubble.x = -half;
+                    if (bubble.y < topMargin - half) bubble.y = this.gameHeight + half;
+                    else if (bubble.y > this.gameHeight + half) bubble.y = topMargin - half;
+                } else {
+                    if (bubble.x < minX) {
+                        bubble.x = minX;
+                        b.vx = Math.abs(b.vx);
+                    } else if (bubble.x > maxX) {
+                        bubble.x = maxX;
+                        b.vx = -Math.abs(b.vx);
+                    }
+
+                    if (bubble.y < minY) {
+                        bubble.y = minY;
+                        b.vy = Math.abs(b.vy);
+                    } else if (bubble.y > maxY) {
+                        bubble.y = maxY;
+                        b.vy = -Math.abs(b.vy);
+                    }
+                }
             }
 
-            if (bubble.y < minY) {
-                bubble.y = minY;
-                b.vy = Math.abs(b.vy);
-            } else if (bubble.y > maxY) {
-                bubble.y = maxY;
-                b.vy = -Math.abs(b.vy);
+            if (this.currentModifier === 'pulse' && b.baseScale) {
+                const factor = 0.65 + 0.6 * (0.5 + 0.5 * Math.sin(time * 0.004 + phase));
+                bubble.setScale(b.baseScale * factor);
+            }
+
+            if (this.currentModifier === 'peekaboo') {
+                const wave = 0.5 + 0.5 * Math.sin(time * 0.0032 + phase);
+                bubble.setAlpha(wave < 0.25 ? 0.05 : Math.min(1, wave * 1.15));
             }
         });
     }
 
     private assignBubbleVelocity(bubble: Sprite) {
+        const b = bubble as any;
+        b.animPhase = Math.random() * Math.PI * 2;
+        b.baseScale = bubble.scaleX;
+
         if (this.moveSpeed <= 0) {
-            (bubble as any).vx = 0;
-            (bubble as any).vy = 0;
+            b.vx = 0;
+            b.vy = 0;
             return;
         }
         const angle = Math.random() * Math.PI * 2;
         const speed = this.moveSpeed * (0.8 + Math.random() * 0.4);
-        (bubble as any).vx = Math.cos(angle) * speed;
-        (bubble as any).vy = Math.sin(angle) * speed;
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
+    }
+
+    private createObstacles() {
+        const topMargin = this.getTopMargin();
+        const availH = Math.max(200, this.gameHeight - topMargin);
+        const count = this.gameWidth < 500 ? 3 : 4;
+        const spots = [
+            { rx: 0.28, ry: 0.3 },
+            { rx: 0.72, ry: 0.35 },
+            { rx: 0.35, ry: 0.7 },
+            { rx: 0.7, ry: 0.72 },
+        ];
+
+        for (let i = 0; i < count; i++) {
+            const spot = spots[i];
+            const ox = this.gameWidth * spot.rx;
+            const oy = topMargin + availH * spot.ry;
+            const w = Math.max(84, Math.round(this.bubbleSize * 1.35));
+            const h = Math.max(54, Math.round(this.bubbleSize * 0.85));
+
+            const cloud = this.add.ellipse(ox, oy, w, h, 0xffffff, 0.92)
+                .setStrokeStyle(4, 0xd8eefc, 1)
+                .setDepth(5)
+                .setInteractive();
+
+            this.tweens.add({
+                targets: cloud,
+                x: ox + (i % 2 === 0 ? 36 : -36),
+                duration: 2400 + i * 350,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+
+            this.obstacles.push(cloud);
+        }
     }
 
     private cleanupBubbles(preserveSettingsPanel = false) {
@@ -538,6 +606,10 @@ export default class BubblePopScene extends Phaser.Scene {
             manager.destroy();
         });
         this.particleManagers.clear();
+
+        // Clean up obstacles
+        this.obstacles.forEach(obs => obs.destroy());
+        this.obstacles = [];
     }
 
     private settingsButton!: Text;
@@ -579,9 +651,12 @@ export default class BubblePopScene extends Phaser.Scene {
     private pendingRefills = new Set<string>();
 
     private popBubble(bubble: Sprite) {
-        // Prevent multiple pops on the same bubble
+        // Prevent multiple pops on the same bubble, or popping invisible peekaboo bubbles
         if (!this.bubbles.has(bubble)) {
             console.log('Attempted to pop bubble not in active set');
+            return;
+        }
+        if (this.currentModifier === 'peekaboo' && bubble.alpha < 0.25) {
             return;
         }
 
@@ -655,7 +730,10 @@ export default class BubblePopScene extends Phaser.Scene {
         });
         bubble.displayWidth = this.bubbleSize
         bubble.displayHeight = this.bubbleSize;
-        bubble.setTint(this.colorFactory());
+        const tint = this.levelColors.length > 0
+            ? this.levelColors[randomInt(0, this.levelColors.length - 1)]
+            : this.colorFactory();
+        bubble.setTint(tint);
         bubble.setInteractive({
             cursor: 'pointer'
         });
@@ -860,9 +938,13 @@ export default class BubblePopScene extends Phaser.Scene {
             scaleX: { value: bubble.scaleX * (1 + randomInt(1, 3) * 0.025), duration: randomInt(2000, 3000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
             scaleY: { value: bubble.scaleY * (1 + randomInt(1, 3) * 0.025), duration: randomInt(1000, 2000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' }
         };
-        if (this.moveSpeed <= 0) {
+        if (this.moveSpeed <= 0 && this.currentModifier !== 'pulse') {
             props.x = { value: `+=${dx}`, duration: randomInt(1000, 1500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' };
             props.y = { value: `+=${dy}`, duration: randomInt(2000, 2500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' };
+        }
+        if (this.currentModifier === 'pulse') {
+            delete props.scaleX;
+            delete props.scaleY;
         }
         const floatTween = this.tweens.add({
             targets: bubble,
