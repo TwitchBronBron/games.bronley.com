@@ -714,11 +714,7 @@ body,
 }
 
 /* Shape Worlds, Levels, Timer & Star Results */
-.shape-levels-btn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(136px, calc(env(safe-area-inset-left) + 128px));
-  z-index: 20;
+.shape-nav-btn {
   appearance: none;
   border: 4px solid #ffffff;
   border-radius: 999px;
@@ -733,7 +729,7 @@ body,
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.shape-levels-btn:active {
+.shape-nav-btn:active {
   transform: translateY(3px);
   box-shadow: 0 2px 0 #2a3444;
 }

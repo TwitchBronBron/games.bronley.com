@@ -80,12 +80,28 @@ export function openSettings() {
   settingsHandler()?.();
 }
 
-export function openShapeWorld(worldId: number) {
-  setSelectedWorldId(worldId);
-  setShapeScreen('levels');
+function pushNavState(state: Record<string, unknown>, urlSearch?: string) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (urlSearch !== undefined) {
+    if (urlSearch === '') {
+      url.searchParams.delete('game');
+    } else {
+      url.searchParams.set('game', urlSearch);
+    }
+  }
+  window.history.pushState(state, '', url.toString());
 }
 
-export function startShapeLevel(levelId: number) {
+export function openShapeWorld(worldId: number, fromPopState = false) {
+  setSelectedWorldId(worldId);
+  setShapeScreen('levels');
+  if (!fromPopState) {
+    pushNavState({ scene: SceneName.ShapeRepairScene, shapeScreen: 'levels', worldId });
+  }
+}
+
+export function startShapeLevel(levelId: number, fromPopState = false) {
   const level = getShapeLevel(levelId);
   setSelectedWorldId(level.worldId);
   setSelectedLevelId(level.id);
@@ -95,6 +111,15 @@ export function startShapeLevel(levelId: number) {
   finalTimeMs = 0;
   setShapeScreen('play');
   setShapeReadyOpen(true);
+
+  if (!fromPopState) {
+    pushNavState({
+      scene: SceneName.ShapeRepairScene,
+      shapeScreen: 'play',
+      worldId: level.worldId,
+      levelId: level.id,
+    });
+  }
 
   if (gameInstance) {
     const scene = gameInstance.scene.getScene(SceneName.ShapeRepairScene);
@@ -160,6 +185,32 @@ export function backToShapeWorlds() {
   setShapeScreen('worlds');
 }
 
+export function handleBrowserBack() {
+  if (bubbleSettingsOpen()) {
+    setBubbleSettingsOpen(false);
+    return;
+  }
+
+  const scene = activeScene();
+  if (scene === SceneName.ShapeRepairScene) {
+    const screen = shapeScreen();
+    if (screen === 'play') {
+      backToShapeLevels();
+      return;
+    }
+    if (screen === 'levels') {
+      backToShapeWorlds();
+      return;
+    }
+    launchScene(SceneName.TitleScene, undefined, true);
+    return;
+  }
+
+  if (scene === SceneName.BubblePopScene) {
+    launchScene(SceneName.TitleScene, undefined, true);
+  }
+}
+
 export function showVictory(onPlayAgain: () => void) {
   setVictoryAction(() => onPlayAgain);
 }
@@ -174,7 +225,7 @@ export function triggerPlayAgain() {
   action?.();
 }
 
-export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
+export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopState = false) {
   const prev = activeScene();
   if (prev === scene) return;
 
@@ -194,13 +245,20 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
     setActiveScene(scene);
 
     if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      if (scene === SceneName.TitleScene) {
-        url.searchParams.delete('game');
+      if (fromPopState) {
+        const url = new URL(window.location.href);
+        if (scene === SceneName.TitleScene) {
+          url.searchParams.delete('game');
+        } else {
+          url.searchParams.set('game', scene);
+        }
+        window.history.replaceState({ scene }, '', url.toString());
       } else {
-        url.searchParams.set('game', scene);
+        pushNavState(
+          { scene, shapeScreen: scene === SceneName.ShapeRepairScene ? 'worlds' : undefined },
+          scene === SceneName.TitleScene ? '' : scene
+        );
       }
-      window.history.replaceState({}, '', url.toString());
     }
   };
 

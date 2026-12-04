@@ -9,6 +9,7 @@ import {
   bubbleCountSetting,
   bubbleScore,
   bubbleSettingsOpen,
+  handleBrowserBack,
   launchScene,
   openSettings,
   openShapeWorld,
@@ -89,7 +90,13 @@ export default function App() {
       launchScene(initialScene);
     }
 
+    const onPopState = () => {
+      handleBrowserBack();
+    };
+    window.addEventListener('popstate', onPopState);
+
     onCleanup(() => {
+      window.removeEventListener('popstate', onPopState);
       game.destroy(true);
     });
   });
@@ -172,6 +179,28 @@ export default function App() {
             <span class="home-btn__text">Games</span>
           </button>
 
+          <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels'}>
+            <button
+              type="button"
+              class="shape-nav-btn"
+              onClick={backToShapeWorlds}
+              aria-label="Back to Worlds"
+            >
+              ← Worlds
+            </button>
+          </Show>
+
+          <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
+            <button
+              type="button"
+              class="shape-nav-btn"
+              onClick={backToShapeLevels}
+              aria-label="Back to Levels"
+            >
+              🗺 Levels
+            </button>
+          </Show>
+
           <Show when={bubbleScore()}>
             {(score) => (
               <div class="bubble-score-readout" aria-live="polite">
@@ -197,15 +226,6 @@ export default function App() {
       </Show>
 
       <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
-        <button
-          type="button"
-          class="shape-levels-btn"
-          onClick={backToShapeLevels}
-          aria-label="Back to Levels"
-        >
-          🗺 Levels
-        </button>
-
         <button
           type="button"
           class="shape-timer-btn"
@@ -260,9 +280,6 @@ export default function App() {
           return (
             <div class="shape-browser-overlay">
               <div class="shape-browser-header">
-                <button type="button" class="worlds-back-btn" onClick={backToShapeWorlds}>
-                  ← Worlds
-                </button>
                 <h2 class="shape-browser-title">
                   {world().emoji} {world().name}
                 </h2>
