@@ -286,6 +286,28 @@ export default function App() {
         </button>
       </Show>
 
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play'}>
+        {(() => {
+          const lvl = () => getBubbleLevel(selectedBubbleLevelId());
+          return (
+            <div class="level-badge-bottom" aria-label={`World ${lvl().worldId} Round ${lvl().levelNumber}`}>
+              {lvl().worldId}-{lvl().levelNumber} · {lvl().title}
+            </div>
+          );
+        })()}
+      </Show>
+
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
+        {(() => {
+          const lvl = () => getShapeLevel(selectedLevelId());
+          return (
+            <div class="level-badge-bottom" aria-label={`World ${lvl().worldId} Round ${lvl().levelNumber}`}>
+              {lvl().worldId}-{lvl().levelNumber} · {lvl().title}
+            </div>
+          );
+        })()}
+      </Show>
+
       {/* Bubble World Picker */}
       <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'worlds'}>
         <div class="shape-browser-overlay">
