@@ -23,6 +23,7 @@ export interface BubbleScoreState {
   popped: number;
   infinite: boolean;
   misses?: number;
+  targetColor?: number;
 }
 
 export interface BubbleLevelResult {
@@ -76,6 +77,7 @@ const [bubbleScreen, setBubbleScreen] = createSignal<ShapeScreen>('worlds');
 const [selectedBubbleWorldId, setSelectedBubbleWorldId] = createSignal<number>(1);
 const [selectedBubbleLevelId, setSelectedBubbleLevelId] = createSignal<number>(1);
 const [bubbleProgress, setBubbleProgress] = createSignal<Record<number, BubbleLevelProgress>>(loadBubbleProgress());
+const [bubbleReadyOpen, setBubbleReadyOpen] = createSignal(false);
 const [bubbleLevelResult, setBubbleLevelResult] = createSignal<BubbleLevelResult | null>(null);
 
 let gameInstance: Phaser.Game | null = null;
@@ -149,6 +151,7 @@ export function startBubbleLevel(levelId: number, fromPopState = false) {
   setSelectedBubbleLevelId(level.id);
   setBubbleLevelResult(null);
   setBubbleScreen('play');
+  setBubbleReadyOpen(level.modifier === 'colormatch');
 
   if (!fromPopState) {
     pushNavState(
@@ -183,6 +186,7 @@ export function completeBubbleLevel(misses: number) {
 }
 
 export function backToBubbleLevels(fromPopState = false) {
+  setBubbleReadyOpen(false);
   setBubbleLevelResult(null);
   setBubbleScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
@@ -195,6 +199,7 @@ export function backToBubbleLevels(fromPopState = false) {
 }
 
 export function backToBubbleWorlds(fromPopState = false) {
+  setBubbleReadyOpen(false);
   setBubbleLevelResult(null);
   setBubbleScreen('worlds');
   if (!fromPopState && typeof window !== 'undefined') {
@@ -465,6 +470,8 @@ export {
   setBubbleSettingsOpen,
   settingsHandler,
   bubbleProgress,
+  bubbleReadyOpen,
+  setBubbleReadyOpen,
   bubbleScreen,
   bubbleLevelResult,
   selectedBubbleWorldId,

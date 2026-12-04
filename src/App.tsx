@@ -11,6 +11,7 @@ import {
   bubbleCountSetting,
   bubbleLevelResult,
   bubbleProgress,
+  bubbleReadyOpen,
   bubbleScore,
   bubbleScreen,
   bubbleSettingsOpen,
@@ -25,6 +26,7 @@ import {
   selectedBubbleWorldId,
   selectedLevelId,
   selectedWorldId,
+  setBubbleReadyOpen,
   setBubbleSettingsOpen,
   settingsHandler,
   shapeLevelResult,
@@ -61,6 +63,10 @@ const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
 
 function formatSec(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function hexColor(c: number): string {
+  return `#${c.toString(16).padStart(6, '0')}`;
 }
 
 export default function App() {
@@ -237,7 +243,15 @@ export default function App() {
           <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
             {(score) => (
               <div class="bubble-score-readout" aria-live="polite">
-                <span class="bubble-score-readout__orb" aria-hidden="true" />
+                <span
+                  class={`bubble-score-readout__orb ${score().targetColor != null ? 'is-target' : ''}`}
+                  style={
+                    score().targetColor != null
+                      ? { background: `radial-gradient(circle at 32% 30%, #ffffff 0%, ${hexColor(score().targetColor!)} 55%, ${hexColor(score().targetColor!)} 100%)` }
+                      : undefined
+                  }
+                  aria-hidden="true"
+                />
                 <span class="bubble-score-readout__value">
                   {score().infinite ? `${score().popped} ∞` : score().remaining}
                 </span>
@@ -370,6 +384,46 @@ export default function App() {
                     );
                   }}
                 </For>
+              </div>
+            </div>
+          );
+        })()}
+      </Show>
+
+      {/* Visual Target-Color Start Modal (no reading needed) */}
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleReadyOpen()}>
+        {(() => {
+          const lvl = () => getBubbleLevel(selectedBubbleLevelId());
+          const targetHex = () => hexColor(lvl().targetColor ?? 0x4cc9f0);
+          return (
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Pop This Color">
+              <div class="victory-card">
+                <button
+                  type="button"
+                  class="victory-home-btn"
+                  aria-label="Levels"
+                  onClick={() => backToBubbleLevels()}
+                >
+                  <span aria-hidden="true">🗺</span>
+                </button>
+                <div class="target-bubble-showcase" aria-hidden="true">
+                  <div
+                    class="target-bubble-showcase__orb"
+                    style={{
+                      background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${targetHex()} 52%, ${targetHex()} 100%)`,
+                    }}
+                  />
+                  <span class="target-bubble-showcase__check">✓</span>
+                </div>
+                <div class="victory-actions">
+                  <button
+                    type="button"
+                    class="play-again-btn"
+                    onClick={() => setBubbleReadyOpen(false)}
+                  >
+                    <span aria-hidden="true">▶</span> Start!
+                  </button>
+                </div>
               </div>
             </div>
           );

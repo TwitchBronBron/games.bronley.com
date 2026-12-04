@@ -6,7 +6,8 @@ export type BubbleModifier =
   | 'wrap'
   | 'peekaboo'
   | 'obstacles'
-  | 'turbo';
+  | 'turbo'
+  | 'colormatch';
 
 export interface BubbleLevel {
   id: number;
@@ -22,6 +23,8 @@ export interface BubbleLevel {
   modifier: BubbleModifier;
   /** Themed color palette for bubbles in this round */
   colors: number[];
+  /** When modifier === 'colormatch', only bubbles of this tint should be popped */
+  targetColor?: number;
   /** [max misses for 3 stars, max misses for 2 stars] */
   starMaxMisses: [number, number];
 }
@@ -111,28 +114,28 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
   1: [
-    'normal', 'giant', 'normal', 'pulse', 'tiny',
-    'normal', 'peekaboo', 'giant', 'wrap', 'obstacles',
-    'tiny', 'pulse', 'normal', 'peekaboo', 'giant',
-    'wrap', 'obstacles', 'pulse', 'tiny', 'obstacles',
+    'normal', 'giant', 'colormatch', 'pulse', 'tiny',
+    'normal', 'peekaboo', 'colormatch', 'wrap', 'obstacles',
+    'tiny', 'pulse', 'colormatch', 'peekaboo', 'giant',
+    'wrap', 'obstacles', 'colormatch', 'tiny', 'obstacles',
   ],
   2: [
-    'wrap', 'giant', 'pulse', 'obstacles', 'tiny',
-    'peekaboo', 'wrap', 'pulse', 'obstacles', 'turbo',
-    'tiny', 'peekaboo', 'giant', 'wrap', 'obstacles',
-    'pulse', 'tiny', 'peekaboo', 'turbo', 'obstacles',
+    'wrap', 'colormatch', 'pulse', 'obstacles', 'tiny',
+    'peekaboo', 'wrap', 'colormatch', 'obstacles', 'turbo',
+    'tiny', 'peekaboo', 'colormatch', 'wrap', 'obstacles',
+    'pulse', 'tiny', 'colormatch', 'turbo', 'obstacles',
   ],
   3: [
-    'pulse', 'tiny', 'wrap', 'obstacles', 'turbo',
-    'peekaboo', 'giant', 'tiny', 'wrap', 'obstacles',
-    'turbo', 'peekaboo', 'pulse', 'tiny', 'wrap',
-    'obstacles', 'turbo', 'peekaboo', 'tiny', 'turbo',
+    'pulse', 'tiny', 'colormatch', 'obstacles', 'turbo',
+    'peekaboo', 'giant', 'colormatch', 'wrap', 'obstacles',
+    'turbo', 'peekaboo', 'colormatch', 'tiny', 'wrap',
+    'obstacles', 'turbo', 'colormatch', 'tiny', 'turbo',
   ],
   4: [
-    'turbo', 'pulse', 'tiny', 'peekaboo', 'wrap',
-    'obstacles', 'turbo', 'tiny', 'peekaboo', 'pulse',
-    'wrap', 'obstacles', 'turbo', 'tiny', 'peekaboo',
-    'pulse', 'wrap', 'obstacles', 'turbo', 'turbo',
+    'turbo', 'colormatch', 'tiny', 'peekaboo', 'wrap',
+    'obstacles', 'colormatch', 'tiny', 'peekaboo', 'pulse',
+    'wrap', 'colormatch', 'turbo', 'tiny', 'peekaboo',
+    'pulse', 'colormatch', 'obstacles', 'turbo', 'turbo',
   ],
 };
 
@@ -182,6 +185,15 @@ function buildBubbleLevels(): BubbleLevel[] {
         moveSpeed = Math.round(moveSpeed * 1.45);
       }
 
+      const colors = getBubbleThemeColors(names[r - 1], worldId);
+      const targetColor =
+        modifier === 'colormatch'
+          ? colors[r % colors.length]
+          : undefined;
+      if (modifier === 'colormatch') {
+        bubbleCount = Math.max(8, Math.round(bubbleCount * 0.5));
+      }
+
       levels.push({
         id: id++,
         worldId,
@@ -191,7 +203,8 @@ function buildBubbleLevels(): BubbleLevel[] {
         moveSpeed,
         sizeScale,
         modifier,
-        colors: getBubbleThemeColors(names[r - 1], worldId),
+        colors,
+        targetColor,
         starMaxMisses,
       });
     }

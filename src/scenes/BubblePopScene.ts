@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
 import {
+    bubbleReadyOpen,
     bubbleScreen,
     clearVictory,
     completeBubbleLevel,
@@ -60,6 +61,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private sizeScale = 1;
     private currentModifier: BubbleModifier = 'normal';
     private levelColors: number[] = [];
+    private targetColor: number | null = null;
     private obstacles: Phaser.GameObjects.GameObject[] = [];
     private missedTaps = 0;
 
@@ -84,6 +86,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
         this.levelColors = level.colors;
+        this.targetColor = level.targetColor ?? null;
 
         setBubbleCountSetting(this.TOTAL_BUBBLES);
         setSwipeToPopSetting(this.dragToKillEnabled);
@@ -180,13 +183,38 @@ export default class BubblePopScene extends Phaser.Scene {
         }
 
         // Create all bubbles and store them in the bucket (initially hidden)
-        for (let i = 0; i < bubblesToCreate; i++) {
-            const bubble = this.createBubble(0, 0);
-            bubble.setVisible(false);
-            bubble.setAlpha(1); // Ensure alpha is set to 1 for reuse
-            bubble.x = -1000; // Move offscreen
-            bubble.y = -1000;
-            this.bubbleBucket.push(bubble);
+        if (this.targetColor !== null && this.TOTAL_BUBBLES > 0) {
+            const decoyColors = this.levelColors.filter((c) => c !== this.targetColor);
+            const fallbackDecoys = decoyColors.length > 0 ? decoyColors : [0xe6194b, 0x3cb44b, 0x4363d8].filter((c) => c !== this.targetColor);
+            const decoyCount = Math.min(16, Math.max(8, Math.round(this.TOTAL_BUBBLES * 0.75)));
+
+            for (let i = 0; i < this.TOTAL_BUBBLES; i++) {
+                const bubble = this.createBubble(0, 0, this.targetColor);
+                bubble.setVisible(false);
+                bubble.setAlpha(1);
+                bubble.x = -1000;
+                bubble.y = -1000;
+                this.bubbleBucket.push(bubble);
+            }
+            for (let i = 0; i < decoyCount; i++) {
+                const decoyTint = fallbackDecoys[i % fallbackDecoys.length];
+                const bubble = this.createBubble(0, 0, decoyTint);
+                bubble.setVisible(false);
+                bubble.setAlpha(1);
+                bubble.x = -1000;
+                bubble.y = -1000;
+                this.bubbleBucket.push(bubble);
+            }
+            Phaser.Utils.Array.Shuffle(this.bubbleBucket);
+        } else {
+            for (let i = 0; i < bubblesToCreate; i++) {
+                const bubble = this.createBubble(0, 0);
+                bubble.setVisible(false);
+                bubble.setAlpha(1); // Ensure alpha is set to 1 for reuse
+                bubble.x = -1000; // Move offscreen
+                bubble.y = -1000;
+                this.bubbleBucket.push(bubble);
+            }
         }
     }
 
@@ -651,12 +679,19 @@ export default class BubblePopScene extends Phaser.Scene {
     private pendingRefills = new Set<string>();
 
     private popBubble(bubble: Sprite) {
+        if (bubbleReadyOpen()) return;
         // Prevent multiple pops on the same bubble, or popping invisible peekaboo bubbles
         if (!this.bubbles.has(bubble)) {
             console.log('Attempted to pop bubble not in active set');
             return;
         }
         if (this.currentModifier === 'peekaboo' && bubble.alpha < 0.25) {
+            return;
+        }
+        if (this.targetColor !== null && (bubble as any).bubbleColor !== this.targetColor) {
+            this.missedTaps++;
+            this.updateProgressCounter();
+            this.showWrongBubbleFeedback(bubble);
             return;
         }
 
@@ -724,15 +759,49 @@ export default class BubblePopScene extends Phaser.Scene {
         });
     }
 
-    private createBubble(x: number, y: number) {
+    private showWrongBubbleFeedback(bubble: Sprite) {
+        const half = Math.max(14, this.bubbleSize * 0.24);
+        const g = this.add.graphics({ x: bubble.x, y: bubble.y }).setDepth(20);
+        g.lineStyle(8, 0xff2e4c, 1);
+        g.beginPath();
+        g.moveTo(-half, -half);
+        g.lineTo(half, half);
+        g.moveTo(half, -half);
+        g.lineTo(-half, half);
+        g.strokePath();
+
+        this.tweens.add({
+            targets: g,
+            scaleX: 1.25,
+            scaleY: 1.25,
+            alpha: 0,
+            duration: 450,
+            ease: 'Cubic.easeOut',
+            onComplete: () => g.destroy(),
+        });
+
+        this.tweens.add({
+            targets: bubble,
+            x: bubble.x + 8,
+            duration: 55,
+            yoyo: true,
+            repeat: 2,
+            ease: 'Sine.easeInOut',
+        });
+    }
+
+    private createBubble(x: number, y: number, forcedTint?: number) {
         const bubble = this.make.sprite({
             key: 'bubble'
         });
         bubble.displayWidth = this.bubbleSize
         bubble.displayHeight = this.bubbleSize;
-        const tint = this.levelColors.length > 0
-            ? this.levelColors[randomInt(0, this.levelColors.length - 1)]
-            : this.colorFactory();
+        const tint = forcedTint ?? (
+            this.levelColors.length > 0
+                ? this.levelColors[randomInt(0, this.levelColors.length - 1)]
+                : this.colorFactory()
+        );
+        (bubble as any).bubbleColor = tint;
         bubble.setTint(tint);
         bubble.setInteractive({
             cursor: 'pointer'
@@ -890,6 +959,7 @@ export default class BubblePopScene extends Phaser.Scene {
             popped: this.bubblesPopped,
             infinite,
             misses: this.missedTaps,
+            targetColor: this.targetColor ?? undefined,
         });
     }
 
