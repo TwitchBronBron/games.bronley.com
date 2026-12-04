@@ -882,21 +882,21 @@ body,
 }
 
 .world-card__emoji {
-  font-size: clamp(2.4rem, 7vw, 3.4rem);
+  font-size: clamp(2.8rem, 8vw, 3.8rem);
   line-height: 1;
 }
 
 .world-card__name {
-  font-size: clamp(1.2rem, 3.4vw, 1.55rem);
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
   font-weight: 900;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 
 .world-card__stars {
-  font-size: 1rem;
+  font-size: clamp(1.15rem, 3.2vw, 1.35rem);
   font-weight: 900;
-  background: rgba(0, 0, 0, 0.18);
-  padding: 0.2rem 0.7rem;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 0.3rem 0.9rem;
   border-radius: 999px;
 }
 
@@ -911,15 +911,15 @@ body,
   appearance: none;
   border: 4px solid #ffffff;
   border-radius: 24px;
-  padding: 0.9rem 0.6rem;
-  min-height: 128px;
+  padding: 1rem 0.65rem;
+  min-height: 146px;
   color: #ffffff;
   font-family: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -936,21 +936,22 @@ body,
 }
 
 .level-tile__num {
-  font-size: 2rem;
+  font-size: clamp(2.25rem, 6vw, 2.75rem);
   font-weight: 900;
   line-height: 1;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
 }
 
 .level-tile__title {
-  font-size: 0.85rem;
-  font-weight: 800;
-  opacity: 0.95;
+  font-size: clamp(0.98rem, 2.6vw, 1.15rem);
+  font-weight: 900;
+  opacity: 0.97;
 }
 
 .level-tile__stars {
-  font-size: 1.25rem;
+  font-size: clamp(1.65rem, 4.5vw, 2rem);
   letter-spacing: 0.08em;
+  line-height: 1;
 }
 
 .star-on {
@@ -963,9 +964,9 @@ body,
 }
 
 .level-tile__time {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 900;
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .level-tile__lock {
