@@ -1045,3 +1045,29 @@ body,
   cursor: pointer;
   box-shadow: 0 5px 0 rgba(15, 65, 105, 0.55);
 }
+
+.world-card.is-locked {
+  background: linear-gradient(180deg, #7c8b9e 0%, #566375 100%);
+  box-shadow: 0 9px 0 #394352, 0 14px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.world-card.is-locked:hover {
+  transform: none;
+}
+
+.world-card__lock-reason {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #ffe14d;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+}
+
+.level-tile__lock-reason {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.92);
+}

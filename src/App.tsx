@@ -254,17 +254,33 @@ export default function App() {
             <For each={SHAPE_WORLDS}>
               {(world) => {
                 const worldLevels = getWorldLevels(world.id);
+                const totalStars = () =>
+                  Object.values(shapeProgress()).reduce((sum, p) => sum + p.stars, 0);
                 const worldStars = () =>
                   worldLevels.reduce((s, l) => s + (shapeProgress()[l.id]?.stars ?? 0), 0);
+                const starsNeeded = () => Math.max(0, world.requiredStars - totalStars());
+                const unlocked = () => starsNeeded() === 0;
                 return (
                   <button
                     type="button"
-                    class={`world-card ${world.themeClass}`}
+                    class={`world-card ${world.themeClass} ${!unlocked() ? 'is-locked' : ''}`}
+                    disabled={!unlocked()}
                     onClick={() => openShapeWorld(world.id)}
                   >
-                    <span class="world-card__emoji" aria-hidden="true">{world.emoji}</span>
+                    <span class="world-card__emoji" aria-hidden="true">
+                      {unlocked() ? world.emoji : '🔒'}
+                    </span>
                     <span class="world-card__name">{world.name}</span>
-                    <span class="world-card__stars">⭐ {worldStars()} / {worldLevels.length * 3}</span>
+                    <Show
+                      when={unlocked()}
+                      fallback={
+                        <span class="world-card__lock-reason">
+                          Need {starsNeeded()} more ⭐
+                        </span>
+                      }
+                    >
+                      <span class="world-card__stars">⭐ {worldStars()} / {worldLevels.length * 3}</span>
+                    </Show>
                   </button>
                 );
               }}
@@ -290,7 +306,7 @@ export default function App() {
                 <For each={levels()}>
                   {(lvl) => {
                     const prog = () => shapeProgress()[lvl.id];
-                    const unlocked = () => lvl.id === 1 || Boolean(shapeProgress()[lvl.id - 1]);
+                    const unlocked = () => lvl.levelNumber === 1 || Boolean(shapeProgress()[lvl.id - 1]);
                     return (
                       <button
                         type="button"
@@ -300,7 +316,12 @@ export default function App() {
                       >
                         <Show
                           when={unlocked()}
-                          fallback={<span class="level-tile__lock" aria-hidden="true">🔒</span>}
+                          fallback={
+                            <>
+                              <span class="level-tile__lock" aria-hidden="true">🔒</span>
+                              <span class="level-tile__lock-reason">Beat {lvl.levelNumber - 1}</span>
+                            </>
+                          }
                         >
                           <span class="level-tile__num">{lvl.levelNumber}</span>
                           <span class="level-tile__title">{lvl.title}</span>

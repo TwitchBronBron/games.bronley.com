@@ -36,6 +36,7 @@ export interface ShapeWorld {
   name: string;
   emoji: string;
   themeClass: string;
+  requiredStars: number;
 }
 
 export interface LevelProgress {
@@ -44,10 +45,10 @@ export interface LevelProgress {
 }
 
 export const SHAPE_WORLDS: ShapeWorld[] = [
-  { id: 1, name: 'Sunny Meadow', emoji: '🌟', themeClass: 'world-meadow' },
-  { id: 2, name: 'Sky High', emoji: '🚀', themeClass: 'world-sky' },
-  { id: 3, name: 'Volcano Peak', emoji: '🔥', themeClass: 'world-volcano' },
-  { id: 4, name: 'Neon Galaxy', emoji: '⚡', themeClass: 'world-galaxy' },
+  { id: 1, name: 'Sunny Meadow', emoji: '🌟', themeClass: 'world-meadow', requiredStars: 0 },
+  { id: 2, name: 'Sky High', emoji: '🚀', themeClass: 'world-sky', requiredStars: 15 },
+  { id: 3, name: 'Volcano Peak', emoji: '🔥', themeClass: 'world-volcano', requiredStars: 35 },
+  { id: 4, name: 'Neon Galaxy', emoji: '⚡', themeClass: 'world-galaxy', requiredStars: 60 },
 ];
 
 const PALETTE = [
