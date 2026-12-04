@@ -1,7 +1,14 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, getShapeDifficulty, registerSettingsHandler, setShapeSettingsOpen, showVictory } from '../gameBridge';
-import { playSound, preloadSound, randomInt, spliceRandom } from '../util';
+import {
+    clearVictory,
+    completeShapeLevel,
+    selectedLevelId,
+    shapeReadyOpen,
+    stopShapeLevelTimer,
+} from '../gameBridge';
+import { getShapeLevel, type HardcodedShapePair } from '../shapeLevels';
+import { playSound, preloadSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
 type Pointer = Phaser.Input.Pointer;
@@ -27,31 +34,24 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('create shape scene');
         clearVictory();
         this.reset();
-        this.applyDifficulty();
 
-        registerSettingsHandler(() => setShapeSettingsOpen(true));
-        this.events.once('shutdown', () => {
-            registerSettingsHandler(null);
-        });
+        const level = getShapeLevel(selectedLevelId());
+        const isPortrait = this.scale.gameSize.height > this.scale.gameSize.width;
+        const small = Math.min(level.cols, level.rows);
+        const large = Math.max(level.cols, level.rows);
+        this.quadrantColumnCount = isPortrait ? small : large;
+        this.quadrantRowCount = isPortrait ? large : small;
+        this.snapFactor = level.snapFactor;
 
-        //break the window into quadrants. We always need an even number of quadrants
-        this.calculateQuadrants(this.quadrantColumnCount, this.quadrantRowCount)
-
-        //draw the grid for debugging purposes
+        this.calculateQuadrants(this.quadrantColumnCount, this.quadrantRowCount);
         this.drawQuadrants();
 
-        //generate shape pairs to fill up quadrants
-        const quadrants = [...this.quadrants];
-        const colors = [...this.distinctColors];
-        const isXtreme = getShapeDifficulty() === 'xtreme';
-        const singleColor = colors[randomInt(0, 6)];
-        const xtremeDeck = isXtreme ? this.buildUniqueShapeDeck() : [];
-        while (quadrants.length > 0) {
-            const q1 = spliceRandom(quadrants);
-            const q2 = spliceRandom(quadrants);
-            if (q1 && q2) {
-                const spec = isXtreme ? xtremeDeck.pop() : undefined;
-                this.createShapePair(isXtreme ? singleColor : colors.shift()!, q1, q2, spec);
+        // Create the exact hardcoded shape pairs for this level
+        for (const spec of level.pairs) {
+            const q1 = this.quadrants[spec.q1 % this.quadrants.length];
+            const q2 = this.quadrants[spec.q2 % this.quadrants.length];
+            if (q1 && q2 && q1 !== q2) {
+                this.createHardcodedShapePair(spec, q1, q2);
                 this.pairsRemaining++;
             }
         }
@@ -61,6 +61,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const dragLift = { offset: 0 };
 
         this.input.on('drag', (pointer: Pointer, gameObject: Sprite, dragX: number, dragY: number) => {
+            if (shapeReadyOpen()) return;
             gameObject.x = dragX;
             gameObject.y = dragY - dragLift.offset;
 
@@ -74,6 +75,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         const dragstartPositions = new Map<GameObject, { x: number; y: number; }>();
         this.input.on('dragstart', (pointer: Pointer, sprite: Sprite, dragX: number, dragY: number) => {
+            if (shapeReadyOpen()) return;
             //draw this sprite on top of everything
             sprite.depth = 1;
             isPairHighlighted = false;
@@ -167,9 +169,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         } catch (e) {
             console.warn('Victory sound failed:', e);
         }
-        showVictory(() => {
-            this.scene.restart();
-        });
+        completeShapeLevel();
     }
 
 
@@ -212,6 +212,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
         // sprite.alpha = .1;
         // partner.alpha = .1;
         this.pairsRemaining--;
+        if (this.pairsRemaining <= 0) {
+            stopShapeLevelTimer();
+        }
         console.log('Pair completed! Remaining pairs:', this.pairsRemaining);
 
         playSound(this, 'whoosh');
@@ -330,41 +333,16 @@ export default class ShapeRepairScene extends Phaser.Scene {
         this.input.setDraggable(sprite);
     }
 
-    private buildUniqueShapeDeck(): ShapeSpec[] {
-        const deck: ShapeSpec[] = [
-            { pattern: 'diamond' },
-            { pattern: 'square' },
-            { pattern: 'hexagon' },
-            { pattern: 'pentagon' },
-            { pattern: 'octagon' },
-            { pattern: 'star' },
-            { pattern: 'circle', cutDegree: 30, startOffset: 0 },
-            { pattern: 'circle', cutDegree: 65, startOffset: 75 },
-            { pattern: 'circle', cutDegree: 105, startOffset: 160 },
-            { pattern: 'circle', cutDegree: 155, startOffset: 245 },
-        ];
-        Phaser.Utils.Array.Shuffle(deck);
-        return deck;
-    }
-
-    /**
-     * Create a shape split into two chunks, place the first chunk in quadrant1, and the second chunk in quadrant2
-     */
-    private createShapePair(color: number, quadrant1: Quadrant, quadrant2: Quadrant, spec?: ShapeSpec) {
+    private createHardcodedShapePair(spec: HardcodedShapePair, quadrant1: Quadrant, quadrant2: Quadrant) {
         const radius = Math.min(quadrant1.width, quadrant1.height) / 2.2;
-        const difficulty = getShapeDifficulty();
-        const patterns: ShapePattern[] =
-            difficulty === 'easy'
-                ? ['circle', 'diamond', 'pentagon']
-                : ['circle', 'diamond', 'hexagon', 'pentagon', 'octagon', 'star', 'square'];
-        const pattern = spec?.pattern ?? patterns[randomInt(0, patterns.length - 1)];
+        const { pattern, color } = spec;
 
         let pieceA: Sprite;
         let pieceB: Sprite;
 
         if (pattern === 'circle') {
-            const startOffset = spec?.startOffset ?? 0;
-            const cutDegree = spec?.cutDegree ?? randomInt(35, 135);
+            const startOffset = spec.startOffset ?? 0;
+            const cutDegree = spec.cutDegree ?? 90;
             pieceA = this.createCirclePart(color, radius, startOffset, startOffset + cutDegree);
             pieceB = this.createCirclePart(color, radius, startOffset + cutDegree, startOffset + 360);
         } else if (pattern === 'diamond') {
@@ -448,7 +426,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
         pieceB.x = quadrant2.centerX;
         pieceB.y = quadrant2.centerY;
 
-        const angleDeg = spec?.rotationDeg ?? randomInt(0, 359);
+        const angleDeg = spec.rotationDeg;
         pieceA.setAngle(angleDeg);
         pieceB.setAngle(angleDeg);
 
@@ -506,28 +484,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
         const sprite = this.physics.add.sprite(radius, radius, textureName);
         return sprite;
     }
-    private applyDifficulty() {
-        const difficulty = getShapeDifficulty();
-        const isPortrait = this.scale.gameSize.height > this.scale.gameSize.width;
-        if (difficulty === 'easy') {
-            this.quadrantColumnCount = isPortrait ? 2 : 3;
-            this.quadrantRowCount = isPortrait ? 3 : 2;
-            this.snapFactor = 0.18;
-        } else if (difficulty === 'medium') {
-            this.quadrantColumnCount = isPortrait ? 3 : 4;
-            this.quadrantRowCount = isPortrait ? 4 : 3;
-            this.snapFactor = 0.14;
-        } else if (difficulty === 'hard') {
-            this.quadrantColumnCount = isPortrait ? 4 : 5;
-            this.quadrantRowCount = isPortrait ? 5 : 4;
-            this.snapFactor = 0.11;
-        } else {
-            this.quadrantColumnCount = isPortrait ? 4 : 5;
-            this.quadrantRowCount = isPortrait ? 5 : 4;
-            this.snapFactor = 0.1;
-        }
-    }
-
     private setPairHighlight(a: Sprite, b: Sprite, active: boolean) {
         for (const s of [a, b]) {
             if (!s.active) continue;
@@ -561,15 +517,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
 
     private textureIndex = 0;
-}
-
-type ShapePattern = 'circle' | 'diamond' | 'hexagon' | 'pentagon' | 'octagon' | 'star' | 'square';
-
-interface ShapeSpec {
-    pattern: ShapePattern;
-    cutDegree?: number;
-    startOffset?: number;
-    rotationDeg?: number;
 }
 
 interface Quadrant {

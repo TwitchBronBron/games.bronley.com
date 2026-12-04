@@ -1,27 +1,19 @@
 import { createSignal } from 'solid-js';
 import type Phaser from 'phaser';
 import { SceneName } from './constants';
+import {
+  calculateStarsForTime,
+  getShapeLevel,
+  loadAllProgress,
+  saveLevelResult,
+  SHAPE_LEVELS,
+  type LevelProgress,
+} from './shapeLevels';
 
 export interface BubbleScoreState {
   remaining: number;
   popped: number;
   infinite: boolean;
-}
-
-export type ShapeDifficulty = 'easy' | 'medium' | 'hard' | 'xtreme';
-
-const SHAPE_DIFFICULTY_STORAGE_KEY = 'shapeRepair_difficulty';
-
-function loadShapeDifficulty(): ShapeDifficulty {
-  try {
-    const saved = localStorage.getItem(SHAPE_DIFFICULTY_STORAGE_KEY);
-    if (saved === 'easy' || saved === 'medium' || saved === 'hard' || saved === 'xtreme') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return 'medium';
 }
 
 export interface ZoomTileInfo {
@@ -33,18 +25,40 @@ export interface ZoomTileInfo {
   image: string;
 }
 
+export type ShapeScreen = 'worlds' | 'levels' | 'play';
+
+export interface ShapeLevelResult {
+  levelId: number;
+  timeMs: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
+}
+
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
 const [zoomTile, setZoomTile] = createSignal<{ info: ZoomTileInfo; phase: 'expand' | 'hold' | 'fade' } | null>(null);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
 const [bubbleScore, setBubbleScore] = createSignal<BubbleScoreState | null>(null);
 const [settingsHandler, setSettingsHandler] = createSignal<(() => void) | null>(null);
-const [shapeDifficulty, setShapeDifficultySignal] = createSignal<ShapeDifficulty>(loadShapeDifficulty());
-const [shapeSettingsOpen, setShapeSettingsOpen] = createSignal(false);
 const [bubbleSettingsOpen, setBubbleSettingsOpen] = createSignal(false);
 const [bubbleCountSetting, setBubbleCountSetting] = createSignal<number>(50);
 const [swipeToPopSetting, setSwipeToPopSetting] = createSignal<boolean>(false);
 
+// Shape Worlds & Levels state
+const [shapeScreen, setShapeScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedWorldId, setSelectedWorldId] = createSignal<number>(1);
+const [selectedLevelId, setSelectedLevelId] = createSignal<number>(1);
+const [shapeProgress, setShapeProgress] = createSignal<Record<number, LevelProgress>>(loadAllProgress());
+const [shapeReadyOpen, setShapeReadyOpen] = createSignal(false);
+const [shapeTimerMs, setShapeTimerMs] = createSignal(0);
+const [shapeTimerRunning, setShapeTimerRunning] = createSignal(false);
+const [shapeLevelResult, setShapeLevelResult] = createSignal<ShapeLevelResult | null>(null);
+
 let gameInstance: Phaser.Game | null = null;
+let transitionTimer: number | undefined;
+let timerRafId: number | undefined;
+let timerStartPerf = 0;
+let finalTimeMs = 0;
 
 export function registerGame(game: Phaser.Game) {
   gameInstance = game;
@@ -63,25 +77,87 @@ export function registerSettingsHandler(handler: (() => void) | null) {
 }
 
 export function openSettings() {
-  const handler = settingsHandler();
-  if (handler) {
-    handler();
-  } else if (activeScene() === SceneName.ShapeRepairScene) {
-    setShapeSettingsOpen(true);
+  settingsHandler()?.();
+}
+
+export function openShapeWorld(worldId: number) {
+  setSelectedWorldId(worldId);
+  setShapeScreen('levels');
+}
+
+export function startShapeLevel(levelId: number) {
+  const level = getShapeLevel(levelId);
+  setSelectedWorldId(level.worldId);
+  setSelectedLevelId(level.id);
+  setShapeLevelResult(null);
+  stopShapeLevelTimer();
+  setShapeTimerMs(0);
+  finalTimeMs = 0;
+  setShapeScreen('play');
+  setShapeReadyOpen(true);
+
+  if (gameInstance) {
+    const scene = gameInstance.scene.getScene(SceneName.ShapeRepairScene);
+    scene?.scene.restart();
   }
 }
 
-export function getShapeDifficulty() {
-  return shapeDifficulty();
+export function beginShapeLevelTimer() {
+  setShapeReadyOpen(false);
+  setShapeTimerMs(0);
+  finalTimeMs = 0;
+  timerStartPerf = performance.now();
+  setShapeTimerRunning(true);
+
+  const tick = () => {
+    if (!shapeTimerRunning()) return;
+    setShapeTimerMs(performance.now() - timerStartPerf);
+    timerRafId = requestAnimationFrame(tick);
+  };
+  if (timerRafId !== undefined) cancelAnimationFrame(timerRafId);
+  timerRafId = requestAnimationFrame(tick);
 }
 
-export function setShapeDifficulty(difficulty: ShapeDifficulty) {
-  setShapeDifficultySignal(difficulty);
-  try {
-    localStorage.setItem(SHAPE_DIFFICULTY_STORAGE_KEY, difficulty);
-  } catch {
-    // Ignore storage errors
+export function stopShapeLevelTimer(): number {
+  if (shapeTimerRunning()) {
+    finalTimeMs = performance.now() - timerStartPerf;
+    setShapeTimerMs(finalTimeMs);
+    setShapeTimerRunning(false);
   }
+  if (timerRafId !== undefined) {
+    cancelAnimationFrame(timerRafId);
+    timerRafId = undefined;
+  }
+  return finalTimeMs;
+}
+
+export function completeShapeLevel() {
+  const elapsed = finalTimeMs > 0 ? finalTimeMs : stopShapeLevelTimer();
+  const level = getShapeLevel(selectedLevelId());
+  const stars = calculateStarsForTime(level, elapsed);
+  const { progress, isNewBest } = saveLevelResult(level.id, stars, elapsed);
+  setShapeProgress(progress);
+  setShapeLevelResult({
+    levelId: level.id,
+    timeMs: elapsed,
+    stars,
+    isNewBest,
+    hasNext: level.id < SHAPE_LEVELS.length,
+  });
+}
+
+export function backToShapeLevels() {
+  stopShapeLevelTimer();
+  setShapeReadyOpen(false);
+  setShapeLevelResult(null);
+  setShapeScreen('levels');
+}
+
+export function backToShapeWorlds() {
+  stopShapeLevelTimer();
+  setShapeReadyOpen(false);
+  setShapeLevelResult(null);
+  setShapeScreen('worlds');
 }
 
 export function showVictory(onPlayAgain: () => void) {
@@ -98,19 +174,22 @@ export function triggerPlayAgain() {
   action?.();
 }
 
-let transitionTimer: number | undefined;
-
 export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
   const prev = activeScene();
   if (prev === scene) return;
 
   const clearAndSetUrl = () => {
     setVictoryAction(null);
-    setShapeSettingsOpen(false);
     setBubbleSettingsOpen(false);
+    setShapeReadyOpen(false);
+    setShapeLevelResult(null);
+    stopShapeLevelTimer();
+
     if (scene === SceneName.TitleScene) {
       setBubbleScore(null);
       setSettingsHandler(null);
+    } else if (scene === SceneName.ShapeRepairScene) {
+      setShapeScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -135,10 +214,13 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo) {
   }
 
   if (tileInfo) {
-    // Start rendering the new game immediately in the background while the tile zooms up
     setVictoryAction(null);
-    setShapeSettingsOpen(false);
     setBubbleSettingsOpen(false);
+    setShapeReadyOpen(false);
+    setShapeLevelResult(null);
+    if (scene === SceneName.ShapeRepairScene) {
+      setShapeScreen('worlds');
+    }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
 
@@ -169,9 +251,14 @@ export {
   bubbleSettingsOpen,
   setBubbleSettingsOpen,
   settingsHandler,
-  shapeDifficulty,
-  shapeSettingsOpen,
-  setShapeSettingsOpen,
+  shapeScreen,
+  selectedWorldId,
+  selectedLevelId,
+  shapeProgress,
+  shapeReadyOpen,
+  shapeTimerMs,
+  shapeTimerRunning,
+  shapeLevelResult,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,

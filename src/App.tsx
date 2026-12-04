@@ -1,26 +1,34 @@
-import { onCleanup, onMount, Show } from 'solid-js';
+import { For, onCleanup, onMount, Show } from 'solid-js';
 import Phaser from 'phaser';
 import { SceneName } from './constants';
 import {
   activeScene,
+  backToShapeLevels,
+  backToShapeWorlds,
+  beginShapeLevelTimer,
   bubbleCountSetting,
   bubbleScore,
   bubbleSettingsOpen,
   launchScene,
   openSettings,
+  openShapeWorld,
   registerGame,
+  selectedLevelId,
+  selectedWorldId,
   setBubbleSettingsOpen,
-  setShapeDifficulty,
-  setShapeSettingsOpen,
   settingsHandler,
-  shapeDifficulty,
-  shapeSettingsOpen,
+  shapeLevelResult,
+  shapeProgress,
+  shapeReadyOpen,
+  shapeScreen,
+  shapeTimerMs,
+  startShapeLevel,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
   zoomTile,
-  type ShapeDifficulty,
 } from './gameBridge';
+import { getShapeLevel, getWorldLevels, SHAPE_LEVELS, SHAPE_WORLDS } from './shapeLevels';
 import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
@@ -39,17 +47,9 @@ const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
   { value: -1, label: '∞' },
 ];
 
-const SHAPE_DIFFICULTIES: {
-  id: ShapeDifficulty;
-  emoji: string;
-  label: string;
-  sub: string;
-}[] = [
-  { id: 'easy', emoji: '🌟', label: 'Easy', sub: '3 Pairs · Big' },
-  { id: 'medium', emoji: '🚀', label: 'Medium', sub: '6 Pairs · Mixed' },
-  { id: 'hard', emoji: '🔥', label: 'Hard', sub: '10 Pairs · Master' },
-  { id: 'xtreme', emoji: '⚡', label: 'Xtreme', sub: '10 Pairs · 1 Color' },
-];
+function formatSec(ms: number): string {
+  return `${(ms / 1000).toFixed(1)}s`;
+}
 
 export default function App() {
   let gameContainer!: HTMLDivElement;
@@ -196,20 +196,190 @@ export default function App() {
         </button>
       </Show>
 
-      <Show when={activeScene() === SceneName.ShapeRepairScene}>
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
         <button
           type="button"
-          class={`shape-mode-pill shape-mode-pill--${shapeDifficulty()}`}
-          onClick={() => setShapeSettingsOpen(true)}
-          aria-label="Change Shape Mode"
+          class="shape-levels-btn"
+          onClick={backToShapeLevels}
+          aria-label="Back to Levels"
         >
-          <span>
-            {SHAPE_DIFFICULTIES.find((d) => d.id === shapeDifficulty())?.emoji}
-          </span>
-          <span>
-            {SHAPE_DIFFICULTIES.find((d) => d.id === shapeDifficulty())?.label}
-          </span>
+          🗺 Levels
         </button>
+
+        <div class="shape-timer-readout" aria-live="off">
+          <span aria-hidden="true">⏱</span>
+          <span>{formatSec(shapeTimerMs())}</span>
+        </div>
+      </Show>
+
+      {/* World Picker */}
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'worlds'}>
+        <div class="shape-browser-overlay">
+          <div class="shape-browser-header">
+            <h2 class="shape-browser-title">Pick a World</h2>
+            <div class="total-stars-pill">
+              ⭐ {Object.values(shapeProgress()).reduce((sum, p) => sum + p.stars, 0)} / {SHAPE_LEVELS.length * 3}
+            </div>
+          </div>
+
+          <div class="worlds-grid">
+            <For each={SHAPE_WORLDS}>
+              {(world) => {
+                const worldLevels = getWorldLevels(world.id);
+                const worldStars = () =>
+                  worldLevels.reduce((s, l) => s + (shapeProgress()[l.id]?.stars ?? 0), 0);
+                return (
+                  <button
+                    type="button"
+                    class={`world-card ${world.themeClass}`}
+                    onClick={() => openShapeWorld(world.id)}
+                  >
+                    <span class="world-card__emoji" aria-hidden="true">{world.emoji}</span>
+                    <span class="world-card__name">{world.name}</span>
+                    <span class="world-card__stars">⭐ {worldStars()} / {worldLevels.length * 3}</span>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
+      {/* Level Picker */}
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels'}>
+        {(() => {
+          const world = () => SHAPE_WORLDS.find((w) => w.id === selectedWorldId()) ?? SHAPE_WORLDS[0];
+          const levels = () => getWorldLevels(selectedWorldId());
+          return (
+            <div class="shape-browser-overlay">
+              <div class="shape-browser-header">
+                <button type="button" class="worlds-back-btn" onClick={backToShapeWorlds}>
+                  ← Worlds
+                </button>
+                <h2 class="shape-browser-title">
+                  {world().emoji} {world().name}
+                </h2>
+              </div>
+
+              <div class="levels-grid">
+                <For each={levels()}>
+                  {(lvl) => {
+                    const prog = () => shapeProgress()[lvl.id];
+                    const unlocked = () => lvl.id === 1 || Boolean(shapeProgress()[lvl.id - 1]);
+                    return (
+                      <button
+                        type="button"
+                        class={`level-tile ${world().themeClass} ${!unlocked() ? 'is-locked' : ''}`}
+                        disabled={!unlocked()}
+                        onClick={() => startShapeLevel(lvl.id)}
+                      >
+                        <Show
+                          when={unlocked()}
+                          fallback={<span class="level-tile__lock" aria-hidden="true">🔒</span>}
+                        >
+                          <span class="level-tile__num">{lvl.id}</span>
+                          <span class="level-tile__title">{lvl.title}</span>
+                          <span class="level-tile__stars">
+                            {[1, 2, 3].map((n) => (
+                              <span class={(prog()?.stars ?? 0) >= n ? 'star-on' : 'star-off'}>★</span>
+                            ))}
+                          </span>
+                          <Show when={prog()}>
+                            {(p) => <span class="level-tile__time">{formatSec(p().bestTimeMs)}</span>}
+                          </Show>
+                        </Show>
+                      </button>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+          );
+        })()}
+      </Show>
+
+      {/* Start Level Modal */}
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play' && shapeReadyOpen()}>
+        {(() => {
+          const lvl = () => getShapeLevel(selectedLevelId());
+          return (
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Ready to Start">
+              <div class="victory-card">
+                <button
+                  type="button"
+                  class="victory-home-btn"
+                  aria-label="Levels"
+                  onClick={backToShapeLevels}
+                >
+                  <span aria-hidden="true">🗺</span>
+                </button>
+                <div class="ready-badge">Level {lvl().id}</div>
+                <h2 class="victory-title">{lvl().title}</h2>
+                <div class="star-targets">
+                  <span>⭐⭐⭐ ≤ {lvl().starTimes[0]}s</span>
+                  <span>⭐⭐ ≤ {lvl().starTimes[1]}s</span>
+                </div>
+                <div class="victory-actions">
+                  <button
+                    type="button"
+                    class="play-again-btn"
+                    onClick={beginShapeLevelTimer}
+                  >
+                    <span aria-hidden="true">▶</span> Start!
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </Show>
+
+      {/* Shape Level Complete Modal */}
+      <Show when={shapeLevelResult()}>
+        {(res) => (
+          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Level Complete">
+            <div class="victory-card">
+              <button
+                type="button"
+                class="victory-home-btn"
+                aria-label="Levels"
+                onClick={backToShapeLevels}
+              >
+                <span aria-hidden="true">🗺</span>
+              </button>
+              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
+                {[1, 2, 3].map((n) => (
+                  <span class={res().stars >= n ? 'result-star is-earned' : 'result-star'}>★</span>
+                ))}
+              </div>
+              <h2 class="victory-title">Level {res().levelId} Clear!</h2>
+              <div class="result-time-row">
+                <span class="result-time">⏱ {formatSec(res().timeMs)}</span>
+                <Show when={res().isNewBest}>
+                  <span class="new-best-badge">NEW BEST!</span>
+                </Show>
+              </div>
+              <div class="victory-actions">
+                <Show when={res().hasNext}>
+                  <button
+                    type="button"
+                    class="play-again-btn"
+                    onClick={() => startShapeLevel(res().levelId + 1)}
+                  >
+                    <span aria-hidden="true">▶</span> Next Level
+                  </button>
+                </Show>
+                <button
+                  type="button"
+                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
+                  onClick={() => startShapeLevel(res().levelId)}
+                >
+                  <span aria-hidden="true">🔁</span> Play Again
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </Show>
 
       <Show when={bubbleSettingsOpen()}>
@@ -259,40 +429,6 @@ export default function App() {
               type="button"
               class="settings-close-btn"
               onClick={() => setBubbleSettingsOpen(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      </Show>
-
-      <Show when={shapeSettingsOpen()}>
-        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Shape Mode">
-          <div class="settings-card">
-            <h2 class="settings-title">Pick Mode</h2>
-            <div class="settings-modes">
-              {SHAPE_DIFFICULTIES.map((opt) => (
-                <button
-                  type="button"
-                  class={`mode-option-btn mode-option-btn--${opt.id} ${shapeDifficulty() === opt.id ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setShapeDifficulty(opt.id);
-                    setShapeSettingsOpen(false);
-                    phaserGame?.scene.getScene(SceneName.ShapeRepairScene)?.scene.restart();
-                  }}
-                >
-                  <span class="mode-option-btn__emoji" aria-hidden="true">{opt.emoji}</span>
-                  <span class="mode-option-btn__text">
-                    <span class="mode-option-btn__label">{opt.label}</span>
-                    <span class="mode-option-btn__sub">{opt.sub}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              class="settings-close-btn"
-              onClick={() => setShapeSettingsOpen(false)}
             >
               Done
             </button>
