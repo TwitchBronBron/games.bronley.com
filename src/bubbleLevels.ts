@@ -79,37 +79,37 @@ const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
 function getBubbleThemeColors(title: string, worldId: number): number[] {
   const t = title.toLowerCase();
   if (t.includes('soap') || t.includes('cloud') || t.includes('feather') || t.includes('daydream')) {
-    return [0xffffff, 0xcaf0f8, 0x90e0ef];
+    return [0xffffff, 0xffd166, 0xff85c0];
   }
   if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
-    return [0xff85c0, 0xffd166, 0x72efdd, 0xb8b8ff];
+    return [0xff85c0, 0xffd166, 0x06d6a0, 0x9b5de5];
   }
   if (t.includes('sunny') || t.includes('buttercup') || t.includes('popcorn')) {
     return [0xffe119, 0xff9f1c, 0xffffff];
   }
   if (t.includes('rainbow')) {
-    return [0xe6194b, 0xf58231, 0xffe119, 0x3cb44b, 0x4363d8, 0x911eb4];
+    return [0xe6194b, 0xf58231, 0xffe119, 0x06d6a0, 0x1d3557, 0x911eb4];
   }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
-    return [0x00f5d4, 0x48cae4, 0xff6b6b, 0x90e0ef];
+    return [0x06d6a0, 0xff5964, 0xffd166, 0x1d3557];
   }
   if (t.includes('deep blue') || t.includes('whale') || t.includes('tsunami')) {
-    return [0x023e8a, 0x0077b6, 0x00b4d8, 0x90e0ef];
+    return [0x0b1d51, 0x1d3557, 0x06d6a0, 0xffffff];
   }
   if (t.includes('hurricane') || t.includes('typhoon') || t.includes('storm') || t.includes('blizzard')) {
-    return [0x4a5759, 0xadb5bd, 0x4cc9f0, 0xffffff];
+    return [0x2b2d42, 0xffe119, 0xff5964, 0xffffff];
   }
   if (t.includes('laser') || t.includes('plasma') || t.includes('supernova') || t.includes('hyper')) {
-    return [0xf72585, 0x7209b7, 0x4cc9f0, 0x00f5d4];
+    return [0xf72585, 0x7209b7, 0x06d6a0, 0xffe119];
   }
   if (t.includes('solar') || t.includes('flash') || t.includes('bolt') || t.includes('photon')) {
-    return [0xffe119, 0xff5400, 0x4cc9f0];
+    return [0xffe119, 0xff5400, 0xf72585];
   }
 
-  if (worldId === 1) return [0x4cc9f0, 0xff85c0, 0xffe119, 0x80ed99];
-  if (worldId === 2) return [0x00b4d8, 0x48cae4, 0x52b788, 0x90e0ef];
-  if (worldId === 3) return [0xff6b6b, 0xf58231, 0xffe119, 0x9b5de5];
-  return [0xf72585, 0x00f5d4, 0xffe119, 0x7209b7];
+  if (worldId === 1) return [0xff5964, 0xff85c0, 0xffe119, 0x06d6a0];
+  if (worldId === 2) return [0x1d3557, 0x06d6a0, 0xff9f1c, 0xffffff];
+  if (worldId === 3) return [0xff5964, 0xf58231, 0xffe119, 0x8338ec];
+  return [0xf72585, 0x06d6a0, 0xffe119, 0x7209b7];
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
