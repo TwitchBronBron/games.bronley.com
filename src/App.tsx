@@ -412,7 +412,9 @@ export default function App() {
                     style={{
                       background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${targetHex()} 52%, ${targetHex()} 100%)`,
                     }}
-                  />
+                  >
+                    <span class="target-bubble-showcase__count">{lvl().bubbleCount}</span>
+                  </div>
                   <span class="target-bubble-showcase__check">✓</span>
                 </div>
                 <div class="victory-actions">

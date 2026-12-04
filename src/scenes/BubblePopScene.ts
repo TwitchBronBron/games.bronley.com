@@ -279,26 +279,47 @@ export default class BubblePopScene extends Phaser.Scene {
         }
 
         let bubblesAdded = 0;
-        for (let row = 0; row < maxBubblesVert && bubblesAdded < bubblesWeCanAdd; row++) {
-            for (let col = 0; col < maxBubblesHoriz && bubblesAdded < bubblesWeCanAdd; col++) {
-                const positionKey = `${row},${col}`;
+        if (this.moveSpeed > 0) {
+            // Spawn moving bubbles at scattered random positions instead of a rigid grid
+            const half = this.bubbleSize / 2;
+            const minX = half;
+            const maxX = Math.max(half + 1, this.gameWidth - half);
+            const minY = topMargin + half;
+            const maxY = Math.max(minY + 1, this.gameHeight - half);
 
-                // If this position is empty, fill it
-                if (!occupiedPositions.has(positionKey)) {
-                    const bubble = this.bubbleBucket.shift()!; // Take from bucket
+            while (bubblesAdded < bubblesWeCanAdd && this.bubbleBucket.length > 0) {
+                const bubble = this.bubbleBucket.shift()!;
+                bubble.x = randomInt(Math.round(minX), Math.round(maxX));
+                bubble.y = randomInt(Math.round(minY), Math.round(maxY));
+                bubble.setVisible(true);
+                bubble.setAlpha(1);
+                this.resetBubbleInteractivity(bubble);
+                this.bubbles.add(bubble);
+                this.assignBubbleVelocity(bubble);
+                bubblesAdded++;
+            }
+        } else {
+            for (let row = 0; row < maxBubblesVert && bubblesAdded < bubblesWeCanAdd; row++) {
+                for (let col = 0; col < maxBubblesHoriz && bubblesAdded < bubblesWeCanAdd; col++) {
+                    const positionKey = `${row},${col}`;
 
-                    bubble.x = col * this.bubbleSize + this.bubbleSize / 2;
-                    bubble.y = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
-                    bubble.setVisible(true);
-                    bubble.setAlpha(1); // Show immediately on game start
+                    // If this position is empty, fill it
+                    if (!occupiedPositions.has(positionKey)) {
+                        const bubble = this.bubbleBucket.shift()!; // Take from bucket
 
-                    // Reset interactive state and animations immediately
-                    this.resetBubbleInteractivity(bubble);
+                        bubble.x = col * this.bubbleSize + this.bubbleSize / 2;
+                        bubble.y = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
+                        bubble.setVisible(true);
+                        bubble.setAlpha(1); // Show immediately on game start
 
-                    // Add to active bubbles set
-                    this.bubbles.add(bubble);
-                    this.assignBubbleVelocity(bubble);
-                    bubblesAdded++;
+                        // Reset interactive state and animations immediately
+                        this.resetBubbleInteractivity(bubble);
+
+                        // Add to active bubbles set
+                        this.bubbles.add(bubble);
+                        this.assignBubbleVelocity(bubble);
+                        bubblesAdded++;
+                    }
                 }
             }
         }
@@ -424,9 +445,19 @@ export default class BubblePopScene extends Phaser.Scene {
                         (bubble as any).floatTween = null;
                     }
 
-                    // Position the bubble (needed for both reused and new bubbles)
-                    bubble.x = x;
-                    bubble.y = y;
+                    // Position the bubble (scatter randomly for moving levels)
+                    if (this.moveSpeed > 0) {
+                        const half = this.bubbleSize / 2;
+                        const minX = half;
+                        const maxX = Math.max(half + 1, this.gameWidth - half);
+                        const minY = this.getTopMargin() + half;
+                        const maxY = Math.max(minY + 1, this.gameHeight - half);
+                        bubble.x = randomInt(Math.round(minX), Math.round(maxX));
+                        bubble.y = randomInt(Math.round(minY), Math.round(maxY));
+                    } else {
+                        bubble.x = x;
+                        bubble.y = y;
+                    }
                     bubble.setVisible(true);
 
                     // Add to active bubbles set immediately
