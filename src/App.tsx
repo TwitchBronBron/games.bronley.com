@@ -284,7 +284,7 @@ export default function App() {
                           when={unlocked()}
                           fallback={<span class="level-tile__lock" aria-hidden="true">🔒</span>}
                         >
-                          <span class="level-tile__num">{lvl.id}</span>
+                          <span class="level-tile__num">{lvl.levelNumber}</span>
                           <span class="level-tile__title">{lvl.title}</span>
                           <span class="level-tile__stars">
                             {[1, 2, 3].map((n) => (
@@ -320,7 +320,7 @@ export default function App() {
                 >
                   <span aria-hidden="true">🗺</span>
                 </button>
-                <div class="ready-badge">Level {lvl().id}</div>
+                <div class="ready-badge">Round {lvl().levelNumber}</div>
                 <h2 class="victory-title">{lvl().title}</h2>
                 <div class="star-targets">
                   <span>⭐⭐⭐ ≤ {lvl().starTimes[0]}s</span>
@@ -359,7 +359,7 @@ export default function App() {
                   <span class={res().stars >= n ? 'result-star is-earned' : 'result-star'}>★</span>
                 ))}
               </div>
-              <h2 class="victory-title">Level {res().levelId} Clear!</h2>
+              <h2 class="victory-title">Round {getShapeLevel(res().levelId).levelNumber} Clear!</h2>
               <div class="result-time-row">
                 <span class="result-time">⏱ {formatSec(res().timeMs)}</span>
                 <Show when={res().isNewBest}>

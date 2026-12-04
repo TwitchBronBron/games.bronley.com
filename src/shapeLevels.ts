@@ -137,47 +137,112 @@ function buildDeterministicPairs(
   return pairs;
 }
 
-const LEVEL_CONFIGS: Array<{
-  id: number;
-  worldId: number;
-  levelNumber: number;
-  title: string;
-  cols: number;
-  rows: number;
-  pairCount: number;
-  snapFactor: number;
-  starTimes: [number, number];
-  patterns: ShapePattern[];
-  singleColor?: boolean;
-}> = [
-  // World 1: Sunny Meadow (Levels 1-5)
-  { id: 1, worldId: 1, levelNumber: 1, title: 'First Slices', cols: 2, rows: 2, pairCount: 2, snapFactor: 0.2, starTimes: [6, 12], patterns: ['circle', 'diamond'] },
-  { id: 2, worldId: 1, levelNumber: 2, title: 'Three Friends', cols: 2, rows: 3, pairCount: 3, snapFactor: 0.18, starTimes: [9, 16], patterns: ['circle', 'diamond', 'square'] },
-  { id: 3, worldId: 1, levelNumber: 3, title: 'Starry Pie', cols: 2, rows: 3, pairCount: 3, snapFactor: 0.18, starTimes: [9, 16], patterns: ['star', 'circle', 'pentagon'] },
-  { id: 4, worldId: 1, levelNumber: 4, title: 'Four Corners', cols: 2, rows: 4, pairCount: 4, snapFactor: 0.17, starTimes: [12, 20], patterns: ['diamond', 'square', 'circle', 'hexagon'] },
-  { id: 5, worldId: 1, levelNumber: 5, title: 'Meadow Boss', cols: 3, rows: 3, pairCount: 4, snapFactor: 0.16, starTimes: [12, 20], patterns: ['star', 'hexagon', 'circle', 'diamond'] },
+const WORLD_NAMES_BY_ROUND: Record<number, string[]> = {
+  1: [
+    'First Slices', 'Two Scoops', 'Sunny Pair', 'Three Friends', 'Daisy Chain',
+    'Starry Pie', 'Clover Patch', 'Four Corners', 'Honeycomb', 'Meadow Hop',
+    'Buttercup', 'Sunbeam', 'Picnic', 'Bumblebee', 'Acorn',
+    'Sunflower', 'Garden Gate', 'Rainbow Drop', 'Dewdrop', 'Meadow Boss',
+  ],
+  2: [
+    'Cloud Hop', 'Breeze', 'Windmill', 'Kite String', 'Jet Stream',
+    'Soaring', 'Rainbow Ring', 'Thunderhead', 'Updraft', 'Stratosphere',
+    'Balloon', 'glider'.replace('g', 'G'), 'Tailwind', 'Cirrus', 'Horizon',
+    'Comet Trail', 'Skyline', 'Jetpack', 'Aurora', 'Sky Captain',
+  ],
+  3: [
+    'Warm Up', 'Cinder', 'Lava Flow', 'Spark', 'Magma Mix',
+    'Ash Cloud', 'Ember Rush', 'Crater', 'Basalt', 'Pyroclast',
+    'Caldera', 'Obsidian', 'Geyser', 'Scorch', 'Heatwave',
+    'Eruption', 'Inferno', 'Molten Core', 'Firestorm', 'Volcano King',
+  ],
+  4: [
+    'Mono Moon', 'Pulse', 'Starlight', 'Nebula', 'Orbit Lock',
+    'Quasar', 'Warp Gate', 'Supernova', 'Eclipse', 'Photon',
+    'Ion Storm', 'Gravity', 'Pulsar', 'Hyperdrive', 'Cosmos',
+    'Singularity', 'Dark Matter', 'Void', 'Infinity', 'Galaxy Master',
+  ],
+};
 
-  // World 2: Sky High (Levels 6-10)
-  { id: 6, worldId: 2, levelNumber: 1, title: 'Cloud Hop', cols: 3, rows: 4, pairCount: 5, snapFactor: 0.15, starTimes: [15, 25], patterns: ['circle', 'pentagon', 'star', 'square', 'diamond'] },
-  { id: 7, worldId: 2, levelNumber: 2, title: 'Windmill', cols: 3, rows: 4, pairCount: 6, snapFactor: 0.15, starTimes: [18, 28], patterns: ['hexagon', 'diamond', 'circle', 'star', 'pentagon', 'square'] },
-  { id: 8, worldId: 2, levelNumber: 3, title: 'Jet Stream', cols: 3, rows: 4, pairCount: 6, snapFactor: 0.14, starTimes: [17, 26], patterns: ['octagon', 'star', 'circle', 'diamond', 'hexagon', 'square'] },
-  { id: 9, worldId: 2, levelNumber: 4, title: 'Rainbow Ring', cols: 3, rows: 4, pairCount: 6, snapFactor: 0.14, starTimes: [16, 25], patterns: ['circle', 'octagon', 'pentagon', 'star', 'diamond', 'hexagon'] },
-  { id: 10, worldId: 2, levelNumber: 5, title: 'Sky Captain', cols: 4, rows: 4, pairCount: 7, snapFactor: 0.13, starTimes: [20, 32], patterns: ['star', 'circle', 'diamond', 'hexagon', 'octagon', 'square', 'pentagon'] },
+function buildAllLevelConfigs() {
+  const configs: Array<{
+    id: number;
+    worldId: number;
+    levelNumber: number;
+    title: string;
+    cols: number;
+    rows: number;
+    pairCount: number;
+    snapFactor: number;
+    starTimes: [number, number];
+    patterns: ShapePattern[];
+    singleColor?: boolean;
+  }> = [];
 
-  // World 3: Volcano Peak (Levels 11-15)
-  { id: 11, worldId: 3, levelNumber: 1, title: 'Warm Up', cols: 4, rows: 4, pairCount: 7, snapFactor: 0.13, starTimes: [19, 30], patterns: ['diamond', 'hexagon', 'star', 'circle', 'square', 'pentagon', 'octagon'] },
-  { id: 12, worldId: 3, levelNumber: 2, title: 'Lava Flow', cols: 4, rows: 4, pairCount: 8, snapFactor: 0.12, starTimes: [22, 34], patterns: ['circle', 'star', 'octagon', 'diamond', 'pentagon', 'square', 'hexagon', 'circle'] },
-  { id: 13, worldId: 3, levelNumber: 3, title: 'Magma Mix', cols: 4, rows: 4, pairCount: 8, snapFactor: 0.12, starTimes: [21, 32], patterns: ['square', 'pentagon', 'circle', 'star', 'hexagon', 'octagon', 'diamond', 'star'] },
-  { id: 14, worldId: 3, levelNumber: 4, title: 'Ember Rush', cols: 4, rows: 5, pairCount: 9, snapFactor: 0.11, starTimes: [25, 38], patterns: ['octagon', 'diamond', 'circle', 'pentagon', 'star', 'square', 'hexagon', 'circle', 'diamond'] },
-  { id: 15, worldId: 3, levelNumber: 5, title: 'Volcano King', cols: 4, rows: 5, pairCount: 10, snapFactor: 0.11, starTimes: [28, 42], patterns: ['circle', 'diamond', 'hexagon', 'pentagon', 'octagon', 'star', 'square', 'circle', 'star', 'hexagon'] },
+  const allPatterns: ShapePattern[] = ['circle', 'diamond', 'hexagon', 'pentagon', 'octagon', 'star', 'square'];
+  let id = 1;
 
-  // World 4: Neon Galaxy (Levels 16-20 — 1-color Xtreme puzzles!)
-  { id: 16, worldId: 4, levelNumber: 1, title: 'Mono Moon', cols: 3, rows: 4, pairCount: 6, snapFactor: 0.12, starTimes: [20, 32], patterns: ['diamond', 'square', 'hexagon', 'pentagon', 'octagon', 'star'], singleColor: true },
-  { id: 17, worldId: 4, levelNumber: 2, title: 'Starlight', cols: 4, rows: 4, pairCount: 8, snapFactor: 0.11, starTimes: [26, 40], patterns: ['diamond', 'square', 'hexagon', 'pentagon', 'octagon', 'star', 'circle'], singleColor: true },
-  { id: 18, worldId: 4, levelNumber: 3, title: 'Orbit Lock', cols: 4, rows: 4, pairCount: 8, snapFactor: 0.11, starTimes: [24, 38], patterns: ['diamond', 'square', 'hexagon', 'pentagon', 'octagon', 'star', 'circle'], singleColor: true },
-  { id: 19, worldId: 4, levelNumber: 4, title: 'Supernova', cols: 4, rows: 5, pairCount: 10, snapFactor: 0.1, starTimes: [32, 48], patterns: ['diamond', 'square', 'hexagon', 'pentagon', 'octagon', 'star', 'circle'], singleColor: true },
-  { id: 20, worldId: 4, levelNumber: 5, title: 'Galaxy Master', cols: 4, rows: 5, pairCount: 10, snapFactor: 0.1, starTimes: [28, 44], patterns: ['diamond', 'square', 'hexagon', 'pentagon', 'octagon', 'star', 'circle'], singleColor: true },
-];
+  for (let worldId = 1; worldId <= 4; worldId++) {
+    const titles = WORLD_NAMES_BY_ROUND[worldId];
+    for (let r = 1; r <= 20; r++) {
+      const t = (r - 1) / 19; // 0 .. 1
+      let pairCount: number;
+      let cols: number;
+      let rows: number;
+      let snapFactor: number;
+      let patterns: ShapePattern[];
+      let singleColor = false;
+
+      if (worldId === 1) {
+        pairCount = Math.min(5, 2 + Math.floor(r / 5)); // 2..5
+        cols = pairCount <= 2 ? 2 : pairCount <= 4 ? 2 : 3;
+        rows = pairCount <= 2 ? 2 : pairCount === 3 ? 3 : 4;
+        snapFactor = Number((0.2 - t * 0.04).toFixed(3));
+        patterns = r <= 5 ? ['circle', 'diamond', 'square'] : ['circle', 'diamond', 'square', 'pentagon', 'star'];
+      } else if (worldId === 2) {
+        pairCount = Math.min(7, 4 + Math.floor(r / 6)); // 4..7
+        cols = pairCount <= 4 ? 3 : pairCount <= 6 ? 3 : 4;
+        rows = pairCount <= 4 ? 3 : 4;
+        snapFactor = Number((0.16 - t * 0.03).toFixed(3));
+        patterns = allPatterns;
+      } else if (worldId === 3) {
+        pairCount = Math.min(10, 6 + Math.floor(r / 5)); // 6..10
+        cols = pairCount <= 6 ? 3 : 4;
+        rows = pairCount <= 8 ? 4 : 5;
+        snapFactor = Number((0.14 - t * 0.03).toFixed(3));
+        patterns = allPatterns;
+      } else {
+        pairCount = Math.min(10, 5 + Math.floor(r / 4)); // 5..10
+        cols = pairCount <= 6 ? 3 : 4;
+        rows = pairCount <= 8 ? 4 : 5;
+        snapFactor = Number((0.13 - t * 0.03).toFixed(3));
+        patterns = allPatterns;
+        singleColor = true;
+      }
+
+      const threeStar = Math.round(pairCount * (worldId === 4 ? 3.2 : 2.8));
+      const twoStar = Math.round(threeStar * 1.55);
+
+      configs.push({
+        id: id++,
+        worldId,
+        levelNumber: r,
+        title: titles[r - 1],
+        cols,
+        rows,
+        pairCount,
+        snapFactor,
+        starTimes: [threeStar, twoStar],
+        patterns,
+        singleColor,
+      });
+    }
+  }
+
+  return configs;
+}
+
+const LEVEL_CONFIGS = buildAllLevelConfigs();
 
 export const SHAPE_LEVELS: ShapeLevel[] = LEVEL_CONFIGS.map((cfg) => ({
   id: cfg.id,
