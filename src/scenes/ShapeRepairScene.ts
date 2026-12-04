@@ -58,12 +58,11 @@ export default class ShapeRepairScene extends Phaser.Scene {
         console.log('Total pairs created:', this.pairsRemaining);
 
         let isPairHighlighted = false;
-        const dragLift = { offset: 0 };
 
         this.input.on('drag', (pointer: Pointer, gameObject: Sprite, dragX: number, dragY: number) => {
             if (shapeReadyOpen()) return;
             gameObject.x = dragX;
-            gameObject.y = dragY - dragLift.offset;
+            gameObject.y = dragY;
 
             const partner = this.shapePairMap.get(gameObject);
             const inZone = Boolean(partner && this.shapesAlignedForHighlight(gameObject, partner));
@@ -80,23 +79,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
             sprite.depth = 1;
             isPairHighlighted = false;
             dragstartPositions.set(sprite, { x: sprite.x, y: sprite.y });
-
-            this.tweens.killTweensOf(dragLift);
-            dragLift.offset = 0;
-            if (pointer.wasTouch) {
-                const targetOffset = Math.min(60, sprite.displayHeight * 0.4);
-                this.tweens.add({
-                    targets: dragLift,
-                    offset: targetOffset,
-                    duration: 110,
-                    ease: 'Cubic.easeOut',
-                    onUpdate: () => {
-                        if (sprite.active && this.input.activePointer.isDown) {
-                            sprite.y = this.input.activePointer.y - dragLift.offset;
-                        }
-                    }
-                });
-            }
         });
 
         this.input.on('dragend', (pointer: Pointer, sprite: Sprite, dragX: number, dragY: number) => {
