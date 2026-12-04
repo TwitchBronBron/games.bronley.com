@@ -96,7 +96,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.computeSizing();
         this.createBubbleGrid();
         if (this.currentModifier === 'obstacles') {
-            this.createObstacles();
+            this.createObstacles(level.worldId);
         }
 
         // Track missed taps on empty background (when in tap mode)
@@ -582,40 +582,90 @@ export default class BubblePopScene extends Phaser.Scene {
         b.vy = Math.sin(angle) * speed;
     }
 
-    private createObstacles() {
+    private createObstacles(worldId: number) {
         const topMargin = this.getTopMargin();
-        const availH = Math.max(200, this.gameHeight - topMargin);
-        const count = this.gameWidth < 500 ? 3 : 4;
-        const spots = [
-            { rx: 0.28, ry: 0.3 },
-            { rx: 0.72, ry: 0.35 },
-            { rx: 0.35, ry: 0.7 },
-            { rx: 0.7, ry: 0.72 },
+        const w = this.gameWidth;
+        const h = this.gameHeight;
+        const availH = Math.max(200, h - topMargin);
+        const unit = Math.max(38, Math.min(68, Math.round(Math.min(w, h) * 0.095)));
+
+        // Build fluffy multi-puff cartoon clouds that drift across the sky
+        const cloudConfigs = [
+            { x: w * 0.25, y: topMargin + availH * 0.26, scale: 1.0, drift: 42 },
+            { x: w * 0.74, y: topMargin + availH * 0.42, scale: 0.85, drift: -38 },
         ];
+        if (w > 500) {
+            cloudConfigs.push({ x: w * 0.48, y: topMargin + availH * 0.62, scale: 0.95, drift: 30 });
+        }
 
-        for (let i = 0; i < count; i++) {
-            const spot = spots[i];
-            const ox = this.gameWidth * spot.rx;
-            const oy = topMargin + availH * spot.ry;
-            const w = Math.max(84, Math.round(this.bubbleSize * 1.35));
-            const h = Math.max(54, Math.round(this.bubbleSize * 0.85));
+        const cloudTint = worldId === 3 ? 0x5c677d : worldId === 4 ? 0x3c096c : 0xffffff;
+        const cloudShadow = worldId === 3 ? 0x33415c : worldId === 4 ? 0x240046 : 0xd0ebff;
 
-            const cloud = this.add.ellipse(ox, oy, w, h, 0xffffff, 0.92)
-                .setStrokeStyle(4, 0xd8eefc, 1)
-                .setDepth(5)
-                .setInteractive();
+        for (let i = 0; i < cloudConfigs.length; i++) {
+            const cfg = cloudConfigs[i];
+            const container = this.add.container(cfg.x, cfg.y).setDepth(5).setScale(cfg.scale);
+            const g = this.add.graphics();
+
+            // Soft underside shadow
+            g.fillStyle(cloudShadow, 0.95);
+            g.fillRoundedRect(-unit * 1.35, -unit * 0.05, unit * 2.7, unit * 0.72, unit * 0.36);
+
+            // Fluffy overlapping cloud puffs
+            g.fillStyle(cloudTint, 0.96);
+            g.fillCircle(-unit * 0.75, 0, unit * 0.55);
+            g.fillCircle(-unit * 0.2, -unit * 0.38, unit * 0.72);
+            g.fillCircle(unit * 0.48, -unit * 0.22, unit * 0.62);
+            g.fillCircle(unit * 0.92, unit * 0.08, unit * 0.46);
+            g.fillRoundedRect(-unit * 1.25, -unit * 0.15, unit * 2.5, unit * 0.68, unit * 0.34);
+
+            container.add(g);
+            container.setSize(unit * 2.6, unit * 1.3);
+            container.setInteractive();
 
             this.tweens.add({
-                targets: cloud,
-                x: ox + (i % 2 === 0 ? 36 : -36),
-                duration: 2400 + i * 350,
+                targets: container,
+                x: cfg.x + cfg.drift,
+                duration: 3400 + i * 500,
                 yoyo: true,
                 repeat: -1,
                 ease: 'Sine.easeInOut',
             });
 
-            this.obstacles.push(cloud);
+            this.obstacles.push(container);
         }
+
+        // Foreground scenery along the bottom edge (hills, coral, rocks, or ringed planet)
+        const sceneG = this.add.graphics().setDepth(5);
+        if (worldId === 1) {
+            // Rolling green meadow hills & bushes at the bottom
+            sceneG.fillStyle(0x2eb82e, 0.95);
+            sceneG.fillCircle(w * 0.14, h + unit * 0.3, unit * 1.9);
+            sceneG.fillCircle(w * 0.86, h + unit * 0.2, unit * 2.1);
+            sceneG.fillStyle(0x52b788, 0.95);
+            sceneG.fillCircle(w * 0.5, h + unit * 0.55, unit * 1.7);
+        } else if (worldId === 2) {
+            // Ocean coral & sea rocks
+            sceneG.fillStyle(0x0077b6, 0.95);
+            sceneG.fillCircle(w * 0.18, h + unit * 0.35, unit * 1.8);
+            sceneG.fillCircle(w * 0.82, h + unit * 0.3, unit * 1.9);
+            sceneG.fillStyle(0xff6b6b, 0.92);
+            sceneG.fillRoundedRect(w * 0.42, h - unit * 1.15, unit * 0.45, unit * 1.3, unit * 0.22);
+            sceneG.fillRoundedRect(w * 0.48, h - unit * 0.85, unit * 0.4, unit * 1.0, unit * 0.2);
+        } else if (worldId === 3) {
+            // Volcanic rock peaks
+            sceneG.fillStyle(0x2b2d42, 0.96);
+            sceneG.fillTriangle(0, h, w * 0.16, h - unit * 1.9, w * 0.34, h);
+            sceneG.fillTriangle(w * 0.64, h, w * 0.84, h - unit * 2.1, w, h);
+        } else {
+            // Neon ringed planet
+            const px = w * 0.5;
+            const py = topMargin + availH * 0.78;
+            sceneG.fillStyle(0x7209b7, 0.95);
+            sceneG.fillCircle(px, py, unit * 1.1);
+            sceneG.lineStyle(8, 0xf72585, 0.9);
+            sceneG.strokeEllipse(px, py, unit * 3.4, unit * 0.85);
+        }
+        this.obstacles.push(sceneG);
     }
 
     private cleanupBubbles(preserveSettingsPanel = false) {
