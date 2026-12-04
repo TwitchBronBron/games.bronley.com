@@ -12,7 +12,7 @@ import {
     setBubbleSettingsOpen,
     setSwipeToPopSetting,
 } from '../gameBridge';
-import { getBubbleLevel, type BubbleModifier } from '../bubbleLevels';
+import { getBubbleLevel, type BubbleFormation, type BubbleModifier } from '../bubbleLevels';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -60,6 +60,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private moveSpeed = 0;
     private sizeScale = 1;
     private currentModifier: BubbleModifier = 'normal';
+    private currentFormation: BubbleFormation = 'scatter';
     private levelColors: number[] = [];
     private colorIndex = 0;
     private levelSeed = 1;
@@ -87,6 +88,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.moveSpeed = level.moveSpeed;
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
+        this.currentFormation = level.formation;
         this.levelColors = level.colors;
         this.colorIndex = 0;
         this.levelSeed = level.id;
@@ -290,17 +292,55 @@ export default class BubblePopScene extends Phaser.Scene {
 
         let bubblesAdded = 0;
         if (this.moveSpeed > 0) {
-            // Spawn moving bubbles at scattered random positions instead of a rigid grid
             const half = this.bubbleSize / 2;
             const minX = half;
             const maxX = Math.max(half + 1, this.gameWidth - half);
             const minY = topMargin + half;
             const maxY = Math.max(minY + 1, this.gameHeight - half);
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+            const spanX = Math.max(40, (maxX - minX) * 0.42);
+            const spanY = Math.max(40, (maxY - minY) * 0.42);
+            const totalToPlace = Math.min(bubblesWeCanAdd, this.bubbleBucket.length);
 
-            while (bubblesAdded < bubblesWeCanAdd && this.bubbleBucket.length > 0) {
+            while (bubblesAdded < totalToPlace && this.bubbleBucket.length > 0) {
                 const bubble = this.bubbleBucket.shift()!;
-                bubble.x = randomInt(Math.round(minX), Math.round(maxX));
-                bubble.y = randomInt(Math.round(minY), Math.round(maxY));
+                const idx = bubblesAdded;
+                const frac = totalToPlace > 1 ? idx / (totalToPlace - 1) : 0;
+
+                if (this.currentFormation === 'circle') {
+                    const ang = (idx / totalToPlace) * Math.PI * 2;
+                    bubble.x = cx + Math.cos(ang) * spanX * 0.85;
+                    bubble.y = cy + Math.sin(ang) * spanY * 0.85;
+                } else if (this.currentFormation === 'spiral') {
+                    const ang = idx * 0.65;
+                    const r = 0.2 + 0.78 * frac;
+                    bubble.x = cx + Math.cos(ang) * spanX * r;
+                    bubble.y = cy + Math.sin(ang) * spanY * r;
+                } else if (this.currentFormation === 'wave') {
+                    bubble.x = minX + (maxX - minX) * frac;
+                    bubble.y = cy + Math.sin(frac * Math.PI * 3) * spanY * 0.75;
+                } else if (this.currentFormation === 'diamond') {
+                    const ang = (idx / totalToPlace) * Math.PI * 2;
+                    const d = Math.abs(Math.cos(ang)) + Math.abs(Math.sin(ang));
+                    const rx = (Math.cos(ang) / d) * spanX * 0.9;
+                    const ry = (Math.sin(ang) / d) * spanY * 0.9;
+                    bubble.x = cx + rx;
+                    bubble.y = cy + ry;
+                } else if (this.currentFormation === 'rows') {
+                    const cols = Math.max(3, Math.ceil(Math.sqrt(totalToPlace)));
+                    const col = idx % cols;
+                    const row = Math.floor(idx / cols);
+                    const totalRows = Math.ceil(totalToPlace / cols);
+                    bubble.x = minX + ((col + (row % 2 === 1 ? 0.5 : 0)) / cols) * (maxX - minX);
+                    bubble.y = minY + ((row + 0.5) / Math.max(1, totalRows)) * (maxY - minY);
+                } else {
+                    bubble.x = randomInt(Math.round(minX), Math.round(maxX));
+                    bubble.y = randomInt(Math.round(minY), Math.round(maxY));
+                }
+
+                bubble.x = Phaser.Math.Clamp(bubble.x, minX, maxX);
+                bubble.y = Phaser.Math.Clamp(bubble.y, minY, maxY);
                 bubble.setVisible(true);
                 bubble.setAlpha(1);
                 this.resetBubbleInteractivity(bubble);

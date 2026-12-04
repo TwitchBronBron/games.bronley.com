@@ -351,6 +351,57 @@ export default function App() {
         </button>
       </Show>
 
+      {/* Temporary Level Audit Bar (Prev / Next) */}
+      <Show
+        when={
+          (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
+          (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play')
+        }
+      >
+        {(() => {
+          const isBubble = () => activeScene() === SceneName.BubblePopScene;
+          const currentId = () => (isBubble() ? selectedBubbleLevelId() : selectedLevelId());
+          const maxId = () => (isBubble() ? BUBBLE_LEVELS.length : SHAPE_LEVELS.length);
+          const label = () => {
+            if (isBubble()) {
+              const l = getBubbleLevel(currentId());
+              return `${l.worldId}-${l.levelNumber} · ${l.title}`;
+            }
+            const l = getShapeLevel(currentId());
+            return `${l.worldId}-${l.levelNumber} · ${l.title}`;
+          };
+          const go = (delta: number) => {
+            const next = Math.max(1, Math.min(maxId(), currentId() + delta));
+            if (next === currentId()) return;
+            if (isBubble()) startBubbleLevel(next);
+            else startShapeLevel(next);
+          };
+          return (
+            <div class="audit-level-bar">
+              <button
+                type="button"
+                class="audit-level-bar__btn"
+                disabled={currentId() <= 1}
+                onClick={() => go(-1)}
+                aria-label="Previous Level"
+              >
+                ◀
+              </button>
+              <span class="audit-level-bar__label">{label()}</span>
+              <button
+                type="button"
+                class="audit-level-bar__btn"
+                disabled={currentId() >= maxId()}
+                onClick={() => go(1)}
+                aria-label="Next Level"
+              >
+                ▶
+              </button>
+            </div>
+          );
+        })()}
+      </Show>
+
       {/* Side Nav Menu Drawer */}
       <Show when={pauseMenuOpen()}>
         {(() => {

@@ -11,6 +11,14 @@ export type BubbleModifier =
   | 'gravity'
   | 'zigzag';
 
+export type BubbleFormation =
+  | 'scatter'
+  | 'circle'
+  | 'spiral'
+  | 'wave'
+  | 'diamond'
+  | 'rows';
+
 export interface BubbleLevel {
   id: number;
   worldId: number;
@@ -23,6 +31,8 @@ export interface BubbleLevel {
   sizeScale: number;
   /** Gameplay modifier for variety */
   modifier: BubbleModifier;
+  /** Starting spatial formation */
+  formation: BubbleFormation;
   /** Themed color palette for bubbles in this round */
   colors: number[];
   /** When modifier === 'colormatch', only bubbles of this tint should be popped */
@@ -112,6 +122,27 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (worldId === 2) return [0x1d3557, 0x06d6a0, 0xff9f1c, 0xffffff];
   if (worldId === 3) return [0xff5964, 0xf58231, 0xffe119, 0x8338ec];
   return [0xf72585, 0x06d6a0, 0xffe119, 0x7209b7];
+}
+
+function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFormation {
+  const t = title.toLowerCase();
+  if (t.includes('rainbow') || t.includes('carousel') || t.includes('lagoon') || t.includes('orbit')) {
+    return 'circle';
+  }
+  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon')) {
+    return 'spiral';
+  }
+  if (t.includes('wave') || t.includes('ripple') || t.includes('surf') || t.includes('tsunami') || t.includes('tide') || t.includes('current')) {
+    return 'wave';
+  }
+  if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon') || t.includes('flash')) {
+    return 'diamond';
+  }
+  if (t.includes('bath') || t.includes('soap') || t.includes('coral') || t.includes('jellybean')) {
+    return 'rows';
+  }
+  if (modifier === 'giant') return 'circle';
+  return 'scatter';
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
@@ -206,6 +237,7 @@ function buildBubbleLevels(): BubbleLevel[] {
         moveSpeed,
         sizeScale,
         modifier,
+        formation: getFormationForTitle(names[r - 1], modifier),
         colors,
         targetColor,
         starMaxMisses,

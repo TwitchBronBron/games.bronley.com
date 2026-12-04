@@ -1376,3 +1376,48 @@ body,
   font-variant-numeric: tabular-nums;
   color: #ffd6de;
 }
+
+.audit-level-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(15, 55, 95, 0.52);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.audit-level-bar__btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.audit-level-bar__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.audit-level-bar__label {
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 900;
+  padding: 0 0.25rem;
+  white-space: nowrap;
+}
