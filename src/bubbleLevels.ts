@@ -74,7 +74,7 @@ function buildBubbleLevels(): BubbleLevel[] {
 
       if (worldId === 1) {
         bubbleCount = Math.round(15 + t * 20); // 15..35
-        moveSpeed = r <= 10 ? 0 : Math.round(25 + (r - 10) * 4); // calm -> very gentle drift
+        moveSpeed = Math.round(20 + t * 45); // 20..65 px/s gentle drift
         sizeScale = 1.0;
         starMaxMisses = [1, 4];
       } else if (worldId === 2) {
