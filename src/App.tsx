@@ -3,18 +3,26 @@ import Phaser from 'phaser';
 import { SceneName } from './constants';
 import {
   activeScene,
+  backToBubbleLevels,
+  backToBubbleWorlds,
   backToShapeLevels,
   backToShapeWorlds,
   beginShapeLevelTimer,
   bubbleCountSetting,
+  bubbleLevelResult,
+  bubbleProgress,
   bubbleScore,
+  bubbleScreen,
   bubbleSettingsOpen,
   handleBrowserBack,
   launchScene,
+  openBubbleWorld,
   openSettings,
   openShapeWorld,
   registerGame,
   restoreFromUrl,
+  selectedBubbleLevelId,
+  selectedBubbleWorldId,
   selectedLevelId,
   selectedWorldId,
   setBubbleSettingsOpen,
@@ -24,6 +32,7 @@ import {
   shapeReadyOpen,
   shapeScreen,
   shapeTimerMs,
+  startBubbleLevel,
   startShapeLevel,
   swipeToPopSetting,
   triggerPlayAgain,
@@ -31,6 +40,7 @@ import {
   zoomTile,
 } from './gameBridge';
 import { getShapeLevel, getWorldLevels, SHAPE_LEVELS, SHAPE_WORLDS } from './shapeLevels';
+import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } from './bubbleLevels';
 import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
@@ -202,7 +212,29 @@ export default function App() {
             </button>
           </Show>
 
-          <Show when={bubbleScore()}>
+          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels'}>
+            <button
+              type="button"
+              class="shape-nav-btn"
+              onClick={() => backToBubbleWorlds()}
+              aria-label="Back to Worlds"
+            >
+              ← Worlds
+            </button>
+          </Show>
+
+          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play'}>
+            <button
+              type="button"
+              class="shape-nav-btn"
+              onClick={() => backToBubbleLevels()}
+              aria-label="Back to Levels"
+            >
+              🗺 Levels
+            </button>
+          </Show>
+
+          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
             {(score) => (
               <div class="bubble-score-readout" aria-live="polite">
                 <span class="bubble-score-readout__orb" aria-hidden="true" />
@@ -215,7 +247,7 @@ export default function App() {
         </div>
       </Show>
 
-      <Show when={activeScene() === SceneName.BubblePopScene && settingsHandler()}>
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && settingsHandler()}>
         <button
           type="button"
           class="settings-btn settings-btn--top-right"
@@ -238,6 +270,158 @@ export default function App() {
           <span>{formatSec(shapeTimerMs())}</span>
           <span class="shape-timer-btn__reset" aria-hidden="true">↺</span>
         </button>
+      </Show>
+
+      {/* Bubble World Picker */}
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'worlds'}>
+        <div class="shape-browser-overlay">
+          <div class="shape-browser-header">
+            <h2 class="shape-browser-title">Pick a World</h2>
+            <div class="total-stars-pill">
+              ⭐ {Object.values(bubbleProgress()).reduce((sum, p) => sum + p.stars, 0)} / {BUBBLE_LEVELS.length * 3}
+            </div>
+          </div>
+
+          <div class="worlds-grid">
+            <For each={BUBBLE_WORLDS}>
+              {(world) => {
+                const worldLevels = getBubbleWorldLevels(world.id);
+                const totalStars = () =>
+                  Object.values(bubbleProgress()).reduce((sum, p) => sum + p.stars, 0);
+                const worldStars = () =>
+                  worldLevels.reduce((s, l) => s + (bubbleProgress()[l.id]?.stars ?? 0), 0);
+                const starsNeeded = () => Math.max(0, world.requiredStars - totalStars());
+                const unlocked = () => starsNeeded() === 0;
+                return (
+                  <button
+                    type="button"
+                    class={`world-card ${world.themeClass} ${!unlocked() ? 'is-locked' : ''}`}
+                    disabled={!unlocked()}
+                    onClick={() => openBubbleWorld(world.id)}
+                  >
+                    <span class="world-card__emoji" aria-hidden="true">
+                      {unlocked() ? world.emoji : '🔒'}
+                    </span>
+                    <span class="world-card__name">{world.name}</span>
+                    <Show
+                      when={unlocked()}
+                      fallback={
+                        <span class="world-card__lock-reason">
+                          Need {starsNeeded()} more ⭐
+                        </span>
+                      }
+                    >
+                      <span class="world-card__stars">⭐ {worldStars()} / {worldLevels.length * 3}</span>
+                    </Show>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
+      {/* Bubble Level Picker */}
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels'}>
+        {(() => {
+          const world = () => BUBBLE_WORLDS.find((w) => w.id === selectedBubbleWorldId()) ?? BUBBLE_WORLDS[0];
+          const levels = () => getBubbleWorldLevels(selectedBubbleWorldId());
+          return (
+            <div class="shape-browser-overlay">
+              <div class="shape-browser-header">
+                <h2 class="shape-browser-title">
+                  {world().emoji} {world().name}
+                </h2>
+              </div>
+
+              <div class="levels-grid">
+                <For each={levels()}>
+                  {(lvl) => {
+                    const prog = () => bubbleProgress()[lvl.id];
+                    const unlocked = () => lvl.levelNumber === 1 || Boolean(bubbleProgress()[lvl.id - 1]);
+                    return (
+                      <button
+                        type="button"
+                        class={`level-tile ${world().themeClass} ${!unlocked() ? 'is-locked' : ''}`}
+                        disabled={!unlocked()}
+                        onClick={() => startBubbleLevel(lvl.id)}
+                      >
+                        <Show
+                          when={unlocked()}
+                          fallback={
+                            <>
+                              <span class="level-tile__lock" aria-hidden="true">🔒</span>
+                              <span class="level-tile__lock-reason">Beat {lvl.levelNumber - 1}</span>
+                            </>
+                          }
+                        >
+                          <span class="level-tile__num">{lvl.levelNumber}</span>
+                          <span class="level-tile__title">{lvl.title}</span>
+                          <span class="level-tile__stars">
+                            {[1, 2, 3].map((n) => (
+                              <span class={(prog()?.stars ?? 0) >= n ? 'star-on' : 'star-off'}>★</span>
+                            ))}
+                          </span>
+                          <Show when={prog()}>
+                            {(p) => <span class="level-tile__time">{p().bestMisses} miss</span>}
+                          </Show>
+                        </Show>
+                      </button>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+          );
+        })()}
+      </Show>
+
+      {/* Bubble Level Complete Modal */}
+      <Show when={bubbleLevelResult()}>
+        {(res) => (
+          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Round Clear">
+            <div class="victory-card">
+              <button
+                type="button"
+                class="victory-home-btn"
+                aria-label="Levels"
+                onClick={() => backToBubbleLevels()}
+              >
+                <span aria-hidden="true">🗺</span>
+              </button>
+              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
+                {[1, 2, 3].map((n) => (
+                  <span class={res().stars >= n ? 'result-star is-earned' : 'result-star'}>★</span>
+                ))}
+              </div>
+              <h2 class="victory-title">Round {getBubbleLevel(res().levelId).levelNumber} Clear!</h2>
+              <div class="result-time-row">
+                <span class="result-time">🎯 {res().misses} {res().misses === 1 ? 'miss' : 'misses'}</span>
+                <Show when={res().isNewBest}>
+                  <span class="new-best-badge">NEW BEST!</span>
+                </Show>
+              </div>
+              <div class="victory-actions">
+                <Show when={res().hasNext}>
+                  <button
+                    type="button"
+                    class="play-again-btn"
+                    onClick={() => startBubbleLevel(res().levelId + 1)}
+                  >
+                    <span aria-hidden="true">▶</span> Next Level
+                  </button>
+                </Show>
+                <button
+                  type="button"
+                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
+                  onClick={() => startBubbleLevel(res().levelId)}
+                >
+                  <span aria-hidden="true">🔁</span> Play Again
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </Show>
 
       {/* World Picker */}

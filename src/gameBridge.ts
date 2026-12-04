@@ -9,11 +9,28 @@ import {
   SHAPE_LEVELS,
   type LevelProgress,
 } from './shapeLevels';
+import {
+  BUBBLE_LEVELS,
+  calculateBubbleStars,
+  getBubbleLevel,
+  loadBubbleProgress,
+  saveBubbleLevelResult,
+  type BubbleLevelProgress,
+} from './bubbleLevels';
 
 export interface BubbleScoreState {
   remaining: number;
   popped: number;
   infinite: boolean;
+  misses?: number;
+}
+
+export interface BubbleLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export interface ZoomTileInfo {
@@ -53,6 +70,13 @@ const [shapeReadyOpen, setShapeReadyOpen] = createSignal(false);
 const [shapeTimerMs, setShapeTimerMs] = createSignal(0);
 const [shapeTimerRunning, setShapeTimerRunning] = createSignal(false);
 const [shapeLevelResult, setShapeLevelResult] = createSignal<ShapeLevelResult | null>(null);
+
+// Bubble Worlds & Levels state
+const [bubbleScreen, setBubbleScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedBubbleWorldId, setSelectedBubbleWorldId] = createSignal<number>(1);
+const [selectedBubbleLevelId, setSelectedBubbleLevelId] = createSignal<number>(1);
+const [bubbleProgress, setBubbleProgress] = createSignal<Record<number, BubbleLevelProgress>>(loadBubbleProgress());
+const [bubbleLevelResult, setBubbleLevelResult] = createSignal<BubbleLevelResult | null>(null);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -106,6 +130,79 @@ function pushNavState(
 ) {
   if (typeof window === 'undefined') return;
   window.history.pushState(state, '', buildNavUrl(params));
+}
+
+export function openBubbleWorld(worldId: number, fromPopState = false) {
+  setSelectedBubbleWorldId(worldId);
+  setBubbleScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.BubblePopScene, bubbleScreen: 'levels', worldId },
+      { game: SceneName.BubblePopScene, world: worldId }
+    );
+  }
+}
+
+export function startBubbleLevel(levelId: number, fromPopState = false) {
+  const level = getBubbleLevel(levelId);
+  setSelectedBubbleWorldId(level.worldId);
+  setSelectedBubbleLevelId(level.id);
+  setBubbleLevelResult(null);
+  setBubbleScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      {
+        scene: SceneName.BubblePopScene,
+        bubbleScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.BubblePopScene, world: level.worldId, level: level.id }
+    );
+  }
+
+  if (gameInstance) {
+    const scene = gameInstance.scene.getScene(SceneName.BubblePopScene);
+    scene?.scene.restart();
+  }
+}
+
+export function completeBubbleLevel(misses: number) {
+  const level = getBubbleLevel(selectedBubbleLevelId());
+  const stars = calculateBubbleStars(level, misses);
+  const { progress, isNewBest } = saveBubbleLevelResult(level.id, stars, misses);
+  setBubbleProgress(progress);
+  setBubbleLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < BUBBLE_LEVELS.length,
+  });
+}
+
+export function backToBubbleLevels(fromPopState = false) {
+  setBubbleLevelResult(null);
+  setBubbleScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedBubbleWorldId();
+    pushNavState(
+      { scene: SceneName.BubblePopScene, bubbleScreen: 'levels', worldId },
+      { game: SceneName.BubblePopScene, world: worldId }
+    );
+  }
+}
+
+export function backToBubbleWorlds(fromPopState = false) {
+  setBubbleLevelResult(null);
+  setBubbleScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.BubblePopScene, bubbleScreen: 'worlds' },
+      { game: SceneName.BubblePopScene }
+    );
+  }
 }
 
 export function openShapeWorld(worldId: number, fromPopState = false) {
@@ -226,7 +323,16 @@ export function restoreFromUrl(search: string) {
   const levelParam = Number(params.get('level'));
 
   if (game === SceneName.BubblePopScene) {
-    launchScene(SceneName.BubblePopScene, undefined, true);
+    if (activeScene() !== SceneName.BubblePopScene) {
+      launchScene(SceneName.BubblePopScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= BUBBLE_LEVELS.length) {
+      startBubbleLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openBubbleWorld(worldParam, true);
+    } else {
+      backToBubbleWorlds(true);
+    }
     return;
   }
 
@@ -280,6 +386,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setBubbleSettingsOpen(false);
     setShapeReadyOpen(false);
     setShapeLevelResult(null);
+    setBubbleLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -287,6 +394,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setSettingsHandler(null);
     } else if (scene === SceneName.ShapeRepairScene) {
       setShapeScreen('worlds');
+    } else if (scene === SceneName.BubblePopScene) {
+      setBubbleScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -322,6 +431,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setShapeLevelResult(null);
     if (scene === SceneName.ShapeRepairScene) {
       setShapeScreen('worlds');
+    } else if (scene === SceneName.BubblePopScene) {
+      setBubbleScreen('worlds');
     }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
@@ -353,6 +464,11 @@ export {
   bubbleSettingsOpen,
   setBubbleSettingsOpen,
   settingsHandler,
+  bubbleProgress,
+  bubbleScreen,
+  bubbleLevelResult,
+  selectedBubbleWorldId,
+  selectedBubbleLevelId,
   shapeScreen,
   selectedWorldId,
   selectedLevelId,

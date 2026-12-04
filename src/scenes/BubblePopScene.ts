@@ -1,6 +1,17 @@
 import Phaser from 'phaser';
 import { SceneName } from '../constants';
-import { clearVictory, registerSettingsHandler, setBubbleCountSetting, setBubbleScoreState, setBubbleSettingsOpen, setSwipeToPopSetting, showVictory } from '../gameBridge';
+import {
+    bubbleScreen,
+    clearVictory,
+    completeBubbleLevel,
+    registerSettingsHandler,
+    selectedBubbleLevelId,
+    setBubbleCountSetting,
+    setBubbleScoreState,
+    setBubbleSettingsOpen,
+    setSwipeToPopSetting,
+} from '../gameBridge';
+import { getBubbleLevel } from '../bubbleLevels';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -45,6 +56,9 @@ export default class BubblePopScene extends Phaser.Scene {
      */
     private isResetting = false;
     private isFinalized = false;
+    private moveSpeed = 0;
+    private sizeScale = 1;
+    private missedTaps = 0;
 
     preload() {
         this.load.image('bubble', 'assets/images/bubble.png');
@@ -57,8 +71,15 @@ export default class BubblePopScene extends Phaser.Scene {
     create() {
         console.log('create bubble scene');
         this.isFinalized = false;
+        this.missedTaps = 0;
         clearVictory();
         this.loadSettings(); // Load saved settings before creating the scene
+
+        const level = getBubbleLevel(selectedBubbleLevelId());
+        this.TOTAL_BUBBLES = level.bubbleCount;
+        this.moveSpeed = level.moveSpeed;
+        this.sizeScale = level.sizeScale;
+
         setBubbleCountSetting(this.TOTAL_BUBBLES);
         setSwipeToPopSetting(this.dragToKillEnabled);
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
@@ -66,6 +87,20 @@ export default class BubblePopScene extends Phaser.Scene {
         this.updateProgressCounter();
         this.computeSizing();
         this.createBubbleGrid();
+
+        // Track missed taps on empty background (when in tap mode)
+        this.input.on('pointerdown', (_pointer: Pointer, currentlyOver: GameObject[]) => {
+            if (
+                !this.dragToKillEnabled &&
+                !this.settingsPanelVisible &&
+                !this.isFinalized &&
+                bubbleScreen() === 'play' &&
+                currentlyOver.length === 0
+            ) {
+                this.missedTaps++;
+                this.updateProgressCounter();
+            }
+        });
 
         // Listen for resize events and clean up on shutdown
         this.scale.on('resize', this.handleResize, this);
@@ -226,6 +261,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
                     // Add to active bubbles set
                     this.bubbles.add(bubble);
+                    this.assignBubbleVelocity(bubble);
                     bubblesAdded++;
                 }
             }
@@ -359,6 +395,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
                     // Add to active bubbles set immediately
                     this.bubbles.add(bubble);
+                    this.assignBubbleVelocity(bubble);
 
                     // Set up interactivity immediately, before fade-in animation
                     this.resetBubbleInteractivity(bubble);
@@ -404,10 +441,54 @@ export default class BubblePopScene extends Phaser.Scene {
             console.warn('Victory sound failed:', e);
         }
 
-        showVictory(() => {
-            this.cleanupBubbles();
-            this.scene.restart();
+        completeBubbleLevel(this.missedTaps);
+    }
+
+    public update(_time: number, delta: number): void {
+        if (this.moveSpeed <= 0 || this.isFinalized || bubbleScreen() !== 'play') return;
+
+        const dt = Math.min(delta, 50) / 1000;
+        const topMargin = this.getTopMargin();
+        const half = this.bubbleSize / 2;
+        const minX = half;
+        const maxX = Math.max(half + 1, this.gameWidth - half);
+        const minY = topMargin + half;
+        const maxY = Math.max(minY + 1, this.gameHeight - half);
+
+        this.bubbles.forEach((bubble) => {
+            const b = bubble as any;
+            if (b.vx === undefined || b.vy === undefined) return;
+            bubble.x += b.vx * dt;
+            bubble.y += b.vy * dt;
+
+            if (bubble.x < minX) {
+                bubble.x = minX;
+                b.vx = Math.abs(b.vx);
+            } else if (bubble.x > maxX) {
+                bubble.x = maxX;
+                b.vx = -Math.abs(b.vx);
+            }
+
+            if (bubble.y < minY) {
+                bubble.y = minY;
+                b.vy = Math.abs(b.vy);
+            } else if (bubble.y > maxY) {
+                bubble.y = maxY;
+                b.vy = -Math.abs(b.vy);
+            }
         });
+    }
+
+    private assignBubbleVelocity(bubble: Sprite) {
+        if (this.moveSpeed <= 0) {
+            (bubble as any).vx = 0;
+            (bubble as any).vy = 0;
+            return;
+        }
+        const angle = Math.random() * Math.PI * 2;
+        const speed = this.moveSpeed * (0.8 + Math.random() * 0.4);
+        (bubble as any).vx = Math.cos(angle) * speed;
+        (bubble as any).vy = Math.sin(angle) * speed;
     }
 
     private cleanupBubbles(preserveSettingsPanel = false) {
@@ -588,7 +669,8 @@ export default class BubblePopScene extends Phaser.Scene {
 
     private computeSizing() {
         const effectiveWidth = Math.min(this.scale.gameSize.width, this.scale.gameSize.height * 1.4);
-        this.bubbleSize = Math.max(64, Math.min(200, Math.round(effectiveWidth / 4.9)));
+        const baseSize = Math.max(64, Math.min(200, Math.round(effectiveWidth / 4.9)));
+        this.bubbleSize = Math.max(48, Math.round(baseSize * this.sizeScale));
 
         const bubble = this.createBubble(0, 0);
         this.bubbleWidth = bubble.displayWidth;
@@ -729,6 +811,7 @@ export default class BubblePopScene extends Phaser.Scene {
             remaining: infinite ? 0 : Math.max(0, this.TOTAL_BUBBLES - this.bubblesPopped),
             popped: this.bubblesPopped,
             infinite,
+            misses: this.missedTaps,
         });
     }
 
