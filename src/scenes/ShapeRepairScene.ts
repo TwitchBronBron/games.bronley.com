@@ -311,7 +311,43 @@ export default class ShapeRepairScene extends Phaser.Scene {
     }
 
     private makeDraggable(sprite: Phaser.GameObjects.Sprite) {
-        sprite.setInteractive(this.input.makePixelPerfect());
+        const w = sprite.width;
+        const h = sprite.height;
+        const key = sprite.texture.key;
+        let minX = w;
+        let minY = h;
+        let maxX = 0;
+        let maxY = 0;
+
+        for (let y = 0; y < h; y += 4) {
+            for (let x = 0; x < w; x += 4) {
+                if (this.textures.getPixelAlpha(x, y, key) > 0) {
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        if (minX > maxX || minY > maxY) {
+            minX = 0;
+            minY = 0;
+            maxX = w;
+            maxY = h;
+        }
+
+        // Give smaller pieces a slightly larger finger margin (~14-26px)
+        const pieceSpan = Math.min(maxX - minX, maxY - minY);
+        const pad = Math.max(14, Math.min(28, Math.round(32 - pieceSpan * 0.14)));
+        const hitRect = new Phaser.Geom.Rectangle(
+            minX - pad,
+            minY - pad,
+            (maxX - minX) + pad * 2,
+            (maxY - minY) + pad * 2
+        );
+
+        sprite.setInteractive(hitRect, Phaser.Geom.Rectangle.Contains);
         this.input.setDraggable(sprite);
     }
 
