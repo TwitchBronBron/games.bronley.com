@@ -777,11 +777,12 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: clamp(1rem, 3vh, 2rem);
-  padding: clamp(4.5rem, 12vh, 5.5rem) clamp(1rem, 4vw, 2rem) clamp(1.25rem, 4vh, 2rem);
+  padding: clamp(4.75rem, 12vh, 5.75rem) clamp(1rem, 4vw, 2rem) clamp(2rem, 6vh, 3rem);
   background: radial-gradient(circle at 50% 25%, #62cbff 0%, #33a5e7 55%, #1d7ec2 100%);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .shape-browser-header {
