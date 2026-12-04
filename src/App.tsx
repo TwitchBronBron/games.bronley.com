@@ -14,6 +14,7 @@ import {
   openSettings,
   openShapeWorld,
   registerGame,
+  restoreFromUrl,
   selectedLevelId,
   selectedWorldId,
   setBubbleSettingsOpen,
@@ -87,7 +88,7 @@ export default function App() {
     if (initialScene === SceneName.TitleScene) {
       game.scene.start(SceneName.TitleScene);
     } else {
-      launchScene(initialScene);
+      restoreFromUrl(window.location.search);
     }
 
     const onPopState = () => {
@@ -183,7 +184,7 @@ export default function App() {
             <button
               type="button"
               class="shape-nav-btn"
-              onClick={backToShapeWorlds}
+              onClick={() => backToShapeWorlds()}
               aria-label="Back to Worlds"
             >
               ← Worlds
@@ -194,7 +195,7 @@ export default function App() {
             <button
               type="button"
               class="shape-nav-btn"
-              onClick={backToShapeLevels}
+              onClick={() => backToShapeLevels()}
               aria-label="Back to Levels"
             >
               🗺 Levels
@@ -333,7 +334,7 @@ export default function App() {
                   type="button"
                   class="victory-home-btn"
                   aria-label="Levels"
-                  onClick={backToShapeLevels}
+                  onClick={() => backToShapeLevels()}
                 >
                   <span aria-hidden="true">🗺</span>
                 </button>
@@ -367,7 +368,7 @@ export default function App() {
                 type="button"
                 class="victory-home-btn"
                 aria-label="Levels"
-                onClick={backToShapeLevels}
+                onClick={() => backToShapeLevels()}
               >
                 <span aria-hidden="true">🗺</span>
               </button>
