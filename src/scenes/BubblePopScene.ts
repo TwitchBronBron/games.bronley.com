@@ -61,6 +61,8 @@ export default class BubblePopScene extends Phaser.Scene {
     private sizeScale = 1;
     private currentModifier: BubbleModifier = 'normal';
     private levelColors: number[] = [];
+    private colorIndex = 0;
+    private levelSeed = 1;
     private targetColor: number | null = null;
     private obstacles: Phaser.GameObjects.GameObject[] = [];
     private missedTaps = 0;
@@ -86,6 +88,8 @@ export default class BubblePopScene extends Phaser.Scene {
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
         this.levelColors = level.colors;
+        this.colorIndex = 0;
+        this.levelSeed = level.id;
         this.targetColor = level.targetColor ?? null;
 
         setBubbleCountSetting(this.TOTAL_BUBBLES);
@@ -205,7 +209,13 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.y = -1000;
                 this.bubbleBucket.push(bubble);
             }
-            Phaser.Utils.Array.Shuffle(this.bubbleBucket);
+            // Deterministic shuffle based on levelSeed
+            let seed = this.levelSeed * 9973 + 1337;
+            for (let i = this.bubbleBucket.length - 1; i > 0; i--) {
+                seed = (seed * 1664525 + 1013904223) >>> 0;
+                const j = seed % (i + 1);
+                [this.bubbleBucket[i], this.bubbleBucket[j]] = [this.bubbleBucket[j], this.bubbleBucket[i]];
+            }
         } else {
             for (let i = 0; i < bubblesToCreate; i++) {
                 const bubble = this.createBubble(0, 0);
@@ -527,15 +537,41 @@ export default class BubblePopScene extends Phaser.Scene {
             const phase = (b.animPhase as number) ?? 0;
 
             if (this.moveSpeed > 0 && b.vx !== undefined && b.vy !== undefined) {
-                bubble.x += b.vx * dt;
-                bubble.y += b.vy * dt;
-
-                if (this.currentModifier === 'wrap') {
+                if (this.currentModifier === 'gravity') {
+                    bubble.y += Math.max(40, this.moveSpeed) * dt;
+                    bubble.x += Math.sin(time * 0.002 + phase) * 20 * dt;
+                    if (bubble.y > this.gameHeight + half) {
+                        bubble.y = topMargin - half;
+                    }
+                    if (bubble.x < minX) bubble.x = minX;
+                    if (bubble.x > maxX) bubble.x = maxX;
+                } else if (this.currentModifier === 'zigzag') {
+                    bubble.x += b.vx * dt;
+                    bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
+                    if (bubble.x < minX) {
+                        bubble.x = minX;
+                        b.vx = Math.abs(b.vx);
+                    } else if (bubble.x > maxX) {
+                        bubble.x = maxX;
+                        b.vx = -Math.abs(b.vx);
+                    }
+                    if (bubble.y < minY) {
+                        bubble.y = minY;
+                        b.vy = Math.abs(b.vy);
+                    } else if (bubble.y > maxY) {
+                        bubble.y = maxY;
+                        b.vy = -Math.abs(b.vy);
+                    }
+                } else if (this.currentModifier === 'wrap') {
+                    bubble.x += b.vx * dt;
+                    bubble.y += b.vy * dt;
                     if (bubble.x < -half) bubble.x = this.gameWidth + half;
                     else if (bubble.x > this.gameWidth + half) bubble.x = -half;
                     if (bubble.y < topMargin - half) bubble.y = this.gameHeight + half;
                     else if (bubble.y > this.gameHeight + half) bubble.y = topMargin - half;
                 } else {
+                    bubble.x += b.vx * dt;
+                    bubble.y += b.vy * dt;
                     if (bubble.x < minX) {
                         bubble.x = minX;
                         b.vx = Math.abs(b.vx);
@@ -879,7 +915,7 @@ export default class BubblePopScene extends Phaser.Scene {
         bubble.displayHeight = this.bubbleSize;
         const tint = forcedTint ?? (
             this.levelColors.length > 0
-                ? this.levelColors[randomInt(0, this.levelColors.length - 1)]
+                ? this.levelColors[this.colorIndex++ % this.levelColors.length]
                 : this.colorFactory()
         );
         (bubble as any).bubbleColor = tint;

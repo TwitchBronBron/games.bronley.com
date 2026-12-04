@@ -1346,3 +1346,33 @@ body,
 .side-nav-obj-text--full {
   width: 100%;
 }
+
+.bubble-stars-hud {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(15, 55, 95, 0.35);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.bubble-stars-hud__stars {
+  display: inline-flex;
+  gap: 0.12rem;
+  font-size: clamp(1.15rem, 3vw, 1.4rem);
+  line-height: 1;
+}
+
+.bubble-stars-hud__misses {
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #ffd6de;
+}

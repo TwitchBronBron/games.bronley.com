@@ -71,6 +71,8 @@ const MODIFIER_LABELS: Record<string, string> = {
   obstacles: '☁️ Hidden Behind Clouds',
   turbo: '🚀 Turbo Speed',
   colormatch: '🎯 Color Match',
+  gravity: '🌧 Falling Rain',
+  zigzag: '〰 Zigzag',
 };
 
 function StarGoalRow(props: { threeStar: number; twoStar: number; compact?: boolean }) {
@@ -304,6 +306,35 @@ export default function App() {
             </div>
           );
         })()}
+      </Show>
+
+      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
+        {(score) => {
+          const lvl = () => getBubbleLevel(selectedBubbleLevelId());
+          const misses = () => score().misses ?? 0;
+          const currentStars = () => {
+            if (misses() <= lvl().starMaxMisses[0]) return 3;
+            if (misses() <= lvl().starMaxMisses[1]) return 2;
+            return 1;
+          };
+          const nextLimit = () => {
+            if (currentStars() === 3) return lvl().starMaxMisses[0] + 1;
+            if (currentStars() === 2) return lvl().starMaxMisses[1] + 1;
+            return null;
+          };
+          return (
+            <div class="bubble-stars-hud" aria-label={`${currentStars()} stars, ${misses()} misses`}>
+              <span class="bubble-stars-hud__stars">
+                {[1, 2, 3].map((n) => (
+                  <span class={currentStars() >= n ? 'star-on' : 'star-off'}>★</span>
+                ))}
+              </span>
+              <span class="bubble-stars-hud__misses">
+                ✕ {misses()}{nextLimit() !== null ? `/${nextLimit()}` : ''}
+              </span>
+            </div>
+          );
+        }}
       </Show>
 
       <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>

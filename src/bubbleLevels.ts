@@ -7,7 +7,9 @@ export type BubbleModifier =
   | 'peekaboo'
   | 'obstacles'
   | 'turbo'
-  | 'colormatch';
+  | 'colormatch'
+  | 'gravity'
+  | 'zigzag';
 
 export interface BubbleLevel {
   id: number;
@@ -113,29 +115,30 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
+  // Smooth difficulty ramp 1 -> 20 within each world
   1: [
-    'normal', 'giant', 'colormatch', 'pulse', 'tiny',
-    'normal', 'peekaboo', 'colormatch', 'wrap', 'obstacles',
-    'tiny', 'pulse', 'colormatch', 'peekaboo', 'giant',
-    'wrap', 'obstacles', 'colormatch', 'tiny', 'obstacles',
+    'normal', 'giant', 'normal', 'gravity', 'pulse',
+    'wrap', 'colormatch', 'giant', 'zigzag', 'obstacles',
+    'colormatch', 'peekaboo', 'pulse', 'gravity', 'tiny',
+    'wrap', 'colormatch', 'peekaboo', 'tiny', 'obstacles',
   ],
   2: [
-    'wrap', 'colormatch', 'pulse', 'obstacles', 'tiny',
-    'peekaboo', 'wrap', 'colormatch', 'obstacles', 'turbo',
-    'tiny', 'peekaboo', 'colormatch', 'wrap', 'obstacles',
-    'pulse', 'tiny', 'colormatch', 'turbo', 'obstacles',
+    'normal', 'giant', 'wrap', 'gravity', 'pulse',
+    'colormatch', 'zigzag', 'obstacles', 'peekaboo', 'pulse',
+    'colormatch', 'tiny', 'gravity', 'wrap', 'obstacles',
+    'colormatch', 'peekaboo', 'tiny', 'zigzag', 'turbo',
   ],
   3: [
-    'pulse', 'tiny', 'colormatch', 'obstacles', 'turbo',
-    'peekaboo', 'giant', 'colormatch', 'wrap', 'obstacles',
-    'turbo', 'peekaboo', 'colormatch', 'tiny', 'wrap',
-    'obstacles', 'turbo', 'colormatch', 'tiny', 'turbo',
+    'wrap', 'pulse', 'gravity', 'zigzag', 'colormatch',
+    'obstacles', 'peekaboo', 'pulse', 'tiny', 'colormatch',
+    'zigzag', 'gravity', 'obstacles', 'peekaboo', 'turbo',
+    'colormatch', 'tiny', 'peekaboo', 'turbo', 'obstacles',
   ],
   4: [
-    'turbo', 'colormatch', 'tiny', 'peekaboo', 'wrap',
-    'obstacles', 'colormatch', 'tiny', 'peekaboo', 'pulse',
-    'wrap', 'colormatch', 'turbo', 'tiny', 'peekaboo',
-    'pulse', 'colormatch', 'obstacles', 'turbo', 'turbo',
+    'pulse', 'zigzag', 'gravity', 'colormatch', 'obstacles',
+    'peekaboo', 'tiny', 'turbo', 'colormatch', 'wrap',
+    'zigzag', 'peekaboo', 'obstacles', 'tiny', 'turbo',
+    'colormatch', 'peekaboo', 'tiny', 'turbo', 'turbo',
   ],
 };
 
@@ -155,23 +158,23 @@ function buildBubbleLevels(): BubbleLevel[] {
       let starMaxMisses: [number, number];
 
       if (worldId === 1) {
-        bubbleCount = Math.round(15 + t * 20); // 15..35
-        moveSpeed = Math.round(25 + t * 45); // 25..70 px/s gentle drift
+        bubbleCount = Math.round(15 + t * 18); // 15..33
+        moveSpeed = Math.round(22 + t * 43); // 22..65 px/s
         sizeScale = 1.0;
         starMaxMisses = [1, 4];
       } else if (worldId === 2) {
-        bubbleCount = Math.round(25 + t * 20); // 25..45
-        moveSpeed = Math.round(70 + t * 85); // 70..155 px/s
+        bubbleCount = Math.round(22 + t * 20); // 22..42
+        moveSpeed = Math.round(70 + t * 75); // 70..145 px/s
         sizeScale = Number((1.0 - t * 0.08).toFixed(2));
         starMaxMisses = [2, 5];
       } else if (worldId === 3) {
-        bubbleCount = Math.round(30 + t * 25); // 30..55
-        moveSpeed = Math.round(160 + t * 100); // 160..260 px/s
+        bubbleCount = Math.round(28 + t * 22); // 28..50
+        moveSpeed = Math.round(150 + t * 95); // 150..245 px/s
         sizeScale = Number((0.92 - t * 0.1).toFixed(2));
         starMaxMisses = [2, 6];
       } else {
-        bubbleCount = Math.round(35 + t * 25); // 35..60
-        moveSpeed = Math.round(265 + t * 125); // 265..390 px/s
+        bubbleCount = Math.round(32 + t * 24); // 32..56
+        moveSpeed = Math.round(250 + t * 120); // 250..370 px/s
         sizeScale = Number((0.86 - t * 0.12).toFixed(2));
         starMaxMisses = [3, 7];
       }
@@ -180,9 +183,9 @@ function buildBubbleLevels(): BubbleLevel[] {
         sizeScale = Number((sizeScale * 1.35).toFixed(2));
         bubbleCount = Math.max(10, Math.round(bubbleCount * 0.75));
       } else if (modifier === 'tiny') {
-        sizeScale = Number((sizeScale * 0.65).toFixed(2));
+        sizeScale = Number((sizeScale * 0.68).toFixed(2));
       } else if (modifier === 'turbo') {
-        moveSpeed = Math.round(moveSpeed * 1.45);
+        moveSpeed = Math.round(moveSpeed * 1.35);
       }
 
       const colors = getBubbleThemeColors(names[r - 1], worldId);
