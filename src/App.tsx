@@ -247,7 +247,11 @@ export default function App() {
                   aria-label="Open Game Menu"
                   onClick={() => setPauseMenuOpen(true)}
                 >
-                  ⏸
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="4" y="5" width="16" height="3.2" rx="1.6" fill="currentColor" />
+                    <rect x="4" y="10.4" width="16" height="3.2" rx="1.6" fill="currentColor" />
+                    <rect x="4" y="15.8" width="16" height="3.2" rx="1.6" fill="currentColor" />
+                  </svg>
                 </button>
               </Show>
 
@@ -444,8 +448,8 @@ export default function App() {
                   Object.values(bubbleProgress()).reduce((sum, p) => sum + p.stars, 0);
                 const worldStars = () =>
                   worldLevels.reduce((s, l) => s + (bubbleProgress()[l.id]?.stars ?? 0), 0);
-                const starsNeeded = () => Math.max(0, world.requiredStars - totalStars());
-                const unlocked = () => starsNeeded() === 0;
+                const starsNeeded = () => 0;
+                const unlocked = () => true;
                 return (
                   <button
                     type="button"
@@ -492,7 +496,7 @@ export default function App() {
                 <For each={levels()}>
                   {(lvl) => {
                     const prog = () => bubbleProgress()[lvl.id];
-                    const unlocked = () => lvl.levelNumber === 1 || Boolean(bubbleProgress()[lvl.id - 1]);
+                    const unlocked = () => true;
                     return (
                       <button
                         type="button"
@@ -638,8 +642,8 @@ export default function App() {
                   Object.values(shapeProgress()).reduce((sum, p) => sum + p.stars, 0);
                 const worldStars = () =>
                   worldLevels.reduce((s, l) => s + (shapeProgress()[l.id]?.stars ?? 0), 0);
-                const starsNeeded = () => Math.max(0, world.requiredStars - totalStars());
-                const unlocked = () => starsNeeded() === 0;
+                const starsNeeded = () => 0;
+                const unlocked = () => true;
                 return (
                   <button
                     type="button"
@@ -686,7 +690,7 @@ export default function App() {
                 <For each={levels()}>
                   {(lvl) => {
                     const prog = () => shapeProgress()[lvl.id];
-                    const unlocked = () => lvl.levelNumber === 1 || Boolean(shapeProgress()[lvl.id - 1]);
+                    const unlocked = () => true;
                     return (
                       <button
                         type="button"
