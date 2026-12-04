@@ -18,8 +18,8 @@ import {
   handleBrowserBack,
   launchScene,
   openBubbleWorld,
-  openSettings,
   openShapeWorld,
+  pauseMenuOpen,
   registerGame,
   restoreFromUrl,
   selectedBubbleLevelId,
@@ -28,7 +28,7 @@ import {
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
-  settingsHandler,
+  setPauseMenuOpen,
   shapeLevelResult,
   shapeProgress,
   shapeReadyOpen,
@@ -60,6 +60,18 @@ const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
   { value: 100, label: '100' },
   { value: -1, label: '∞' },
 ];
+
+const MODIFIER_LABELS: Record<string, string> = {
+  normal: '🫧 Classic Float',
+  giant: '🎈 Giant Bubbles',
+  tiny: '🔍 Tiny Bubbles',
+  pulse: '💓 Growing & Shrinking',
+  wrap: '🌀 Screen Wrap',
+  peekaboo: '👻 Peekaboo',
+  obstacles: '☁️ Hidden Behind Clouds',
+  turbo: '🚀 Turbo Speed',
+  colormatch: '🎯 Color Match',
+};
 
 function formatSec(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
@@ -185,91 +197,81 @@ export default function App() {
       </Show>
 
       <Show when={activeScene() !== SceneName.TitleScene}>
-        <div class="hud-top-left">
-          <button
-            type="button"
-            class="home-btn"
-            aria-label="Back to Games"
-            onClick={() => launchScene(SceneName.TitleScene)}
-          >
-            <span class="home-btn__icon" aria-hidden="true">🏠</span>
-            <span class="home-btn__text">Games</span>
-          </button>
+        {(() => {
+          const isPlaying = () =>
+            (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
+            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play');
+          return (
+            <div class="hud-top-left">
+              <Show
+                when={isPlaying()}
+                fallback={
+                  <>
+                    <button
+                      type="button"
+                      class="home-btn"
+                      aria-label="Back to Games"
+                      onClick={() => launchScene(SceneName.TitleScene)}
+                    >
+                      <span class="home-btn__icon" aria-hidden="true">🏠</span>
+                      <span class="home-btn__text">Games</span>
+                    </button>
 
-          <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels'}>
-            <button
-              type="button"
-              class="shape-nav-btn"
-              onClick={() => backToShapeWorlds()}
-              aria-label="Back to Worlds"
-            >
-              ← Worlds
-            </button>
-          </Show>
+                    <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels'}>
+                      <button
+                        type="button"
+                        class="shape-nav-btn"
+                        onClick={() => backToShapeWorlds()}
+                        aria-label="Back to Worlds"
+                      >
+                        ← Worlds
+                      </button>
+                    </Show>
 
-          <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
-            <button
-              type="button"
-              class="shape-nav-btn"
-              onClick={() => backToShapeLevels()}
-              aria-label="Back to Levels"
-            >
-              🗺 Levels
-            </button>
-          </Show>
+                    <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels'}>
+                      <button
+                        type="button"
+                        class="shape-nav-btn"
+                        onClick={() => backToBubbleWorlds()}
+                        aria-label="Back to Worlds"
+                      >
+                        ← Worlds
+                      </button>
+                    </Show>
+                  </>
+                }
+              >
+                <button
+                  type="button"
+                  class="pause-menu-btn"
+                  aria-label="Open Game Menu"
+                  onClick={() => setPauseMenuOpen(true)}
+                >
+                  ⏸
+                </button>
+              </Show>
 
-          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels'}>
-            <button
-              type="button"
-              class="shape-nav-btn"
-              onClick={() => backToBubbleWorlds()}
-              aria-label="Back to Worlds"
-            >
-              ← Worlds
-            </button>
-          </Show>
-
-          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play'}>
-            <button
-              type="button"
-              class="shape-nav-btn"
-              onClick={() => backToBubbleLevels()}
-              aria-label="Back to Levels"
-            >
-              🗺 Levels
-            </button>
-          </Show>
-
-          <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
-            {(score) => (
-              <div class="bubble-score-readout" aria-live="polite">
-                <span
-                  class={`bubble-score-readout__orb ${score().targetColor != null ? 'is-target' : ''}`}
-                  style={
-                    score().targetColor != null
-                      ? { background: `radial-gradient(circle at 32% 30%, #ffffff 0%, ${hexColor(score().targetColor!)} 55%, ${hexColor(score().targetColor!)} 100%)` }
-                      : undefined
-                  }
-                  aria-hidden="true"
-                />
-                <span class="bubble-score-readout__value">
-                  {score().infinite ? `${score().popped} ∞` : score().remaining}
-                </span>
-              </div>
-            )}
-          </Show>
-        </div>
-      </Show>
-
-      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && settingsHandler()}>
-        <button
-          type="button"
-          class="settings-btn settings-btn--top-right"
-          aria-label="Game Settings"
-          onClick={openSettings}
-        >
-          ⚙
-        </button>
+              <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
+                {(score) => (
+                  <div class="bubble-score-readout" aria-live="polite">
+                    <span
+                      class={`bubble-score-readout__orb ${score().targetColor != null ? 'is-target' : ''}`}
+                      style={
+                        score().targetColor != null
+                          ? { background: `radial-gradient(circle at 32% 30%, #ffffff 0%, ${hexColor(score().targetColor!)} 55%, ${hexColor(score().targetColor!)} 100%)` }
+                          : undefined
+                      }
+                      aria-hidden="true"
+                    />
+                    <span class="bubble-score-readout__value">
+                      {score().infinite ? `${score().popped} ∞` : score().remaining}
+                    </span>
+                  </div>
+                )}
+              </Show>
+            </div>
+          );
+        })()}
       </Show>
 
       <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
@@ -286,23 +288,139 @@ export default function App() {
         </button>
       </Show>
 
-      <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play'}>
+      {/* Side Nav Menu Drawer */}
+      <Show when={pauseMenuOpen()}>
         {(() => {
-          const lvl = () => getBubbleLevel(selectedBubbleLevelId());
-          return (
-            <div class="level-badge-bottom" aria-label={`World ${lvl().worldId} Round ${lvl().levelNumber}`}>
-              {lvl().worldId}-{lvl().levelNumber} · {lvl().title}
-            </div>
-          );
-        })()}
-      </Show>
+          const isBubble = () => activeScene() === SceneName.BubblePopScene;
+          const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
+          const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
+          const sLevel = () => getShapeLevel(selectedLevelId());
+          const sWorld = () => SHAPE_WORLDS.find((w) => w.id === sLevel().worldId) ?? SHAPE_WORLDS[0];
 
-      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'}>
-        {(() => {
-          const lvl = () => getShapeLevel(selectedLevelId());
           return (
-            <div class="level-badge-bottom" aria-label={`World ${lvl().worldId} Round ${lvl().levelNumber}`}>
-              {lvl().worldId}-{lvl().levelNumber} · {lvl().title}
+            <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
+              <aside
+                class="side-nav-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Game Menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div class="side-nav-header">
+                  <div class="side-nav-world">
+                    {isBubble()
+                      ? `${bWorld().emoji} ${bWorld().name}`
+                      : `${sWorld().emoji} ${sWorld().name}`}
+                  </div>
+                  <div class="side-nav-level">
+                    {isBubble()
+                      ? `${bLevel().worldId}-${bLevel().levelNumber} · ${bLevel().title}`
+                      : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                  </div>
+                </div>
+
+                <div class="side-nav-objective">
+                  <Show
+                    when={isBubble()}
+                    fallback={
+                      <div class="side-nav-obj-text">
+                        <span>Match all shapes!</span>
+                        <span class="side-nav-obj-sub">
+                          ⭐⭐⭐ ≤ {sLevel().starTimes[0]}s · ⭐⭐ ≤ {sLevel().starTimes[1]}s
+                        </span>
+                      </div>
+                    }
+                  >
+                    <Show when={bLevel().targetColor != null}>
+                      <span
+                        class="side-nav-target-orb"
+                        style={{
+                          background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${hexColor(bLevel().targetColor!)} 52%, ${hexColor(bLevel().targetColor!)} 100%)`,
+                        }}
+                        aria-hidden="true"
+                      />
+                    </Show>
+                    <div class="side-nav-obj-text">
+                      <span>{MODIFIER_LABELS[bLevel().modifier] ?? '🫧 Pop Bubbles'}</span>
+                      <span class="side-nav-obj-sub">
+                        {bubbleScore()?.remaining ?? bLevel().bubbleCount} left
+                      </span>
+                    </div>
+                  </Show>
+                </div>
+
+                <Show when={isBubble()}>
+                  <div class="pop-style-row">
+                    <button
+                      type="button"
+                      class={`pop-style-btn ${!swipeToPopSetting() ? 'is-active' : ''}`}
+                      onClick={() => {
+                        const scene = phaserGame?.scene.getScene(SceneName.BubblePopScene) as BubblePopScene | undefined;
+                        scene?.applySwipeToPop(false);
+                      }}
+                    >
+                      <span aria-hidden="true">👆</span> Tap
+                    </button>
+                    <button
+                      type="button"
+                      class={`pop-style-btn ${swipeToPopSetting() ? 'is-active' : ''}`}
+                      onClick={() => {
+                        const scene = phaserGame?.scene.getScene(SceneName.BubblePopScene) as BubblePopScene | undefined;
+                        scene?.applySwipeToPop(true);
+                      }}
+                    >
+                      <span aria-hidden="true">👉</span> Swipe
+                    </button>
+                  </div>
+                </Show>
+
+                <div class="side-nav-actions">
+                  <button
+                    type="button"
+                    class="side-nav-btn side-nav-btn--resume"
+                    onClick={() => setPauseMenuOpen(false)}
+                  >
+                    <span aria-hidden="true">▶</span> Resume
+                  </button>
+                  <button
+                    type="button"
+                    class="side-nav-btn side-nav-btn--restart"
+                    onClick={() => {
+                      if (isBubble()) {
+                        startBubbleLevel(selectedBubbleLevelId());
+                      } else {
+                        startShapeLevel(selectedLevelId());
+                      }
+                    }}
+                  >
+                    <span aria-hidden="true">🔁</span> Restart
+                  </button>
+                  <button
+                    type="button"
+                    class="side-nav-btn side-nav-btn--levels"
+                    onClick={() => {
+                      setPauseMenuOpen(false);
+                      if (isBubble()) {
+                        backToBubbleLevels();
+                      } else {
+                        backToShapeLevels();
+                      }
+                    }}
+                  >
+                    <span aria-hidden="true">🗺</span> Levels
+                  </button>
+                  <button
+                    type="button"
+                    class="side-nav-btn side-nav-btn--home"
+                    onClick={() => {
+                      setPauseMenuOpen(false);
+                      launchScene(SceneName.TitleScene);
+                    }}
+                  >
+                    <span aria-hidden="true">🏠</span> Games
+                  </button>
+                </div>
+              </aside>
             </div>
           );
         })()}

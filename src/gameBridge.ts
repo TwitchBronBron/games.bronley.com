@@ -79,6 +79,7 @@ const [selectedBubbleLevelId, setSelectedBubbleLevelId] = createSignal<number>(1
 const [bubbleProgress, setBubbleProgress] = createSignal<Record<number, BubbleLevelProgress>>(loadBubbleProgress());
 const [bubbleReadyOpen, setBubbleReadyOpen] = createSignal(false);
 const [bubbleLevelResult, setBubbleLevelResult] = createSignal<BubbleLevelResult | null>(null);
+const [pauseMenuOpen, setPauseMenuOpen] = createSignal(false);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -149,6 +150,7 @@ export function startBubbleLevel(levelId: number, fromPopState = false) {
   const level = getBubbleLevel(levelId);
   setSelectedBubbleWorldId(level.worldId);
   setSelectedBubbleLevelId(level.id);
+  setPauseMenuOpen(false);
   setBubbleLevelResult(null);
   setBubbleScreen('play');
   setBubbleReadyOpen(level.modifier === 'colormatch');
@@ -225,6 +227,7 @@ export function startShapeLevel(levelId: number, fromPopState = false) {
   const level = getShapeLevel(levelId);
   setSelectedWorldId(level.worldId);
   setSelectedLevelId(level.id);
+  setPauseMenuOpen(false);
   setShapeLevelResult(null);
   stopShapeLevelTimer();
   setShapeTimerMs(0);
@@ -359,6 +362,10 @@ export function restoreFromUrl(search: string) {
 }
 
 export function handleBrowserBack() {
+  if (pauseMenuOpen()) {
+    setPauseMenuOpen(false);
+    return;
+  }
   if (bubbleSettingsOpen()) {
     setBubbleSettingsOpen(false);
     return;
@@ -388,6 +395,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
 
   const clearAndSetUrl = () => {
     setVictoryAction(null);
+    setPauseMenuOpen(false);
     setBubbleSettingsOpen(false);
     setShapeReadyOpen(false);
     setShapeLevelResult(null);
@@ -473,6 +481,8 @@ export {
   bubbleReadyOpen,
   setBubbleReadyOpen,
   bubbleScreen,
+  pauseMenuOpen,
+  setPauseMenuOpen,
   bubbleLevelResult,
   selectedBubbleWorldId,
   selectedBubbleLevelId,
