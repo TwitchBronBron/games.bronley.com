@@ -206,10 +206,17 @@ export default function App() {
           🗺 Levels
         </button>
 
-        <div class="shape-timer-readout" aria-live="off">
+        <button
+          type="button"
+          class="shape-timer-btn"
+          onClick={() => startShapeLevel(selectedLevelId())}
+          aria-label="Restart Level"
+          title="Restart Level"
+        >
           <span aria-hidden="true">⏱</span>
           <span>{formatSec(shapeTimerMs())}</span>
-        </div>
+          <span class="shape-timer-btn__reset" aria-hidden="true">↺</span>
+        </button>
       </Show>
 
       {/* World Picker */}
