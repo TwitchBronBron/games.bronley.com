@@ -852,17 +852,21 @@ export default class BubblePopScene extends Phaser.Scene {
         // For drag mode, the drag handler will take care of popping
 
         // Create new floating animation scaled proportionally to bubbleSize
+        // Only tween x/y when stationary (moveSpeed === 0) so we don't overwrite velocity movement in update()
         const floatScale = this.bubbleSize / 200;
         const dx = Math.max(1, Math.round(randomInt(1, 10) * floatScale));
         const dy = Math.max(1, Math.round(randomInt(1, 10) * floatScale));
+        const props: Record<string, any> = {
+            scaleX: { value: bubble.scaleX * (1 + randomInt(1, 3) * 0.025), duration: randomInt(2000, 3000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
+            scaleY: { value: bubble.scaleY * (1 + randomInt(1, 3) * 0.025), duration: randomInt(1000, 2000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' }
+        };
+        if (this.moveSpeed <= 0) {
+            props.x = { value: `+=${dx}`, duration: randomInt(1000, 1500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' };
+            props.y = { value: `+=${dy}`, duration: randomInt(2000, 2500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' };
+        }
         const floatTween = this.tweens.add({
             targets: bubble,
-            props: {
-                x: { value: `+=${dx}`, duration: randomInt(1000, 1500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                y: { value: `+=${dy}`, duration: randomInt(2000, 2500), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                scaleX: { value: bubble.scaleX * (1 + randomInt(1, 3) * 0.025), duration: randomInt(2000, 3000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' },
-                scaleY: { value: bubble.scaleY * (1 + randomInt(1, 3) * 0.025), duration: randomInt(1000, 2000), delay: randomInt(1, 1000), ease: 'Sine.easeInOut' }
-            },
+            props,
             repeat: -1,
             yoyo: true
         });
