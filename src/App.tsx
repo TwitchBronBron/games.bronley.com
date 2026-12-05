@@ -48,6 +48,8 @@ import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import './App.css';
 
+const SHOW_LEVEL_AUDIT_BAR = false;
+
 const VALID_GAMES = new Set<string>([
   SceneName.BubblePopScene,
   SceneName.ShapeRepairScene,
@@ -351,10 +353,10 @@ export default function App() {
         </button>
       </Show>
 
-      {/* Temporary Level Audit Bar (Prev / Next) — dev only */}
+      {/* Temporary Level Audit Bar (Prev / Next) */}
       <Show
         when={
-          import.meta.env.DEV &&
+          SHOW_LEVEL_AUDIT_BAR &&
           ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'))
         }
