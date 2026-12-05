@@ -1489,12 +1489,12 @@ export default class BubblePopScene extends Phaser.Scene {
      */
     private getTopMargin(): number {
         const scaleFactor = this.getUIScaleFactor();
+        const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
 
-        // Base margin on button size plus minimal padding
-        // The back button is typically the tallest element in the top area
-        const buttonHeight = Math.round(60 * scaleFactor) + Math.round(12 * scaleFactor * 2); // font size + vertical padding
+        // Base margin on button size plus minimal padding and iOS safe area
+        const buttonHeight = Math.round(60 * scaleFactor) + Math.round(12 * scaleFactor * 2);
 
-        return Math.max(60, buttonHeight - 10);
+        return Math.max(60, buttonHeight - 10) + safeTop;
     }
 
     /**

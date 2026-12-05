@@ -351,11 +351,12 @@ export default function App() {
         </button>
       </Show>
 
-      {/* Temporary Level Audit Bar (Prev / Next) */}
+      {/* Temporary Level Audit Bar (Prev / Next) — dev only */}
       <Show
         when={
-          (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
-          (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play')
+          import.meta.env.DEV &&
+          ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
+            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'))
         }
       >
         {(() => {

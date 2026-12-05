@@ -276,7 +276,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
      * Calculate the quadrants avaiable for this game
      */
     private calculateQuadrants(columnCount: number, rowCount: number) {
-        const topMargin = 72;
+        const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+        const topMargin = 72 + safeTop;
         const gameWidth = this.scale.gameSize.width;
         const gameHeight = this.scale.gameSize.height;
         const availableHeight = Math.max(200, gameHeight - topMargin);

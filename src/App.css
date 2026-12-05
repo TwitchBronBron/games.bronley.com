@@ -1,3 +1,7 @@
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+}
+
 *,
 *::before,
 *::after {
@@ -42,8 +46,11 @@ body,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(1rem, 3.5vh, 2.5rem);
-  padding: clamp(1rem, 4vw, 2.5rem);
+  gap: clamp(0.75rem, 2.8vh, 2rem);
+  padding: max(1rem, calc(env(safe-area-inset-top) + 0.75rem))
+    max(1rem, env(safe-area-inset-right), 4vw)
+    max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem))
+    max(1rem, env(safe-area-inset-left), 4vw);
   background: radial-gradient(circle at 50% 25%, #62cbff 0%, #33a5e7 55%, #1d7ec2 100%);
   animation: title-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -84,7 +91,10 @@ body,
 @media (max-width: 520px) {
   .game-grid {
     grid-template-columns: 1fr;
-    width: min(100%, 300px);
+    width: min(100%, 260px);
+  }
+  .game-card__art {
+    max-height: 22dvh;
   }
 }
 
@@ -779,7 +789,10 @@ body,
   align-items: center;
   justify-content: flex-start;
   gap: clamp(1rem, 3vh, 2rem);
-  padding: clamp(4.75rem, 12vh, 5.75rem) clamp(1rem, 4vw, 2rem) clamp(2rem, 6vh, 3rem);
+  padding: max(4.75rem, calc(env(safe-area-inset-top) + 4.5rem))
+    max(1rem, env(safe-area-inset-right), 4vw)
+    max(2rem, calc(env(safe-area-inset-bottom) + 1rem))
+    max(1rem, env(safe-area-inset-left), 4vw);
   background: radial-gradient(circle at 50% 25%, #62cbff 0%, #33a5e7 55%, #1d7ec2 100%);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
