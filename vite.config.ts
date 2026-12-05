@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import solidPlugin from 'vite-plugin-solid';
+import { VitePWA } from 'vite-plugin-pwa';
 import replace from '@rollup/plugin-replace';
 
 // Generate build timestamp
@@ -13,7 +14,42 @@ const buildTimestamp = new Date().toLocaleString('en-US', {
 }).replace(/(\d+)\/(\d+)\/(\d+), (\d+:\d+)/, '$3-$1-$2 $4');
 
 export default defineConfig({
-  plugins: [solidPlugin()],
+  plugins: [
+    solidPlugin(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'assets/images/*.png', 'assets/audio/*.mp3'],
+      manifest: {
+        name: 'Bronley Games',
+        short_name: 'Bronley Games',
+        description: 'Fun bubble popping and shape matching games for kids!',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#33A5E7',
+        theme_color: '#33A5E7',
+        icons: [
+          {
+            src: '/assets/images/app-icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+          {
+            src: '/assets/images/app-icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,mp3,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
+    }),
+  ],
   define: {
     __BUILD_TIMESTAMP__: JSON.stringify(buildTimestamp),
   },
