@@ -387,19 +387,25 @@ export default class BubblePopScene extends Phaser.Scene {
                     const row = Math.floor(idx / cols);
                     const totalRows = Math.ceil(totalToPlace / cols);
                     const cellW = availW / cols;
-                    const cellH = availH / Math.max(1, totalRows);
+                    const wrapTop = topMargin - half;
+                    const wrapSpan = (this.gameHeight + half) - wrapTop;
+                    const cellH = this.currentModifier === 'gravity'
+                        ? wrapSpan / Math.max(1, totalRows)
+                        : availH / Math.max(1, totalRows);
                     const stagger = row % 2 === 1 ? 0.16 * cellW : -0.16 * cellW;
                     const jitterX = (Math.random() - 0.5) * cellW * 0.22;
                     const jitterY = (Math.random() - 0.5) * cellH * 0.22;
                     bubble.x = minX + (col + 0.5) * cellW + stagger + jitterX;
-                    bubble.y = minY + (row + 0.5) * cellH + jitterY;
+                    bubble.y = (this.currentModifier === 'gravity' ? wrapTop : minY) + (row + 0.5) * cellH + jitterY;
                 } else {
                     bubble.x = randomInt(Math.round(minX), Math.round(maxX));
                     bubble.y = randomInt(Math.round(minY), Math.round(maxY));
                 }
 
                 bubble.x = Phaser.Math.Clamp(bubble.x, minX, maxX);
-                bubble.y = Phaser.Math.Clamp(bubble.y, minY, maxY);
+                if (this.currentModifier !== 'gravity') {
+                    bubble.y = Phaser.Math.Clamp(bubble.y, minY, maxY);
+                }
                 bubble.setVisible(true);
                 bubble.setAlpha(1);
                 this.resetBubbleInteractivity(bubble);
@@ -662,9 +668,11 @@ export default class BubblePopScene extends Phaser.Scene {
                     }
                 } else if (this.currentModifier === 'gravity') {
                     bubble.y += Math.max(40, this.moveSpeed) * dt;
-                    bubble.x += Math.sin(time * 0.002 + phase) * 20 * dt;
+                    bubble.x += Math.sin(time * 0.002 + phase) * 14 * dt;
+                    const wrapTop = topMargin - half;
+                    const wrapSpan = (this.gameHeight + half) - wrapTop;
                     if (bubble.y > this.gameHeight + half) {
-                        bubble.y = topMargin - half;
+                        bubble.y -= wrapSpan;
                     }
                     if (bubble.x < minX) bubble.x = minX;
                     if (bubble.x > maxX) bubble.x = maxX;
@@ -831,9 +839,14 @@ export default class BubblePopScene extends Phaser.Scene {
                         const ny = dy / dist;
                         const overlap = (minDist - dist) * 0.5;
                         a.x = Phaser.Math.Clamp(a.x - nx * overlap, minX, maxX);
-                        a.y = Phaser.Math.Clamp(a.y - ny * overlap, minY, maxY);
                         b.x = Phaser.Math.Clamp(b.x + nx * overlap, minX, maxX);
-                        b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
+                        if (this.currentModifier === 'gravity') {
+                            a.y -= ny * overlap;
+                            b.y += ny * overlap;
+                        } else {
+                            a.y = Phaser.Math.Clamp(a.y - ny * overlap, minY, maxY);
+                            b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
+                        }
 
                         if (this.bubbleStyle === 'petal') {
                             const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
