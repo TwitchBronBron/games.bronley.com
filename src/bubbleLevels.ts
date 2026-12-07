@@ -261,7 +261,7 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
   if (t.includes('wave') || t.includes('ripple') || t.includes('surf') || t.includes('tsunami') || t.includes('tide') || t.includes('current') || t.includes('sail') || t.includes('serpent') || t.includes('broadside')) {
     return 'wave';
   }
-  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool') || t.includes('petal')) {
+  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool') || t.includes('petal') || t.includes('thunderhead')) {
     return 'spiral';
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon') || t.includes('flash')) {

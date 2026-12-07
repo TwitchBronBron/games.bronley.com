@@ -375,15 +375,22 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.x = cx + rx;
                     bubble.y = cy + ry;
                 } else if (this.currentFormation === 'rows' || this.currentModifier === 'gravity') {
-                    const cols = Math.max(3, Math.ceil(Math.sqrt(totalToPlace)));
+                    const availW = Math.max(1, maxX - minX);
+                    const availH = Math.max(1, maxY - minY);
+                    const cols = this.currentModifier === 'gravity'
+                        ? Math.max(2, Math.min(
+                            Math.max(2, Math.floor(availW / (this.bubbleSize * 1.15))),
+                            Math.round(Math.sqrt((totalToPlace * availW) / availH))
+                        ))
+                        : Math.max(3, Math.ceil(Math.sqrt(totalToPlace)));
                     const col = idx % cols;
                     const row = Math.floor(idx / cols);
                     const totalRows = Math.ceil(totalToPlace / cols);
-                    const cellW = (maxX - minX) / cols;
-                    const cellH = (maxY - minY) / Math.max(1, totalRows);
-                    const stagger = row % 2 === 1 ? 0.25 * cellW : -0.1 * cellW;
-                    const jitterX = (Math.random() - 0.5) * cellW * 0.35;
-                    const jitterY = (Math.random() - 0.5) * cellH * 0.35;
+                    const cellW = availW / cols;
+                    const cellH = availH / Math.max(1, totalRows);
+                    const stagger = row % 2 === 1 ? 0.16 * cellW : -0.16 * cellW;
+                    const jitterX = (Math.random() - 0.5) * cellW * 0.22;
+                    const jitterY = (Math.random() - 0.5) * cellH * 0.22;
                     bubble.x = minX + (col + 0.5) * cellW + stagger + jitterX;
                     bubble.y = minY + (row + 0.5) * cellH + jitterY;
                 } else {
@@ -661,6 +668,33 @@ export default class BubblePopScene extends Phaser.Scene {
                     }
                     if (bubble.x < minX) bubble.x = minX;
                     if (bubble.x > maxX) bubble.x = maxX;
+                } else if (this.currentWorldId === 1 && this.currentLevelNumber === 5 && !b.isCivilian) {
+                    // Thunderhead (1-5): swirling cyclone vortex with weird floating wobble (no collisions)
+                    const cx = (minX + maxX) / 2;
+                    const cy = (minY + maxY) / 2;
+                    const maxRx = Math.max(40, (maxX - minX) * 0.48);
+                    const maxRy = Math.max(40, (maxY - minY) * 0.48);
+                    if (b.cycloneAng === undefined) {
+                        b.cycloneAng = Math.atan2(bubble.y - cy, bubble.x - cx);
+                        b.cycloneBaseRad = Math.max(
+                            0.18,
+                            Math.min(0.95, Math.hypot((bubble.x - cx) / maxRx, (bubble.y - cy) / maxRy))
+                        );
+                    }
+                    const normRad = b.cycloneBaseRad as number;
+                    const angSpeed = (0.65 + 0.55 * (1 - normRad)) * (1 + 0.35 * Math.sin(time * 0.0021 + phase));
+                    b.cycloneAng += angSpeed * dt;
+                    const weirdRad = Math.max(
+                        0.12,
+                        Math.min(0.98, normRad + Math.sin(time * 0.0032 + phase * 2.3) * 0.14)
+                    );
+                    bubble.x = Phaser.Math.Clamp(cx + Math.cos(b.cycloneAng) * maxRx * weirdRad, minX, maxX);
+                    bubble.y = Phaser.Math.Clamp(
+                        cy + Math.sin(b.cycloneAng) * maxRy * weirdRad + Math.cos(time * 0.004 + phase) * 14,
+                        minY,
+                        maxY
+                    );
+                    bubble.setAngle(Phaser.Math.RadToDeg(b.cycloneAng) + 90 + Math.sin(time * 0.0045 + phase) * 22);
                 } else if (this.currentModifier === 'zigzag') {
                     bubble.x += b.vx * dt;
                     bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
@@ -768,12 +802,12 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         });
 
-        // Petal-to-petal collisions so petals bounce apart instead of overlapping
-        if (this.bubbleStyle === 'petal' && this.moveSpeed > 0) {
-            const activePetals = Array.from(this.bubbles).filter(
+        // Collision separation so petals and falling raindrops don't overlap/bunch up
+        if ((this.bubbleStyle === 'petal' || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
+            const activeItems = Array.from(this.bubbles).filter(
                 (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
             );
-            const minDist = this.bubbleSize * 0.84;
+            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.84 : 0.92);
             const minDistSq = minDist * minDist;
             const half = this.bubbleSize / 2;
             const topMargin = this.getTopMargin();
@@ -782,11 +816,11 @@ export default class BubblePopScene extends Phaser.Scene {
             const minY = topMargin + half;
             const maxY = Math.max(minY + 1, this.gameHeight - half);
 
-            for (let i = 0; i < activePetals.length; i++) {
-                const a = activePetals[i];
+            for (let i = 0; i < activeItems.length; i++) {
+                const a = activeItems[i];
                 const ba = a as any;
-                for (let j = i + 1; j < activePetals.length; j++) {
-                    const b = activePetals[j];
+                for (let j = i + 1; j < activeItems.length; j++) {
+                    const b = activeItems[j];
                     const bb = b as any;
                     const dx = b.x - a.x;
                     const dy = b.y - a.y;
@@ -801,14 +835,16 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.x = Phaser.Math.Clamp(b.x + nx * overlap, minX, maxX);
                         b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
 
-                        const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
-                        const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
-                        const relDot = rvx * nx + rvy * ny;
-                        if (relDot < 0) {
-                            ba.vx = (ba.vx ?? 0) + relDot * nx;
-                            ba.vy = (ba.vy ?? 0) + relDot * ny;
-                            bb.vx = (bb.vx ?? 0) - relDot * nx;
-                            bb.vy = (bb.vy ?? 0) - relDot * ny;
+                        if (this.bubbleStyle === 'petal') {
+                            const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
+                            const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
+                            const relDot = rvx * nx + rvy * ny;
+                            if (relDot < 0) {
+                                ba.vx = (ba.vx ?? 0) + relDot * nx;
+                                ba.vy = (ba.vy ?? 0) + relDot * ny;
+                                bb.vx = (bb.vx ?? 0) - relDot * nx;
+                                bb.vy = (bb.vy ?? 0) - relDot * ny;
+                            }
                         }
                     }
                 }
