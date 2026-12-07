@@ -1393,34 +1393,36 @@ body,
 .audit-level-bar {
   position: fixed;
   left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(6px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 45;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.45rem;
+  gap: 0.4rem;
+  padding: 0.2rem 0.35rem;
   border-radius: 999px;
   background: rgba(15, 55, 95, 0.72);
   border: 2px solid rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(4px);
+  pointer-events: none;
 }
 
 .audit-level-bar__btn {
   appearance: none;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.28);
   color: #ffffff;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .audit-level-bar__btn:disabled {
