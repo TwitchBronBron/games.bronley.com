@@ -1327,22 +1327,24 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c - 20, c - 20, 28);
         });
 
-        // Clean crescent moon (no double circles)
-        makeTex('style-moon', (g) => {
-            const pts: { x: number; y: number }[] = [];
-            for (let deg = -55; deg <= 235; deg += 10) {
-                const rad = Phaser.Math.DegToRad(deg);
-                pts.push({ x: c + Math.cos(rad) * 88, y: c + Math.sin(rad) * 88 });
+        // Clean crescent moon using Canvas destination-out cutout
+        if (!this.textures.exists('style-moon')) {
+            const tex = this.textures.createCanvas('style-moon', size, size);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, size, size);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(c - 6, c + 4, 84, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(c + 38, c - 16, 68, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+                tex.refresh();
             }
-            for (let deg = 235; deg >= -55; deg -= 10) {
-                const rad = Phaser.Math.DegToRad(deg);
-                pts.push({ x: c + 32 + Math.cos(rad) * 64, y: c - 20 + Math.sin(rad) * 64 });
-            }
-            g.fillStyle(0xffffff, 0.96);
-            g.lineStyle(6, 0x000000, 0.25);
-            g.fillPoints(pts, true);
-            g.strokePoints(pts, true);
-        });
+        }
 
         // Star orb
         makeTex('style-star', (g) => {
