@@ -1514,17 +1514,23 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillRoundedRect(c - 88, c + 32, 176, 32, 16);
         });
 
-        // Civilian: Bat
+        // Civilian: Bat (vivid purple with crisp light outline for high contrast on night/dusk sky)
         makeTex('civ-bat', (g) => {
-            g.fillStyle(0x2b193d, 1);
+            g.fillStyle(0x7b2cbf, 1);
+            g.lineStyle(6, 0xf3d9fa, 0.95);
             g.fillTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
+            g.strokeTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
             g.fillTriangle(c + 20, c, c + 116, c - 52, c + 92, c + 36);
+            g.strokeTriangle(c + 20, c, c + 116, c - 52, c + 92, c + 36);
             g.fillCircle(c, c + 4, 44);
+            g.strokeCircle(c, c + 4, 44);
             g.fillTriangle(c - 32, c - 20, c - 20, c - 60, c - 4, c - 28);
+            g.strokeTriangle(c - 32, c - 20, c - 20, c - 60, c - 4, c - 28);
             g.fillTriangle(c + 32, c - 20, c + 20, c - 60, c + 4, c - 28);
+            g.strokeTriangle(c + 32, c - 20, c + 20, c - 60, c + 4, c - 28);
             g.fillStyle(0xffe14d, 1);
-            g.fillCircle(c - 14, c - 4, 9);
-            g.fillCircle(c + 14, c - 4, 9);
+            g.fillCircle(c - 14, c - 4, 10);
+            g.fillCircle(c + 14, c - 4, 10);
         });
 
         // Civilian: Bee
