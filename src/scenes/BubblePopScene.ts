@@ -1319,40 +1319,37 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 14, c - 52, 8);
         });
 
-        // Pirate Cutlass Sword
-        makeTex('style-sword', (g) => {
-            // Blade
-            g.fillStyle(0xe9ecef, 1);
-            g.lineStyle(3, 0x2b2d42, 0.65);
-            g.fillPoints([
-                { x: c - 26, y: c + 16 },
-                { x: c + 36, y: c - 44 },
-                { x: c + 46, y: c - 28 },
-                { x: c - 10, y: c + 28 },
-            ], true);
-            g.strokePoints([
-                { x: c - 26, y: c + 16 },
-                { x: c + 36, y: c - 44 },
-                { x: c + 46, y: c - 28 },
-                { x: c - 10, y: c + 28 },
-            ], true);
-            // Gold guard & handle
-            g.fillStyle(0xffd43b, 1);
-            g.fillRoundedRect(c - 34, c + 8, 32, 12, 6);
-            g.fillStyle(0x6c3d1e, 1);
-            g.fillRoundedRect(c - 42, c + 22, 18, 22, 5);
+        // Pirate Gem / Jewel (tintable white faceted diamond-gem)
+        makeTex('style-gem', (g) => {
+            const pts = [
+                { x: c - 26, y: c - 36 },
+                { x: c + 26, y: c - 36 },
+                { x: c + 46, y: c - 8 },
+                { x: c, y: c + 44 },
+                { x: c - 46, y: c - 8 },
+            ];
+            g.fillStyle(0xffffff, 0.96);
+            g.lineStyle(4, 0x000000, 0.3);
+            g.fillPoints(pts, true);
+            g.strokePoints(pts, true);
+            g.lineStyle(2.5, 0xffffff, 0.7);
+            g.lineBetween(c - 46, c - 8, c + 46, c - 8);
+            g.lineBetween(c - 26, c - 36, c - 14, c - 8);
+            g.lineBetween(c + 26, c - 36, c + 14, c - 8);
+            g.lineBetween(c - 14, c - 8, c, c + 44);
+            g.lineBetween(c + 14, c - 8, c, c + 44);
         });
 
-        // Gold Treasure Doubloon
+        // Pirate Coin (white base so Gold 0xffd43b and Black 0x2b2d42 tints are vivid!)
         makeTex('style-treasure', (g) => {
-            g.fillStyle(0xffd43b, 1);
-            g.lineStyle(5, 0xf59f00, 1);
+            g.fillStyle(0xffffff, 1);
+            g.lineStyle(5, 0x000000, 0.35);
             g.fillCircle(c, c, 44);
             g.strokeCircle(c, c, 44);
-            g.lineStyle(3, 0xfff3bf, 0.9);
+            g.lineStyle(3, 0x000000, 0.25);
             g.strokeCircle(c, c, 34);
             // Star stamp in center
-            g.fillStyle(0xf59f00, 1);
+            g.fillStyle(0x000000, 0.22);
             const pts: { x: number; y: number }[] = [];
             for (let i = 0; i < 10; i++) {
                 const r = i % 2 === 0 ? 20 : 9;

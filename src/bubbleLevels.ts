@@ -30,7 +30,7 @@ export type BubbleStyle =
   | 'pearl'
   | 'planet'
   | 'cannonball'
-  | 'sword'
+  | 'gem'
   | 'treasure';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
@@ -89,9 +89,9 @@ const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
     'Jellybean', 'Starlight', 'Carousel', 'Daydream', 'Breeze Boss',
   ],
   2: [
-    'Set Sail', 'Rolling Waves', 'Cannon Fire', 'Sword Clash', 'Treasure Map',
+    'Set Sail', 'Rolling Waves', 'Cannon Fire', 'Jewel Haul', 'Treasure Map',
     'Sea Monster', 'Coral Reef', 'Broadside', 'Shark Fin', 'Sunken Gold',
-    'Riptide', 'Kraken Wake', 'Cutlass Duel', 'Ghost Ship', 'Powder Keg',
+    'Riptide', 'Kraken Wake', 'Ruby Reef', 'Ghost Ship', 'Powder Keg',
     'Whirlpool', 'Plank Walk', 'Sea Serpent', 'Tidal Wave', 'Pirate King',
   ],
   3: [
@@ -122,6 +122,12 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('rainbow')) {
     return [0xe6194b, 0xf58231, 0xffe119, 0x06d6a0, 0x1d3557, 0x911eb4];
   }
+  if (t.includes('treasure') || t.includes('gold') || t.includes('pirate king')) {
+    return [0xffd43b, 0x2b2d42];
+  }
+  if (t.includes('jewel') || t.includes('ruby')) {
+    return [0xff2e63, 0x06d6a0, 0xffe119, 0x9b5de5];
+  }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
     return [0x06d6a0, 0xff5964, 0xffd166, 0x1d3557];
   }
@@ -149,8 +155,8 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('cannon') || t.includes('broadside') || t.includes('powder')) {
     return { bubbleStyle: 'cannonball', civilianStyle: 'monster' };
   }
-  if (t.includes('sword') || t.includes('cutlass')) {
-    return { bubbleStyle: 'sword', civilianStyle: 'shark' };
+  if (t.includes('jewel') || t.includes('ruby')) {
+    return { bubbleStyle: 'gem', civilianStyle: 'shark' };
   }
   if (t.includes('treasure') || t.includes('gold') || t.includes('pirate king')) {
     return { bubbleStyle: 'treasure', civilianStyle: 'crab' };
@@ -293,16 +299,17 @@ function buildBubbleLevels(): BubbleLevel[] {
         moveSpeed = Math.round(moveSpeed * 1.35);
       }
 
+      const styles = getStylesForLevel(names[r - 1], worldId);
       const colors = getBubbleThemeColors(names[r - 1], worldId);
+      const isCoinMatch = styles.bubbleStyle === 'treasure';
+      const effectiveModifier: BubbleModifier = isCoinMatch ? 'colormatch' : modifier;
       const targetColor =
-        modifier === 'colormatch'
-          ? colors[r % colors.length]
+        effectiveModifier === 'colormatch'
+          ? (isCoinMatch ? 0xffd43b : colors[r % colors.length])
           : undefined;
-      if (modifier === 'colormatch') {
+      if (effectiveModifier === 'colormatch') {
         bubbleCount = Math.max(8, Math.round(bubbleCount * 0.5));
       }
-
-      const styles = getStylesForLevel(names[r - 1], worldId);
 
       levels.push({
         id: id++,
@@ -312,8 +319,8 @@ function buildBubbleLevels(): BubbleLevel[] {
         bubbleCount,
         moveSpeed,
         sizeScale,
-        modifier,
-        formation: getFormationForTitle(names[r - 1], modifier),
+        modifier: effectiveModifier,
+        formation: getFormationForTitle(names[r - 1], effectiveModifier),
         bubbleStyle: styles.bubbleStyle,
         civilianStyle: styles.civilianStyle,
         colors,
