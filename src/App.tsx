@@ -588,17 +588,7 @@ export default function App() {
                       }
                     }}
                   >
-                    <span aria-hidden="true">🗺</span> Levels
-                  </button>
-                  <button
-                    type="button"
-                    class="side-nav-btn side-nav-btn--home"
-                    onClick={() => {
-                      setPauseMenuOpen(false);
-                      launchScene(SceneName.TitleScene);
-                    }}
-                  >
-                    <span aria-hidden="true">🏠</span> Games
+                    <span aria-hidden="true">←</span> Back
                   </button>
                 </div>
               </aside>
