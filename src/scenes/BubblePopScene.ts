@@ -12,7 +12,7 @@ import {
     setBubbleSettingsOpen,
     setSwipeToPopSetting,
 } from '../gameBridge';
-import { getBubbleLevel, type BubbleFormation, type BubbleModifier } from '../bubbleLevels';
+import { getBubbleLevel, type BubbleFormation, type BubbleModifier, type BubbleStyle, type CivilianStyle } from '../bubbleLevels';
 import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -61,6 +61,8 @@ export default class BubblePopScene extends Phaser.Scene {
     private sizeScale = 1;
     private currentModifier: BubbleModifier = 'normal';
     private currentFormation: BubbleFormation = 'scatter';
+    private bubbleStyle: BubbleStyle = 'bubble';
+    private civilianStyle: CivilianStyle = 'smiley';
     private currentWorldId = 1;
     private currentLevelNumber = 1;
     private levelColors: number[] = [];
@@ -93,6 +95,8 @@ export default class BubblePopScene extends Phaser.Scene {
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
         this.currentFormation = level.formation;
+        this.bubbleStyle = level.bubbleStyle;
+        this.civilianStyle = level.civilianStyle;
         this.currentWorldId = level.worldId;
         this.currentLevelNumber = level.levelNumber;
         this.levelColors = level.colors;
@@ -105,6 +109,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.cleanupBubbles(); // Clean up any existing bubbles from previous runs
         registerSettingsHandler(() => setBubbleSettingsOpen(true));
         this.updateProgressCounter();
+        this.ensureCustomTextures();
         this.computeSizing();
         this.drawWorldBackground(this.currentWorldId, this.currentLevelNumber);
         this.createBubbleGrid();
@@ -238,8 +243,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 this.bubbleBucket.push(bubble);
             }
             for (let i = 0; i < civCount; i++) {
-                const civ = this.createBubble(0, 0, 0xfff3b0);
-                (civ as any).isCivilian = true;
+                const civ = this.createBubble(0, 0, 0xfff3b0, true);
                 civ.setVisible(false);
                 civ.setAlpha(1);
                 civ.x = -1000;
@@ -675,7 +679,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.setAlpha(wave < 0.25 ? 0.05 : Math.min(1, wave * 1.15));
             }
 
-            if (b.isCivilian) {
+            if (b.isCivilian && this.civilianStyle === 'smiley') {
                 let face = this.civilianFaces.get(bubble);
                 if (!face) {
                     face = this.createCivilianFace(bubble);
@@ -1139,11 +1143,168 @@ export default class BubblePopScene extends Phaser.Scene {
         });
     }
 
-    private createBubble(x: number, y: number, forcedTint?: number) {
-        const bubble = this.make.sprite({
-            key: 'bubble'
+    private ensureCustomTextures() {
+        const size = 128;
+        const c = size / 2;
+
+        const makeTex = (key: string, draw: (g: Phaser.GameObjects.Graphics) => void) => {
+            if (this.textures.exists(key)) return;
+            const g = this.add.graphics();
+            draw(g);
+            g.generateTexture(key, size, size);
+            g.destroy();
+        };
+
+        // Sun rays orb
+        makeTex('style-sun', (g) => {
+            g.fillStyle(0xffffff, 0.95);
+            for (let i = 0; i < 8; i++) {
+                const a = (i * Math.PI) / 4;
+                const x1 = c + Math.cos(a) * 58;
+                const y1 = c + Math.sin(a) * 58;
+                const x2 = c + Math.cos(a - 0.22) * 38;
+                const y2 = c + Math.sin(a - 0.22) * 38;
+                const x3 = c + Math.cos(a + 0.22) * 38;
+                const y3 = c + Math.sin(a + 0.22) * 38;
+                g.fillTriangle(x1, y1, x2, y2, x3, y3);
+            }
+            g.fillCircle(c, c, 38);
+            g.fillStyle(0xffffff, 0.45);
+            g.fillCircle(c - 10, c - 10, 14);
         });
-        bubble.displayWidth = this.bubbleSize
+
+        // Moon glow orb
+        makeTex('style-moon', (g) => {
+            g.fillStyle(0xffffff, 0.25);
+            g.fillCircle(c, c, 54);
+            g.fillStyle(0xffffff, 0.96);
+            g.fillCircle(c - 4, c, 36);
+            g.fillStyle(0x2b2d42, 0.75);
+            g.fillCircle(c + 14, c - 8, 28);
+        });
+
+        // Star orb
+        makeTex('style-star', (g) => {
+            g.fillStyle(0xffffff, 0.28);
+            g.fillCircle(c, c, 52);
+            g.fillStyle(0xffffff, 0.96);
+            const pts: { x: number; y: number }[] = [];
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? 48 : 22;
+                const ang = Phaser.Math.DegToRad(-90 + i * 36);
+                pts.push({ x: c + Math.cos(ang) * r, y: c + Math.sin(ang) * r });
+            }
+            g.fillPoints(pts, true);
+        });
+
+        // Flower orb
+        makeTex('style-flower', (g) => {
+            g.fillStyle(0xffffff, 0.94);
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                g.fillCircle(c + Math.cos(a) * 28, c + Math.sin(a) * 28, 22);
+            }
+            g.fillStyle(0xffe14d, 1);
+            g.fillCircle(c, c, 18);
+        });
+
+        // Fireball orb
+        makeTex('style-fireball', (g) => {
+            g.fillStyle(0xffffff, 0.35);
+            g.fillCircle(c, c, 54);
+            g.fillStyle(0xffffff, 0.96);
+            for (let i = 0; i < 12; i++) {
+                const a = (i * Math.PI) / 6;
+                const r = i % 2 === 0 ? 56 : 36;
+                const x1 = c + Math.cos(a) * r;
+                const y1 = c + Math.sin(a) * r;
+                const x2 = c + Math.cos(a - 0.3) * 32;
+                const y2 = c + Math.sin(a - 0.3) * 32;
+                const x3 = c + Math.cos(a + 0.3) * 32;
+                const y3 = c + Math.sin(a + 0.3) * 32;
+                g.fillTriangle(x1, y1, x2, y2, x3, y3);
+            }
+            g.fillCircle(c, c, 34);
+        });
+
+        // Pearl orb
+        makeTex('style-pearl', (g) => {
+            g.fillStyle(0xffffff, 0.92);
+            g.fillCircle(c, c, 46);
+            g.lineStyle(6, 0xffffff, 0.65);
+            g.strokeCircle(c, c, 48);
+            g.fillStyle(0xffffff, 0.7);
+            g.fillEllipse(c - 15, c - 16, 18, 10);
+        });
+
+        // Ringed Planet orb
+        makeTex('style-planet', (g) => {
+            g.fillStyle(0xffffff, 0.95);
+            g.fillCircle(c, c, 32);
+            g.lineStyle(8, 0xffffff, 0.85);
+            g.strokeEllipse(c, c, 108, 32);
+        });
+
+        // Civilian: Bat
+        makeTex('civ-bat', (g) => {
+            g.fillStyle(0x2b193d, 1);
+            g.fillTriangle(c - 10, c, c - 58, c - 26, c - 46, c + 18);
+            g.fillTriangle(c + 10, c, c + 58, c - 26, c + 46, c + 18);
+            g.fillCircle(c, c + 2, 22);
+            g.fillTriangle(c - 16, c - 10, c - 10, c - 30, c - 2, c - 14);
+            g.fillTriangle(c + 16, c - 10, c + 10, c - 30, c + 2, c - 14);
+            g.fillStyle(0xffe14d, 1);
+            g.fillCircle(c - 7, c - 2, 4.5);
+            g.fillCircle(c + 7, c - 2, 4.5);
+        });
+
+        // Civilian: Bee
+        makeTex('civ-bee', (g) => {
+            g.fillStyle(0xffffff, 0.85);
+            g.fillEllipse(c - 14, c - 26, 26, 36);
+            g.fillEllipse(c + 14, c - 26, 26, 36);
+            g.fillStyle(0xffd400, 1);
+            g.fillEllipse(c, c + 4, 68, 48);
+            g.fillStyle(0x222222, 1);
+            g.fillRect(c - 16, c - 18, 10, 44);
+            g.fillRect(c + 4, c - 18, 10, 44);
+            g.fillCircle(c + 22, c, 4);
+        });
+
+        // Civilian: Crab
+        makeTex('civ-crab', (g) => {
+            g.fillStyle(0xff3b30, 1);
+            g.fillEllipse(c, c + 8, 64, 44);
+            g.fillCircle(c - 34, c - 18, 14);
+            g.fillCircle(c + 34, c - 18, 14);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c - 14, c - 14, 7);
+            g.fillCircle(c + 14, c - 14, 7);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 14, c - 14, 3.5);
+            g.fillCircle(c + 14, c - 14, 3.5);
+        });
+
+        // Civilian: UFO
+        makeTex('civ-ufo', (g) => {
+            g.fillStyle(0x90e0ef, 0.9);
+            g.fillCircle(c, c - 10, 22);
+            g.fillStyle(0xadb5bd, 1);
+            g.fillEllipse(c, c + 6, 92, 30);
+            g.fillStyle(0xffe14d, 1);
+            g.fillCircle(c - 22, c + 6, 5);
+            g.fillCircle(c, c + 8, 5);
+            g.fillCircle(c + 22, c + 6, 5);
+        });
+    }
+
+    private createBubble(x: number, y: number, forcedTint?: number, isCivilian = false) {
+        const key = isCivilian
+            ? (this.civilianStyle === 'smiley' ? 'bubble' : `civ-${this.civilianStyle}`)
+            : (this.bubbleStyle === 'bubble' ? 'bubble' : `style-${this.bubbleStyle}`);
+
+        const bubble = this.make.sprite({ key });
+        bubble.displayWidth = this.bubbleSize;
         bubble.displayHeight = this.bubbleSize;
         const tint = forcedTint ?? (
             this.levelColors.length > 0
@@ -1151,7 +1312,10 @@ export default class BubblePopScene extends Phaser.Scene {
                 : this.colorFactory()
         );
         (bubble as any).bubbleColor = tint;
-        bubble.setTint(tint);
+        (bubble as any).isCivilian = isCivilian;
+        if (!isCivilian || this.civilianStyle === 'smiley') {
+            bubble.setTint(tint);
+        }
         bubble.setInteractive({
             cursor: 'pointer'
         });

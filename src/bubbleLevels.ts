@@ -20,6 +20,18 @@ export type BubbleFormation =
   | 'diamond'
   | 'rows';
 
+export type BubbleStyle =
+  | 'bubble'
+  | 'sun'
+  | 'moon'
+  | 'star'
+  | 'flower'
+  | 'fireball'
+  | 'pearl'
+  | 'planet';
+
+export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo';
+
 export interface BubbleLevel {
   id: number;
   worldId: number;
@@ -34,6 +46,10 @@ export interface BubbleLevel {
   modifier: BubbleModifier;
   /** Starting spatial formation */
   formation: BubbleFormation;
+  /** Visual sprite style for bubbles */
+  bubbleStyle: BubbleStyle;
+  /** Visual sprite style for civilian decoys */
+  civilianStyle: CivilianStyle;
   /** Themed color palette for bubbles in this round */
   colors: number[];
   /** When modifier === 'colormatch', only bubbles of this tint should be popped */
@@ -123,6 +139,39 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (worldId === 2) return [0x1d3557, 0x06d6a0, 0xff9f1c, 0xffffff];
   if (worldId === 3) return [0xff5964, 0xf58231, 0xffe119, 0x8338ec];
   return [0xf72585, 0x06d6a0, 0xffe119, 0x7209b7];
+}
+
+function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
+  const t = title.toLowerCase();
+  if (t.includes('sun') || t.includes('morning') || t.includes('popcorn')) {
+    return { bubbleStyle: 'sun', civilianStyle: 'bee' };
+  }
+  if (t.includes('daydream') || t.includes('shimmer') || t.includes('breeze boss') || t.includes('twilight') || t.includes('eclipse')) {
+    return { bubbleStyle: 'moon', civilianStyle: 'bat' };
+  }
+  if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
+    return { bubbleStyle: 'star', civilianStyle: 'ufo' };
+  }
+  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle')) {
+    return { bubbleStyle: 'flower', civilianStyle: 'bee' };
+  }
+  if (t.includes('coral') || t.includes('pearl') || t.includes('lagoon') || t.includes('shell') || t.includes('deep blue') || t.includes('whale')) {
+    return { bubbleStyle: 'pearl', civilianStyle: 'crab' };
+  }
+  if (t.includes('storm') || t.includes('hurricane') || t.includes('typhoon') || t.includes('tempest') || t.includes('squall') || t.includes('tornado')) {
+    return { bubbleStyle: 'moon', civilianStyle: 'bat' };
+  }
+  if (t.includes('flash') || t.includes('laser') || t.includes('plasma') || t.includes('bolt') || t.includes('overdrive')) {
+    return { bubbleStyle: 'fireball', civilianStyle: 'ufo' };
+  }
+  if (t.includes('planet') || t.includes('meteor') || t.includes('quasar') || t.includes('supernova') || t.includes('cosmos') || t.includes('warp')) {
+    return { bubbleStyle: 'planet', civilianStyle: 'ufo' };
+  }
+
+  if (worldId === 2) return { bubbleStyle: 'pearl', civilianStyle: 'crab' };
+  if (worldId === 3) return { bubbleStyle: 'bubble', civilianStyle: 'bat' };
+  if (worldId === 4) return { bubbleStyle: 'star', civilianStyle: 'ufo' };
+  return { bubbleStyle: 'bubble', civilianStyle: 'smiley' };
 }
 
 function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFormation {
@@ -227,6 +276,8 @@ function buildBubbleLevels(): BubbleLevel[] {
         bubbleCount = Math.max(8, Math.round(bubbleCount * 0.5));
       }
 
+      const styles = getStylesForLevel(names[r - 1], worldId);
+
       levels.push({
         id: id++,
         worldId,
@@ -237,6 +288,8 @@ function buildBubbleLevels(): BubbleLevel[] {
         sizeScale,
         modifier,
         formation: getFormationForTitle(names[r - 1], modifier),
+        bubbleStyle: styles.bubbleStyle,
+        civilianStyle: styles.civilianStyle,
         colors,
         targetColor,
         starMaxMisses,

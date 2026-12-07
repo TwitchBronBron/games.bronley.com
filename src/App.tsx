@@ -747,7 +747,17 @@ export default function App() {
                         background: 'radial-gradient(circle at 30% 28%, #ffffff 0%, #fff3b0 55%, #ffd166 100%)',
                       }}
                     >
-                      <span class="target-bubble-showcase__count">😊</span>
+                      <span class="target-bubble-showcase__count">
+                        {lvl().civilianStyle === 'bat'
+                          ? '🦇'
+                          : lvl().civilianStyle === 'bee'
+                          ? '🐝'
+                          : lvl().civilianStyle === 'crab'
+                          ? '🦀'
+                          : lvl().civilianStyle === 'ufo'
+                          ? '🛸'
+                          : '😊'}
+                      </span>
                     </div>
                     <span class="target-bubble-showcase__nope">✕</span>
                   </div>
