@@ -721,6 +721,10 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.setAngle(Math.sin(time * 0.003 + phase) * 18);
             }
 
+            if (this.bubbleStyle === 'pinwheel' && !b.isCivilian) {
+                bubble.angle += 95 * dt;
+            }
+
             if (b.isCivilian && this.civilianStyle === 'bee' && b.baseScale) {
                 const buzz = 0.88 + 0.14 * Math.abs(Math.sin(time * 0.025 + phase));
                 bubble.setScale(b.baseScale, b.baseScale * buzz);
@@ -825,7 +829,74 @@ export default class BubblePopScene extends Phaser.Scene {
             }
 
             if (this.bubbleStyle === 'leaf') {
-                // Autumn sky + warm amber hills + autumn trees in the background
+                if (levelNumber === 14) {
+                    // Breezy Woods: inside the forest looking down a winding path surrounded by layered trees
+                    g.fillGradientStyle(0xf6bd60, 0xf6bd60, 0xffe8b6, 0xffe8b6, 1);
+                    g.fillRect(0, 0, w, h);
+
+                    // Woodland floor
+                    const horizonY = h * 0.44;
+                    g.fillGradientStyle(0x7f4f24, 0x7f4f24, 0x582f0e, 0x582f0e, 1);
+                    g.fillRect(0, horizonY, w, h - horizonY);
+
+                    // Winding dirt path receding to the vanishing point
+                    g.fillStyle(0xd4a373, 0.95);
+                    g.fillPoints([
+                        { x: w * 0.47, y: horizonY },
+                        { x: w * 0.53, y: horizonY },
+                        { x: w * 0.76, y: h },
+                        { x: w * 0.24, y: h },
+                    ], true);
+                    g.fillStyle(0xe6ccb2, 0.45);
+                    g.fillPoints([
+                        { x: w * 0.49, y: horizonY },
+                        { x: w * 0.51, y: horizonY },
+                        { x: w * 0.62, y: h },
+                        { x: w * 0.38, y: h },
+                    ], true);
+
+                    const drawWoodlandTree = (tx: number, baseY: number, scale: number, canopy: number, trunkHex: number) => {
+                        const trunkW = 20 * scale;
+                        const trunkH = 140 * scale;
+                        const topY = baseY - trunkH;
+                        g.fillStyle(trunkHex, 1);
+                        g.fillRect(tx - trunkW / 2, topY, trunkW, trunkH);
+                        g.fillStyle(canopy, 0.94);
+                        g.fillCircle(tx, topY - 22 * scale, 52 * scale);
+                        g.fillCircle(tx - 34 * scale, topY + 6 * scale, 40 * scale);
+                        g.fillCircle(tx + 34 * scale, topY + 6 * scale, 40 * scale);
+                    };
+
+                    // Far horizon treeline
+                    const farColors = [0xd62828, 0xf77f00, 0xfcbf49, 0x9b2226, 0xca6702];
+                    for (let i = 0; i < 11; i++) {
+                        const fx = (i / 10) * w;
+                        if (fx > w * 0.42 && fx < w * 0.58) continue; // leave path opening
+                        drawWoodlandTree(fx, horizonY + 18, 0.52 + (i % 2) * 0.08, farColors[i % farColors.length], 0x4a2c18);
+                    }
+
+                    // Midground trees flanking both sides of the path
+                    const midTrees = [
+                        { x: w * 0.34, y: h * 0.58, s: 0.78, c: 0xf77f00 },
+                        { x: w * 0.66, y: h * 0.58, s: 0.78, c: 0xe63946 },
+                        { x: w * 0.22, y: h * 0.68, s: 0.98, c: 0xfcbf49 },
+                        { x: w * 0.78, y: h * 0.68, s: 0.98, c: 0xd62828 },
+                        { x: w * 0.12, y: h * 0.80, s: 1.22, c: 0xe63946 },
+                        { x: w * 0.88, y: h * 0.80, s: 1.22, c: 0xf77f00 },
+                    ];
+                    for (const tr of midTrees) {
+                        drawWoodlandTree(tr.x, tr.y, tr.s, tr.c, 0x5c3a21);
+                    }
+
+                    // Foreground framing trunks & overhanging canopies on left/right edges
+                    drawWoodlandTree(w * 0.02, h * 0.98, 1.65, 0xca6702, 0x3d2514);
+                    drawWoodlandTree(w * 0.98, h * 0.98, 1.65, 0x9b2226, 0x3d2514);
+
+                    this.backgroundGraphics = g;
+                    return;
+                }
+
+                // Autumn Leaves (1-13): warm amber hills + autumn trees
                 g.fillGradientStyle(0xffb703, 0xffb703, 0xffe8b6, 0xffe8b6, 1);
                 g.fillRect(0, 0, w, h);
 
@@ -834,7 +905,6 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillStyle(0xbc6c25, 0.9);
                 g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
 
-                // Autumn trees
                 const trees = [
                     { x: w * 0.18, y: h * 0.72, s: 1.0, canopy: 0xe63946 },
                     { x: w * 0.82, y: h * 0.68, s: 1.15, canopy: 0xf77f00 },
@@ -853,10 +923,10 @@ export default class BubblePopScene extends Phaser.Scene {
             }
 
             if (this.bubbleStyle === 'snowflake') {
-                // Crisp snowy winter sky (nighttime if Winter Moon) + snow-covered hills & pines
+                // Crisp snowy winter sky (nighttime if Winter Moon) + shaded snow hills & pines
                 const isNight = levelNumber === 17;
-                const skyTop = isNight ? 0x102542 : 0x8ecae6;
-                const skyBot = isNight ? 0x2b4570 : 0xe0fbfc;
+                const skyTop = isNight ? 0x102542 : 0x2b5876;
+                const skyBot = isNight ? 0x2b4570 : 0x5c8ab5;
                 g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
                 g.fillRect(0, 0, w, h);
 
@@ -867,10 +937,10 @@ export default class BubblePopScene extends Phaser.Scene {
                     g.fillCircle(w * 0.8 + Math.min(w, h) * 0.03, h * 0.18 - Math.min(w, h) * 0.02, Math.min(w, h) * 0.068);
                 }
 
-                // Snowy hills
-                g.fillStyle(isNight ? 0xcad2c5 : 0xffffff, 0.92);
+                // Shaded snowy hills so bright white snowflakes stay high-contrast
+                g.fillStyle(isNight ? 0x415a77 : 0xa8c5da, 0.92);
                 g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
-                g.fillStyle(isNight ? 0xa3b18a : 0xf1faee, 0.95);
+                g.fillStyle(isNight ? 0x2f4866 : 0x8fb3ce, 0.95);
                 g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
 
                 // Evergreen pine trees
@@ -968,6 +1038,21 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillCircle(fx, fy, 5);
                 g.fillStyle(0xffd43b, 1);
                 g.fillCircle(fx, fy, 2);
+            }
+
+            // Swirling breeze ribbons in the sky for Breeze Boss (1-20)
+            if (levelNumber === 20) {
+                g.lineStyle(5, 0xffffff, 0.45);
+                for (let r = 0; r < 3; r++) {
+                    const ry = h * (0.22 + r * 0.14);
+                    g.beginPath();
+                    g.moveTo(w * 0.08, ry);
+                    g.lineTo(w * 0.62, ry - 18);
+                    g.strokePath();
+                    g.beginPath();
+                    g.arc(w * 0.65, ry - 32, 18, Phaser.Math.DegToRad(90), Phaser.Math.DegToRad(330), true);
+                    g.strokePath();
+                }
             }
 
             // Little birds in the sky on odd rounds
@@ -1651,21 +1736,25 @@ export default class BubblePopScene extends Phaser.Scene {
             g.lineBetween(c, c + 16, c + 44, c - 4);
         });
 
-        // Winter Snowflake (6-pointed crystal)
+        // Winter Snowflake (6-pointed crystal with crisp icy outline for high contrast)
         makeTex('style-snowflake', (g) => {
-            g.lineStyle(10, 0xffffff, 0.96);
-            for (let i = 0; i < 6; i++) {
-                const a = (i * Math.PI) / 3;
-                const ex = c + Math.cos(a) * 96;
-                const ey = c + Math.sin(a) * 96;
-                g.lineBetween(c, c, ex, ey);
-                const bx = c + Math.cos(a) * 58;
-                const by = c + Math.sin(a) * 58;
-                g.lineBetween(bx, by, bx + Math.cos(a - 0.65) * 28, by + Math.sin(a - 0.65) * 28);
-                g.lineBetween(bx, by, bx + Math.cos(a + 0.65) * 28, by + Math.sin(a + 0.65) * 28);
-            }
-            g.fillStyle(0xffffff, 1);
-            g.fillCircle(c, c, 18);
+            const drawArms = (width: number, color: number, alpha: number, centerR: number) => {
+                g.lineStyle(width, color, alpha);
+                for (let i = 0; i < 6; i++) {
+                    const a = (i * Math.PI) / 3;
+                    const ex = c + Math.cos(a) * 96;
+                    const ey = c + Math.sin(a) * 96;
+                    g.lineBetween(c, c, ex, ey);
+                    const bx = c + Math.cos(a) * 58;
+                    const by = c + Math.sin(a) * 58;
+                    g.lineBetween(bx, by, bx + Math.cos(a - 0.65) * 28, by + Math.sin(a - 0.65) * 28);
+                    g.lineBetween(bx, by, bx + Math.cos(a + 0.65) * 28, by + Math.sin(a + 0.65) * 28);
+                }
+                g.fillStyle(color, alpha);
+                g.fillCircle(c, c, centerR);
+            };
+            drawArms(18, 0x1d3557, 0.55, 24);
+            drawArms(10, 0xffffff, 1, 18);
         });
 
         // Single Flower Petal (tapered base, wide notched sakura/rose petal top)
@@ -1725,6 +1814,28 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 44, c - 10, 8);
             g.fillStyle(0x111111, 1);
             g.fillCircle(c + 46, c - 10, 4);
+        });
+
+        // Pinwheel (4-blade spinning breeze toy)
+        makeTex('style-pinwheel', (g) => {
+            for (let i = 0; i < 4; i++) {
+                const a = (i * Math.PI) / 2;
+                const cos = Math.cos(a);
+                const sin = Math.sin(a);
+                const rot = (dx: number, dy: number) => ({
+                    x: c + dx * cos - dy * sin,
+                    y: c + dx * sin + dy * cos,
+                });
+                const pts = [rot(0, 0), rot(12, -88), rot(84, -46)];
+                g.fillStyle(0xffffff, i % 2 === 0 ? 0.98 : 0.78);
+                g.lineStyle(7, 0x000000, 0.24);
+                g.fillPoints(pts, true);
+                g.strokePoints(pts, true);
+            }
+            g.fillStyle(0xffe14d, 1);
+            g.lineStyle(6, 0x000000, 0.25);
+            g.fillCircle(c, c, 22);
+            g.strokeCircle(c, c, 22);
         });
 
         // Dandelion seed puff (white floating parachute seed)

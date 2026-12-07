@@ -37,7 +37,8 @@ export type BubbleStyle =
   | 'leaf'
   | 'snowflake'
   | 'firefly'
-  | 'dandelion';
+  | 'dandelion'
+  | 'pinwheel';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
@@ -134,6 +135,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('petal')) {
     return [0xff85c0, 0xff6b9d, 0xffa6d1, 0xff4d8d];
   }
+  if (t.includes('breeze boss')) {
+    return [0x4ea8de, 0xffe14d, 0xff6b9d, 0x06d6a0];
+  }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
   }
@@ -188,6 +192,9 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('petal')) {
     return { bubbleStyle: 'petal', civilianStyle: 'bee' };
   }
+  if (t.includes('breeze boss')) {
+    return { bubbleStyle: 'pinwheel', civilianStyle: 'bee' };
+  }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
   }
@@ -218,7 +225,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('sun') || t.includes('morning') || t.includes('popcorn')) {
     return { bubbleStyle: 'sun', civilianStyle: 'bee' };
   }
-  if (t.includes('daydream') || t.includes('shimmer') || t.includes('breeze boss') || t.includes('twilight') || t.includes('eclipse') || t.includes('dusk')) {
+  if (t.includes('daydream') || t.includes('shimmer') || t.includes('twilight') || t.includes('eclipse') || t.includes('dusk')) {
     return { bubbleStyle: 'moon', civilianStyle: 'bat' };
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
