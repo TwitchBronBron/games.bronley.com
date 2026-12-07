@@ -822,7 +822,7 @@ export default class BubblePopScene extends Phaser.Scene {
             const activeItems = Array.from(this.bubbles).filter(
                 (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
             );
-            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.84 : 0.92);
+            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : 0.92);
             const minDistSq = minDist * minDist;
             const half = this.bubbleSize / 2;
             const topMargin = this.getTopMargin();
