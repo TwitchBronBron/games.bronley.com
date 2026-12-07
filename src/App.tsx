@@ -302,39 +302,28 @@ export default function App() {
               <Show
                 when={isPlaying()}
                 fallback={
-                  <>
-                    <button
-                      type="button"
-                      class="home-btn"
-                      aria-label="Back to Games"
-                      onClick={() => launchScene(SceneName.TitleScene)}
-                    >
-                      <span class="home-btn__icon" aria-hidden="true">🏠</span>
-                      <span class="home-btn__text">Games</span>
-                    </button>
-
-                    <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels'}>
-                      <button
-                        type="button"
-                        class="shape-nav-btn"
-                        onClick={() => backToShapeWorlds()}
-                        aria-label="Back to Worlds"
-                      >
-                        ← Worlds
-                      </button>
-                    </Show>
-
-                    <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels'}>
-                      <button
-                        type="button"
-                        class="shape-nav-btn"
-                        onClick={() => backToBubbleWorlds()}
-                        aria-label="Back to Worlds"
-                      >
-                        ← Worlds
-                      </button>
-                    </Show>
-                  </>
+                  <button
+                    type="button"
+                    class="home-btn"
+                    aria-label="Back"
+                    onClick={() => {
+                      if (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') {
+                        backToShapeWorlds();
+                      } else if (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels') {
+                        backToBubbleWorlds();
+                      } else {
+                        launchScene(SceneName.TitleScene);
+                      }
+                    }}
+                  >
+                    <span aria-hidden="true">←</span>
+                    <span>
+                      {(activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') ||
+                      (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels')
+                        ? 'Worlds'
+                        : 'Games'}
+                    </span>
+                  </button>
                 }
               >
                 <button
