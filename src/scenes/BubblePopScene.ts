@@ -62,6 +62,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private currentModifier: BubbleModifier = 'normal';
     private currentFormation: BubbleFormation = 'scatter';
     private currentWorldId = 1;
+    private currentLevelNumber = 1;
     private levelColors: number[] = [];
     private colorIndex = 0;
     private levelSeed = 1;
@@ -93,6 +94,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.currentModifier = level.modifier;
         this.currentFormation = level.formation;
         this.currentWorldId = level.worldId;
+        this.currentLevelNumber = level.levelNumber;
         this.levelColors = level.colors;
         this.colorIndex = 0;
         this.levelSeed = level.id;
@@ -104,20 +106,22 @@ export default class BubblePopScene extends Phaser.Scene {
         registerSettingsHandler(() => setBubbleSettingsOpen(true));
         this.updateProgressCounter();
         this.computeSizing();
-        this.drawWorldBackground(this.currentWorldId);
+        this.drawWorldBackground(this.currentWorldId, this.currentLevelNumber);
         this.createBubbleGrid();
         if (this.currentModifier === 'obstacles') {
             this.createObstacles(level.worldId);
         }
 
-        // Track missed taps on empty background (when in tap mode)
+        // Track missed taps on empty background or obstacles (when in tap mode)
         this.input.on('pointerdown', (_pointer: Pointer, currentlyOver: GameObject[]) => {
+            const hitBubble = currentlyOver.some((obj) => this.bubbles.has(obj as Sprite));
             if (
                 !this.dragToKillEnabled &&
                 !this.settingsPanelVisible &&
                 !this.isFinalized &&
+                !bubbleReadyOpen() &&
                 bubbleScreen() === 'play' &&
-                currentlyOver.length === 0
+                !hitBubble
             ) {
                 this.missedTaps++;
                 this.updateProgressCounter();
@@ -427,7 +431,7 @@ export default class BubblePopScene extends Phaser.Scene {
         }
 
         // Reposition UI elements and redraw background
-        this.drawWorldBackground(this.currentWorldId);
+        this.drawWorldBackground(this.currentWorldId, this.currentLevelNumber);
         this.repositionProgressCounter();
         this.repositionButtons();
 
@@ -697,64 +701,124 @@ export default class BubblePopScene extends Phaser.Scene {
         return g;
     }
 
-    private drawWorldBackground(worldId: number) {
+    private drawWorldBackground(worldId: number, levelNumber: number) {
         this.backgroundGraphics?.destroy();
         const w = this.gameWidth;
         const h = this.gameHeight;
         const g = this.add.graphics().setDepth(-5);
+        const t = (levelNumber - 1) / 19; // 0..1 progression across the world
 
         if (worldId === 1) {
-            // Sunny Meadow Sky
-            g.fillGradientStyle(0x56ccf2, 0x56ccf2, 0xb8e994, 0xb8e994, 1);
+            // Sky shifts from crisp morning -> bright noon -> warm evening -> twilight
+            const topColor = levelNumber <= 14 ? 0x56ccf2 : levelNumber <= 17 ? 0x4ea8de : 0x3a5a9b;
+            const botColor = levelNumber <= 14 ? 0xb8e994 : levelNumber <= 17 ? 0xffe5b4 : 0x74b9ff;
+            g.fillGradientStyle(topColor, topColor, botColor, botColor, 1);
             g.fillRect(0, 0, w, h);
-            // Warm Sun
-            g.fillStyle(0xffe14d, 0.35);
-            g.fillCircle(w * 0.85, h * 0.16, Math.min(w, h) * 0.16);
-            g.fillStyle(0xffd43b, 0.95);
-            g.fillCircle(w * 0.85, h * 0.16, Math.min(w, h) * 0.095);
-            // Rolling green hills
-            g.fillStyle(0x7bed9f, 0.75);
-            g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
-            g.fillStyle(0x2ed573, 0.85);
-            g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+
+            // Sun arcs across the sky (or Moon appears in rounds 18-20)
+            const sunX = w * (0.18 + t * 0.68);
+            const sunY = h * (0.28 - Math.sin(t * Math.PI) * 0.14);
+            if (levelNumber >= 18) {
+                g.fillStyle(0xfff9db, 0.92);
+                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.08);
+                g.fillStyle(topColor, 1);
+                g.fillCircle(sunX + Math.min(w, h) * 0.03, sunY - Math.min(w, h) * 0.02, Math.min(w, h) * 0.068);
+            } else {
+                g.fillStyle(0xffe14d, 0.3);
+                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.15);
+                g.fillStyle(0xffd43b, 0.95);
+                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.085);
+            }
+
+            // Rolling green hills (shifted per level)
+            const hillShift = (levelNumber % 3 - 1) * w * 0.08;
+            g.fillStyle(0x7bed9f, 0.78);
+            g.fillCircle(w * 0.25 + hillShift, h * 1.02, Math.max(w, h) * 0.42);
+            g.fillStyle(0x2ed573, 0.88);
+            g.fillCircle(w * 0.78 - hillShift, h * 1.05, Math.max(w, h) * 0.46);
+
+            // Shimmering lake on even rounds
+            if (levelNumber % 2 === 0) {
+                g.fillStyle(0x48cae4, 0.75);
+                g.fillEllipse(w * 0.52, h * 0.94, w * 0.46, h * 0.11);
+                g.fillStyle(0xffffff, 0.35);
+                g.fillEllipse(w * 0.48, h * 0.93, w * 0.18, h * 0.025);
+            }
+
+            // Colorful meadow flowers
+            const flowerColors = [0xff6b6b, 0xffe14d, 0xff85c0, 0xffffff];
+            for (let i = 0; i < 6 + (levelNumber % 4); i++) {
+                const fx = ((i * 173 + levelNumber * 47) % 90 + 5) * 0.01 * w;
+                const fy = h * (0.86 + ((i * 31 + levelNumber * 13) % 10) * 0.01);
+                const fc = flowerColors[(i + levelNumber) % flowerColors.length];
+                g.fillStyle(fc, 0.92);
+                g.fillCircle(fx, fy, 5);
+                g.fillStyle(0xffd43b, 1);
+                g.fillCircle(fx, fy, 2);
+            }
+
+            // Little birds in the sky on odd rounds
+            if (levelNumber % 2 === 1) {
+                g.lineStyle(2.5, 0x1d3557, 0.55);
+                for (let b = 0; b < 3; b++) {
+                    const bx = w * (0.2 + b * 0.14 + (levelNumber % 3) * 0.05);
+                    const by = h * (0.2 + (b % 2) * 0.06);
+                    g.beginPath();
+                    g.arc(bx - 6, by, 6, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340), false);
+                    g.strokePath();
+                    g.beginPath();
+                    g.arc(bx + 6, by, 6, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340), false);
+                    g.strokePath();
+                }
+            }
         } else if (worldId === 2) {
             // Ocean Drift Underwater
             g.fillGradientStyle(0x00b4d8, 0x00b4d8, 0x03045e, 0x03045e, 1);
             g.fillRect(0, 0, w, h);
-            // Sunbeams
+            // Shifting sunbeams
+            const beamOffset = (levelNumber % 5) * w * 0.04;
             g.fillStyle(0x90e0ef, 0.12);
-            g.fillTriangle(w * 0.2, 0, w * 0.05, h, w * 0.38, h);
-            g.fillTriangle(w * 0.65, 0, w * 0.48, h, w * 0.85, h);
-            // Sandy floor
-            g.fillStyle(0xf4d35e, 0.45);
+            g.fillTriangle(w * 0.18 + beamOffset, 0, w * 0.04, h, w * 0.36, h);
+            g.fillTriangle(w * 0.68 - beamOffset, 0, w * 0.5, h, w * 0.86, h);
+            // Sandy floor & coral/seaweed
+            g.fillStyle(0xf4d35e, 0.48);
             g.fillEllipse(w * 0.5, h * 1.02, w * 1.3, h * 0.22);
+            const fishColors = [0xff9f1c, 0xff5964, 0xffe119];
+            for (let f = 0; f < 3 + (levelNumber % 3); f++) {
+                const fx = ((f * 211 + levelNumber * 61) % 80 + 10) * 0.01 * w;
+                const fy = ((f * 137 + levelNumber * 29) % 55 + 25) * 0.01 * h;
+                g.fillStyle(fishColors[(f + levelNumber) % fishColors.length], 0.55);
+                g.fillEllipse(fx, fy, 20, 10);
+                g.fillTriangle(fx - 10, fy, fx - 18, fy - 6, fx - 18, fy + 6);
+            }
         } else if (worldId === 3) {
             // Whirlwind Sunset Mountains
             g.fillGradientStyle(0xff7b54, 0xff7b54, 0x6b2d5c, 0x6b2d5c, 1);
             g.fillRect(0, 0, w, h);
-            // Sunset glow
+            const sunY = h * (0.45 + t * 0.28);
             g.fillStyle(0xffd166, 0.85);
-            g.fillCircle(w * 0.5, h * 0.62, Math.min(w, h) * 0.18);
-            // Distant mountain silhouettes
-            g.fillStyle(0x3d2352, 0.75);
-            g.fillTriangle(0, h, w * 0.25, h * 0.55, w * 0.55, h);
-            g.fillTriangle(w * 0.4, h, w * 0.75, h * 0.48, w * 1.05, h);
+            g.fillCircle(w * (0.35 + (levelNumber % 4) * 0.1), sunY, Math.min(w, h) * 0.16);
+            const peakShift = ((levelNumber % 4) - 1.5) * w * 0.05;
+            g.fillStyle(0x3d2352, 0.78);
+            g.fillTriangle(0, h, w * 0.25 + peakShift, h * 0.54, w * 0.55, h);
+            g.fillTriangle(w * 0.4, h, w * 0.75 - peakShift, h * 0.47, w * 1.05, h);
         } else {
             // Hyper Pop Cosmic Galaxy
             g.fillGradientStyle(0x10002b, 0x10002b, 0x3c096c, 0x3c096c, 1);
             g.fillRect(0, 0, w, h);
-            // Twinkling stars
-            g.fillStyle(0xffffff, 0.75);
+            g.fillStyle(0xffffff, 0.78);
             for (let i = 0; i < 28; i++) {
-                const sx = ((i * 197 + 43) % 100) * 0.01 * w;
-                const sy = ((i * 313 + 71) % 100) * 0.01 * h;
+                const sx = ((i * 197 + levelNumber * 37) % 100) * 0.01 * w;
+                const sy = ((i * 313 + levelNumber * 53) % 100) * 0.01 * h;
                 g.fillCircle(sx, sy, (i % 3) + 1.2);
             }
-            // Nebula glow
-            g.fillStyle(0xf72585, 0.14);
-            g.fillCircle(w * 0.3, h * 0.38, Math.min(w, h) * 0.28);
-            g.fillStyle(0x4cc9f0, 0.12);
-            g.fillCircle(w * 0.75, h * 0.65, Math.min(w, h) * 0.25);
+            // Varied planet & nebula per level
+            const px = w * (0.22 + (levelNumber % 5) * 0.14);
+            const py = h * (0.28 + (levelNumber % 3) * 0.18);
+            g.fillStyle(0xf72585, 0.16);
+            g.fillCircle(px, py, Math.min(w, h) * 0.26);
+            g.fillStyle(0x4cc9f0, 0.35);
+            g.fillCircle(w - px, h * 0.72, Math.min(w, h) * 0.08);
         }
 
         this.backgroundGraphics = g;

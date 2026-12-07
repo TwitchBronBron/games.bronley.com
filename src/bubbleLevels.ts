@@ -191,7 +191,7 @@ function buildBubbleLevels(): BubbleLevel[] {
         bubbleCount = Math.round(15 + t * 18); // 15..33
         moveSpeed = Math.round(22 + t * 43); // 22..65 px/s
         sizeScale = 1.0;
-        starMaxMisses = [1, 4];
+        starMaxMisses = [0, 2];
       } else if (worldId === 2) {
         bubbleCount = Math.round(22 + t * 20); // 22..42
         moveSpeed = Math.round(70 + t * 75); // 70..145 px/s

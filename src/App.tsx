@@ -1,4 +1,4 @@
-import { For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, For, onCleanup, onMount, Show } from 'solid-js';
 import Phaser from 'phaser';
 import { SceneName } from './constants';
 import {
@@ -77,6 +77,48 @@ const MODIFIER_LABELS: Record<string, string> = {
   zigzag: '〰 Zigzag',
   civilians: '😊 Spare Smiley Bubbles!',
 };
+
+function TintedBubbleCanvas(props: { color: number; size: number; class?: string }) {
+  let canvasRef!: HTMLCanvasElement;
+
+  createEffect(() => {
+    const color = props.color;
+    const size = props.size;
+    if (!canvasRef) return;
+    const img = new Image();
+    img.src = 'assets/images/bubble.png';
+    img.onload = () => {
+      const ctx = canvasRef.getContext('2d');
+      if (!ctx) return;
+      canvasRef.width = size;
+      canvasRef.height = size;
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      const imageData = ctx.getImageData(0, 0, size, size);
+      const data = imageData.data;
+      const tr = ((color >> 16) & 0xff) / 255;
+      const tg = ((color >> 8) & 0xff) / 255;
+      const tb = (color & 0xff) / 255;
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.round(data[i] * tr);
+        data[i + 1] = Math.round(data[i + 1] * tg);
+        data[i + 2] = Math.round(data[i + 2] * tb);
+      }
+      ctx.putImageData(imageData, 0, 0);
+    };
+  });
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={props.size}
+      height={props.size}
+      class={props.class}
+      style={{ width: `${props.size}px`, height: `${props.size}px`, display: 'block' }}
+      aria-hidden="true"
+    />
+  );
+}
 
 function CartoonStar(props: { earned?: boolean; size?: number }) {
   const s = () => props.size ?? 26;
@@ -312,15 +354,12 @@ export default function App() {
               <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleScore()}>
                 {(score) => (
                   <div class="bubble-score-readout" aria-live="polite">
-                    <span
-                      class={`bubble-score-readout__orb ${score().targetColor != null ? 'is-target' : ''}`}
-                      style={
-                        score().targetColor != null
-                          ? { background: `radial-gradient(circle at 32% 30%, #ffffff 0%, ${hexColor(score().targetColor!)} 55%, ${hexColor(score().targetColor!)} 100%)` }
-                          : undefined
-                      }
-                      aria-hidden="true"
-                    />
+                    <Show
+                      when={score().targetColor != null}
+                      fallback={<span class="bubble-score-readout__orb" aria-hidden="true" />}
+                    >
+                      <TintedBubbleCanvas color={score().targetColor!} size={26} />
+                    </Show>
                     <span class="bubble-score-readout__value">
                       {score().infinite ? `${score().popped} ∞` : score().remaining}
                     </span>
@@ -467,13 +506,7 @@ export default function App() {
                     }
                   >
                     <Show when={bLevel().targetColor != null}>
-                      <span
-                        class="side-nav-target-orb"
-                        style={{
-                          background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${hexColor(bLevel().targetColor!)} 52%, ${hexColor(bLevel().targetColor!)} 100%)`,
-                        }}
-                        aria-hidden="true"
-                      />
+                      <TintedBubbleCanvas color={bLevel().targetColor!} size={42} />
                     </Show>
                     <div class="side-nav-obj-text">
                       <span>{MODIFIER_LABELS[bLevel().modifier] ?? '🫧 Pop Bubbles'}</span>
@@ -686,14 +719,10 @@ export default function App() {
                   when={isCiv()}
                   fallback={
                     <div class="target-bubble-showcase" aria-hidden="true">
-                      <div
-                        class="target-bubble-showcase__orb"
-                        style={{
-                          background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${targetHex()} 52%, ${targetHex()} 100%)`,
-                        }}
-                      >
-                        <span class="target-bubble-showcase__count">{lvl().bubbleCount}</span>
-                      </div>
+                      <TintedBubbleCanvas color={lvl().targetColor ?? 0x4cc9f0} size={116} />
+                      <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
+                        {lvl().bubbleCount}
+                      </span>
                       <span class="target-bubble-showcase__check">✓</span>
                     </div>
                   }
