@@ -1663,15 +1663,39 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c, c, 18);
         });
 
-        // Single Flower Petal (plump teardrop pointing up for radial orientation)
-        makeTex('style-petal', (g) => {
-            g.fillStyle(0xffffff, 0.98);
-            g.lineStyle(8, 0x000000, 0.2);
-            g.fillEllipse(c, c - 14, 118, 168);
-            g.strokeEllipse(c, c - 14, 118, 168);
-            g.fillStyle(0xffffff, 0.45);
-            g.fillEllipse(c - 18, c - 36, 36, 72);
-        });
+        // Single Flower Petal (tapered base, wide notched sakura/rose petal top)
+        if (!this.textures.exists('style-petal')) {
+            const tex = this.textures.createCanvas('style-petal', size, size);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, size, size);
+                ctx.beginPath();
+                ctx.moveTo(c, c + 88);
+                ctx.bezierCurveTo(c - 86, c + 24, c - 92, c - 72, c - 26, c - 88);
+                ctx.quadraticCurveTo(c - 8, c - 86, c, c - 64);
+                ctx.quadraticCurveTo(c + 8, c - 86, c + 26, c - 88);
+                ctx.bezierCurveTo(c + 92, c - 72, c + 86, c + 24, c, c + 88);
+                ctx.closePath();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+                ctx.fill();
+                ctx.lineWidth = 7;
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+                ctx.stroke();
+
+                // Subtle petal veins radiating from tapered base
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                for (const vx of [-28, 0, 28]) {
+                    ctx.beginPath();
+                    ctx.moveTo(c, c + 72);
+                    ctx.quadraticCurveTo(c + vx * 0.5, c + 8, c + vx, c - 36);
+                    ctx.stroke();
+                }
+                tex.refresh();
+            }
+        }
 
         // Firefly (generous size with glowing lantern tail, wings, and eyes)
         makeTex('style-firefly', (g) => {
