@@ -1060,7 +1060,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
-            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || this.bubbleStyle === 'firefly') {
+            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'firefly') {
                 // Night / Dusk sky with crescent moon, twinkling stars, and dark grass
                 const isDusk = this.currentModifier === 'civilians' || levelNumber === 13;
                 const skyTop = isDusk ? 0x241438 : 0x0b132b;

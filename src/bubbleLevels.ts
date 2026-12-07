@@ -23,7 +23,6 @@ export type BubbleFormation =
 export type BubbleStyle =
   | 'bubble'
   | 'sun'
-  | 'moon'
   | 'star'
   | 'flower'
   | 'petal'
@@ -220,13 +219,13 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'bubble', civilianStyle: 'shark' };
   }
   if (t.includes('ghost ship')) {
-    return { bubbleStyle: 'moon', civilianStyle: 'monster' };
+    return { bubbleStyle: 'pearl', civilianStyle: 'monster' };
   }
   if (t.includes('sun') || t.includes('morning') || t.includes('popcorn')) {
     return { bubbleStyle: 'sun', civilianStyle: 'bee' };
   }
   if (t.includes('daydream') || t.includes('shimmer') || t.includes('twilight') || t.includes('eclipse') || t.includes('dusk')) {
-    return { bubbleStyle: 'moon', civilianStyle: 'bat' };
+    return { bubbleStyle: 'star', civilianStyle: 'bat' };
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
     return { bubbleStyle: 'star', civilianStyle: 'ufo' };
@@ -238,7 +237,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'pearl', civilianStyle: 'crab' };
   }
   if (t.includes('storm') || t.includes('hurricane') || t.includes('typhoon') || t.includes('tempest') || t.includes('squall') || t.includes('tornado')) {
-    return { bubbleStyle: 'moon', civilianStyle: 'bat' };
+    return { bubbleStyle: 'raindrop', civilianStyle: 'bat' };
   }
   if (t.includes('flash') || t.includes('laser') || t.includes('plasma') || t.includes('bolt') || t.includes('overdrive')) {
     return { bubbleStyle: 'fireball', civilianStyle: 'ufo' };
