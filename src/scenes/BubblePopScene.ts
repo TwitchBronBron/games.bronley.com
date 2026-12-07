@@ -713,6 +713,46 @@ export default class BubblePopScene extends Phaser.Scene {
         const t = (levelNumber - 1) / 19; // 0..1 progression across the world
 
         if (worldId === 1) {
+            if (this.bubbleStyle === 'raindrop') {
+                // Gloomy rainy sky, dark rain clouds, muted hills, rain streaks & lightning
+                g.fillGradientStyle(0x3d526b, 0x3d526b, 0x627d98, 0x627d98, 1);
+                g.fillRect(0, 0, w, h);
+
+                // Muted misty hills
+                g.fillStyle(0x2d6a4f, 0.8);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x1b4332, 0.9);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+
+                // Dark rain clouds across the top
+                const cloudY = h * 0.14;
+                g.fillStyle(0x334155, 0.9);
+                for (let cx = 0; cx <= w + 60; cx += 90) {
+                    g.fillCircle(cx, cloudY, 54);
+                    g.fillCircle(cx + 42, cloudY - 14, 46);
+                }
+
+                // Distant lightning bolt silhouette in the clouds
+                g.lineStyle(4, 0xffe066, 0.85);
+                g.beginPath();
+                g.moveTo(w * 0.72, cloudY + 28);
+                g.lineTo(w * 0.68, cloudY + 62);
+                g.lineTo(w * 0.74, cloudY + 64);
+                g.lineTo(w * 0.67, cloudY + 106);
+                g.strokePath();
+
+                // Diagonal rain streaks across the sky
+                g.lineStyle(2, 0xbde0fe, 0.32);
+                for (let i = 0; i < 36; i++) {
+                    const rx = ((i * 157 + 23) % 100) * 0.01 * w;
+                    const ry = ((i * 223 + 41) % 90) * 0.01 * h;
+                    g.lineBetween(rx, ry, rx - 8, ry + 26);
+                }
+
+                this.backgroundGraphics = g;
+                return;
+            }
+
             // Sky shifts from crisp morning -> bright noon -> warm evening -> twilight
             const topColor = levelNumber <= 14 ? 0x56ccf2 : levelNumber <= 17 ? 0x4ea8de : 0x3a5a9b;
             const botColor = levelNumber <= 14 ? 0xb8e994 : levelNumber <= 17 ? 0xffe5b4 : 0x74b9ff;
@@ -1341,6 +1381,22 @@ export default class BubblePopScene extends Phaser.Scene {
             g.lineBetween(c + 52, c - 72, c + 28, c - 16);
             g.lineBetween(c - 28, c - 16, c, c + 88);
             g.lineBetween(c + 28, c - 16, c, c + 88);
+        });
+
+        // Blue Watercolor Raindrop (white base for bluish watercolor tints)
+        makeTex('style-raindrop', (g) => {
+            const pts: { x: number; y: number }[] = [];
+            pts.push({ x: c, y: c - 98 });
+            for (let deg = -20; deg <= 200; deg += 10) {
+                const rad = Phaser.Math.DegToRad(deg);
+                pts.push({ x: c + Math.cos(rad) * 66, y: c + 28 + Math.sin(rad) * 66 });
+            }
+            g.fillStyle(0xffffff, 0.92);
+            g.lineStyle(6, 0xffffff, 0.6);
+            g.fillPoints(pts, true);
+            g.strokePoints(pts, true);
+            g.fillStyle(0xffffff, 0.55);
+            g.fillEllipse(c - 22, c + 16, 22, 38);
         });
 
         // Pirate Coin (white base for Gold/Black tinting)

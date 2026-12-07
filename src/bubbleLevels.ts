@@ -31,7 +31,8 @@ export type BubbleStyle =
   | 'planet'
   | 'cannonball'
   | 'gem'
-  | 'treasure';
+  | 'treasure'
+  | 'raindrop';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
@@ -116,6 +117,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
     return [0xff85c0, 0xffd166, 0x06d6a0, 0x9b5de5];
   }
+  if (t.includes('raindrop')) {
+    return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
+  }
   if (t.includes('sunny') || t.includes('morning') || t.includes('buttercup') || t.includes('popcorn')) {
     return [0xffe119, 0xff9f1c, 0xff5964, 0xffffff];
   }
@@ -152,6 +156,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
+  if (t.includes('raindrop')) {
+    return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
+  }
   if (t.includes('cannon') || t.includes('broadside') || t.includes('powder')) {
     return { bubbleStyle: 'cannonball', civilianStyle: 'monster' };
   }
