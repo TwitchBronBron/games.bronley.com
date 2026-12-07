@@ -350,17 +350,13 @@ export default class BubblePopScene extends Phaser.Scene {
                     const ang = (idx / totalToPlace) * Math.PI * 2;
                     bubble.x = cx + Math.cos(ang) * spanX * 0.85;
                     bubble.y = cy + Math.sin(ang) * spanY * 0.85;
-                } else if (this.currentFormation === 'spiral' && this.bubbleStyle === 'flower') {
-                    // Petals arranged evenly around 3 flowers, all the same size
-                    const flowers = this.getFlowerSpiralCenters();
-                    const flowerIdx = idx % flowers.length;
-                    const posInFlower = Math.floor(idx / flowers.length);
-                    const countInFlower = Math.floor((totalToPlace - 1 - flowerIdx) / flowers.length) + 1;
-                    const ang = (posInFlower / countInFlower) * Math.PI * 2 - Math.PI / 2;
-                    const rad = this.bubbleSize * 0.72;
-                    const fc = flowers[flowerIdx];
-                    bubble.x = fc.x + Math.cos(ang) * rad;
-                    bubble.y = fc.y + Math.sin(ang) * rad;
+                } else if (this.currentFormation === 'spiral' && (this.bubbleStyle === 'petal' || this.bubbleStyle === 'flower')) {
+                    // One big flower with uniform petals oriented radially around the center
+                    const ang = (idx / totalToPlace) * Math.PI * 2 - Math.PI / 2;
+                    const rad = this.bubbleSize * 0.78;
+                    bubble.x = cx + Math.cos(ang) * rad;
+                    bubble.y = cy + Math.sin(ang) * rad;
+                    bubble.setRotation(ang + Math.PI / 2);
                     (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
@@ -1022,20 +1018,21 @@ export default class BubblePopScene extends Phaser.Scene {
                 }
             }
 
-            // 3 flowers with stems & centers when petals are flopping off them
-            if (this.bubbleStyle === 'flower' && this.currentFormation === 'spiral') {
-                const flowerRadius = Math.max(24, this.bubbleSize * 0.34);
-                for (const fc of this.getFlowerSpiralCenters()) {
-                    g.lineStyle(10, 0x2eb82e, 0.95);
-                    g.lineBetween(fc.x, fc.y, fc.x, h);
-                    g.fillStyle(0x2eb82e, 0.95);
-                    g.fillEllipse(fc.x - 24, fc.y + 58, 40, 18);
-                    g.fillEllipse(fc.x + 24, fc.y + 92, 40, 18);
-                    g.fillStyle(0xffd43b, 1);
-                    g.lineStyle(5, 0xf59f00, 1);
-                    g.fillCircle(fc.x, fc.y, flowerRadius);
-                    g.strokeCircle(fc.x, fc.y, flowerRadius);
-                }
+            // One big flower stem & center when petals are flying off it
+            if (this.currentFormation === 'spiral' && (this.bubbleStyle === 'petal' || this.bubbleStyle === 'flower')) {
+                const topMargin = this.getTopMargin();
+                const cx = w / 2;
+                const cy = topMargin + Math.max(200, h - topMargin) / 2;
+                const flowerRadius = Math.max(42, this.bubbleSize * 0.5);
+                g.lineStyle(16, 0x2eb82e, 0.95);
+                g.lineBetween(cx, cy, cx, h);
+                g.fillStyle(0x2eb82e, 0.95);
+                g.fillEllipse(cx - 38, cy + 78, 60, 26);
+                g.fillEllipse(cx + 38, cy + 122, 60, 26);
+                g.fillStyle(0xffd43b, 1);
+                g.lineStyle(6, 0xf59f00, 1);
+                g.fillCircle(cx, cy, flowerRadius);
+                g.strokeCircle(cx, cy, flowerRadius);
             }
         } else if (worldId === 2) {
             // Pirate Seas: ocean sky, rolling waves, pirate ship & sea monster silhouettes
@@ -1664,6 +1661,16 @@ export default class BubblePopScene extends Phaser.Scene {
             }
             g.fillStyle(0xffffff, 1);
             g.fillCircle(c, c, 18);
+        });
+
+        // Single Flower Petal (plump teardrop pointing up for radial orientation)
+        makeTex('style-petal', (g) => {
+            g.fillStyle(0xffffff, 0.98);
+            g.lineStyle(8, 0x000000, 0.2);
+            g.fillEllipse(c, c - 14, 118, 168);
+            g.strokeEllipse(c, c - 14, 118, 168);
+            g.fillStyle(0xffffff, 0.45);
+            g.fillEllipse(c - 18, c - 36, 36, 72);
         });
 
         // Firefly (generous size with glowing lantern tail, wings, and eyes)

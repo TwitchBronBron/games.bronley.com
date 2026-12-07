@@ -26,6 +26,7 @@ export type BubbleStyle =
   | 'moon'
   | 'star'
   | 'flower'
+  | 'petal'
   | 'fireball'
   | 'pearl'
   | 'planet'
@@ -130,6 +131,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('bee') || t.includes('dandelion')) {
     return [0xffffff, 0xf8f9fa, 0xfff9db];
   }
+  if (t.includes('petal')) {
+    return [0xff85c0, 0xff6b9d, 0xffa6d1, 0xff4d8d];
+  }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
   }
@@ -180,6 +184,9 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   }
   if (t.includes('bee') || t.includes('dandelion')) {
     return { bubbleStyle: 'dandelion', civilianStyle: 'bee' };
+  }
+  if (t.includes('petal')) {
+    return { bubbleStyle: 'petal', civilianStyle: 'bee' };
   }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
