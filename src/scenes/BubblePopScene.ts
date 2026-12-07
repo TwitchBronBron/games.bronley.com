@@ -753,7 +753,43 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
-            // Sky shifts from crisp morning -> bright noon -> warm evening -> twilight
+            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || levelNumber >= 18) {
+                // Night / Dusk sky with crescent moon, twinkling stars, and dark grass
+                const isDusk = this.currentModifier === 'civilians' || levelNumber === 13;
+                const skyTop = isDusk ? 0x241438 : 0x0b132b;
+                const skyBot = isDusk ? 0x6b2d5c : 0x1c2541;
+                g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
+                g.fillRect(0, 0, w, h);
+
+                // Twinkling stars in the night sky
+                g.fillStyle(0xffffff, 0.85);
+                for (let i = 0; i < 30; i++) {
+                    const sx = ((i * 197 + levelNumber * 41) % 100) * 0.01 * w;
+                    const sy = ((i * 271 + levelNumber * 29) % 72) * 0.01 * h;
+                    g.fillCircle(sx, sy, (i % 3) + 1.1);
+                }
+
+                // Glowing crescent moon instead of sun
+                const moonX = w * (0.22 + ((levelNumber * 19) % 56) * 0.01);
+                const moonY = h * 0.18;
+                const mr = Math.min(w, h) * 0.085;
+                g.fillStyle(0xfff9db, 0.95);
+                g.fillCircle(moonX, moonY, mr);
+                g.fillStyle(skyTop, 1);
+                g.fillCircle(moonX + mr * 0.38, moonY - mr * 0.25, mr * 0.85);
+
+                // Darker nighttime grass hills
+                const hillShift = (levelNumber % 3 - 1) * w * 0.08;
+                g.fillStyle(0x1b4332, 0.9);
+                g.fillCircle(w * 0.25 + hillShift, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x0f2e22, 0.95);
+                g.fillCircle(w * 0.78 - hillShift, h * 1.05, Math.max(w, h) * 0.46);
+
+                this.backgroundGraphics = g;
+                return;
+            }
+
+            // Sky shifts from crisp morning -> bright noon -> warm afternoon
             const topColor = levelNumber <= 14 ? 0x56ccf2 : levelNumber <= 17 ? 0x4ea8de : 0x3a5a9b;
             const botColor = levelNumber <= 14 ? 0xb8e994 : levelNumber <= 17 ? 0xffe5b4 : 0x74b9ff;
             g.fillGradientStyle(topColor, topColor, botColor, botColor, 1);

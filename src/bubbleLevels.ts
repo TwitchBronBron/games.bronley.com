@@ -117,6 +117,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
     return [0xff85c0, 0xffd166, 0x06d6a0, 0x9b5de5];
   }
+  if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
+    return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
+  }
   if (t.includes('raindrop')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
   }
@@ -156,6 +159,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
+  if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
+    return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
+  }
   if (t.includes('raindrop')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
   }
