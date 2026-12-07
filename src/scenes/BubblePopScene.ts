@@ -922,26 +922,26 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
-            // Sky shifts from crisp morning -> bright noon -> warm afternoon
-            const topColor = levelNumber <= 14 ? 0x56ccf2 : levelNumber <= 17 ? 0x4ea8de : 0x3a5a9b;
-            const botColor = levelNumber <= 14 ? 0xb8e994 : levelNumber <= 17 ? 0xffe5b4 : 0x74b9ff;
+            // Sky shifts from sunrise pink/gold -> crisp morning -> bright noon -> warm afternoon
+            const isSunrise = levelNumber === 12;
+            const topColor = isSunrise ? 0xff7aa2 : levelNumber <= 14 ? 0x56ccf2 : levelNumber <= 17 ? 0x4ea8de : 0x3a5a9b;
+            const botColor = isSunrise ? 0xffe066 : levelNumber <= 14 ? 0xb8e994 : levelNumber <= 17 ? 0xffe5b4 : 0x74b9ff;
             g.fillGradientStyle(topColor, topColor, botColor, botColor, 1);
             g.fillRect(0, 0, w, h);
 
-            // Sun arcs across the sky (or Moon appears in rounds 18-20)
-            const sunX = w * (0.18 + t * 0.68);
-            const sunY = h * (0.28 - Math.sin(t * Math.PI) * 0.14);
-            if (levelNumber >= 18) {
-                g.fillStyle(0xfff9db, 0.92);
-                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.08);
-                g.fillStyle(topColor, 1);
-                g.fillCircle(sunX + Math.min(w, h) * 0.03, sunY - Math.min(w, h) * 0.02, Math.min(w, h) * 0.068);
-            } else {
-                g.fillStyle(0xffe14d, 0.3);
-                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.15);
-                g.fillStyle(0xffd43b, 0.95);
-                g.fillCircle(sunX, sunY, Math.min(w, h) * 0.085);
+            if (isSunrise) {
+                // Soft pink/peach sunrise glow band along the horizon
+                g.fillStyle(0xffb3c6, 0.45);
+                g.fillEllipse(w * 0.5, h * 0.72, w * 1.1, h * 0.42);
             }
+
+            // Sun arcs across the sky (rising low for Sunrise)
+            const sunX = isSunrise ? w * 0.5 : w * (0.18 + t * 0.68);
+            const sunY = isSunrise ? h * 0.56 : h * (0.28 - Math.sin(t * Math.PI) * 0.14);
+            g.fillStyle(isSunrise ? 0xffe066 : 0xffe14d, isSunrise ? 0.35 : 0.3);
+            g.fillCircle(sunX, sunY, Math.min(w, h) * (isSunrise ? 0.22 : 0.15));
+            g.fillStyle(0xffd43b, 0.95);
+            g.fillCircle(sunX, sunY, Math.min(w, h) * (isSunrise ? 0.11 : 0.085));
 
             // Rolling green hills (shifted per level)
             const hillShift = (levelNumber % 3 - 1) * w * 0.08;
