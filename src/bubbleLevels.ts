@@ -28,9 +28,12 @@ export type BubbleStyle =
   | 'flower'
   | 'fireball'
   | 'pearl'
-  | 'planet';
+  | 'planet'
+  | 'cannonball'
+  | 'sword'
+  | 'treasure';
 
-export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo';
+export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
 export interface BubbleLevel {
   id: number;
@@ -73,7 +76,7 @@ export interface BubbleLevelProgress {
 
 export const BUBBLE_WORLDS: BubbleWorld[] = [
   { id: 1, name: 'Gentle Breeze', emoji: '🫧', themeClass: 'world-sky', requiredStars: 0 },
-  { id: 2, name: 'Ocean Drift', emoji: '🌊', themeClass: 'world-meadow', requiredStars: 15 },
+  { id: 2, name: 'Pirate Seas', emoji: '🏴‍☠️', themeClass: 'world-meadow', requiredStars: 15 },
   { id: 3, name: 'Whirlwind', emoji: '🌪', themeClass: 'world-volcano', requiredStars: 35 },
   { id: 4, name: 'Hyper Pop', emoji: '⚡', themeClass: 'world-galaxy', requiredStars: 60 },
 ];
@@ -86,10 +89,10 @@ const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
     'Jellybean', 'Starlight', 'Carousel', 'Daydream', 'Breeze Boss',
   ],
   2: [
-    'Slow Tide', 'Ripples', 'Current', 'Sailboat', 'Seafoam',
-    'Dolphin', 'Coral Reef', 'Lagoon', 'Wavelet', 'Surfside',
-    'Tidepool', 'Pelican', 'Seashell', 'Undertow', 'Riptide',
-    'Whale Song', 'Deep Blue', 'Tsunami', 'Maelstrom', 'Ocean King',
+    'Set Sail', 'Rolling Waves', 'Cannon Fire', 'Sword Clash', 'Treasure Map',
+    'Sea Monster', 'Coral Reef', 'Broadside', 'Shark Fin', 'Sunken Gold',
+    'Riptide', 'Kraken Wake', 'Cutlass Duel', 'Ghost Ship', 'Powder Keg',
+    'Whirlpool', 'Plank Walk', 'Sea Serpent', 'Tidal Wave', 'Pirate King',
   ],
   3: [
     'Gusty', 'Spin Cycle', 'Twister', 'Cyclone', 'Vortex',
@@ -143,6 +146,24 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
+  if (t.includes('cannon') || t.includes('broadside') || t.includes('powder')) {
+    return { bubbleStyle: 'cannonball', civilianStyle: 'monster' };
+  }
+  if (t.includes('sword') || t.includes('cutlass')) {
+    return { bubbleStyle: 'sword', civilianStyle: 'shark' };
+  }
+  if (t.includes('treasure') || t.includes('gold') || t.includes('pirate king')) {
+    return { bubbleStyle: 'treasure', civilianStyle: 'crab' };
+  }
+  if (t.includes('monster') || t.includes('kraken') || t.includes('serpent')) {
+    return { bubbleStyle: 'pearl', civilianStyle: 'monster' };
+  }
+  if (t.includes('shark')) {
+    return { bubbleStyle: 'bubble', civilianStyle: 'shark' };
+  }
+  if (t.includes('ghost ship')) {
+    return { bubbleStyle: 'moon', civilianStyle: 'monster' };
+  }
   if (t.includes('sun') || t.includes('morning') || t.includes('popcorn')) {
     return { bubbleStyle: 'sun', civilianStyle: 'bee' };
   }
@@ -179,11 +200,11 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
   if (t.includes('rainbow') || t.includes('carousel') || t.includes('lagoon') || t.includes('orbit')) {
     return 'circle';
   }
-  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon')) {
-    return 'spiral';
-  }
-  if (t.includes('wave') || t.includes('ripple') || t.includes('surf') || t.includes('tsunami') || t.includes('tide') || t.includes('current')) {
+  if (t.includes('wave') || t.includes('ripple') || t.includes('surf') || t.includes('tsunami') || t.includes('tide') || t.includes('current') || t.includes('sail') || t.includes('serpent') || t.includes('broadside')) {
     return 'wave';
+  }
+  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool')) {
+    return 'spiral';
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon') || t.includes('flash')) {
     return 'diamond';
@@ -203,8 +224,13 @@ const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
     'tiny', 'wrap', 'civilians', 'zigzag', 'pulse',
     'gravity', 'tiny', 'wrap', 'civilians', 'obstacles',
   ],
-  // World 2: Color Match — pop only the target color!
-  2: Array.from({ length: 20 }, () => 'colormatch' as BubbleModifier),
+  // World 2: Pirate Seas — waves, cannonballs, swords, treasure, sea monsters & sharks
+  2: [
+    'normal', 'wrap', 'turbo', 'zigzag', 'colormatch',
+    'civilians', 'normal', 'pulse', 'civilians', 'colormatch',
+    'wrap', 'obstacles', 'zigzag', 'peekaboo', 'pulse',
+    'wrap', 'tiny', 'civilians', 'turbo', 'obstacles',
+  ],
   // World 3: Scenic Obstacles & Friendly Civilians (don't pop!)
   3: [
     'obstacles', 'civilians', 'obstacles', 'civilians', 'obstacles',

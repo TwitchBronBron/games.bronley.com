@@ -746,6 +746,10 @@ export default function App() {
                           ? '🦀'
                           : lvl().civilianStyle === 'ufo'
                           ? '🛸'
+                          : lvl().civilianStyle === 'monster'
+                          ? '🐙'
+                          : lvl().civilianStyle === 'shark'
+                          ? '🦈'
                           : '😊'}
                       </span>
                     </div>

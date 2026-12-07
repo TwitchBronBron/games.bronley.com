@@ -776,24 +776,58 @@ export default class BubblePopScene extends Phaser.Scene {
                 }
             }
         } else if (worldId === 2) {
-            // Ocean Drift Underwater
-            g.fillGradientStyle(0x00b4d8, 0x00b4d8, 0x03045e, 0x03045e, 1);
+            // Pirate Seas: ocean sky, rolling waves, pirate ship & sea monster silhouettes
+            g.fillGradientStyle(0x4ea8de, 0x4ea8de, 0x0077b6, 0x0077b6, 1);
             g.fillRect(0, 0, w, h);
-            // Shifting sunbeams
-            const beamOffset = (levelNumber % 5) * w * 0.04;
-            g.fillStyle(0x90e0ef, 0.12);
-            g.fillTriangle(w * 0.18 + beamOffset, 0, w * 0.04, h, w * 0.36, h);
-            g.fillTriangle(w * 0.68 - beamOffset, 0, w * 0.5, h, w * 0.86, h);
-            // Sandy floor & coral/seaweed
-            g.fillStyle(0xf4d35e, 0.48);
-            g.fillEllipse(w * 0.5, h * 1.02, w * 1.3, h * 0.22);
-            const fishColors = [0xff9f1c, 0xff5964, 0xffe119];
-            for (let f = 0; f < 3 + (levelNumber % 3); f++) {
-                const fx = ((f * 211 + levelNumber * 61) % 80 + 10) * 0.01 * w;
-                const fy = ((f * 137 + levelNumber * 29) % 55 + 25) * 0.01 * h;
-                g.fillStyle(fishColors[(f + levelNumber) % fishColors.length], 0.55);
-                g.fillEllipse(fx, fy, 20, 10);
-                g.fillTriangle(fx - 10, fy, fx - 18, fy - 6, fx - 18, fy + 6);
+
+            // Distant horizon sea band
+            const seaTop = h * 0.62;
+            g.fillStyle(0x023e8a, 0.72);
+            g.fillRect(0, seaTop, w, h - seaTop);
+
+            // Pirate Ship sailing on the horizon (alternating sides per level)
+            const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
+            const shipY = seaTop + 6;
+            const dir = levelNumber % 2 === 1 ? 1 : -1;
+            // Hull
+            g.fillStyle(0x5c3a21, 0.92);
+            g.fillPoints([
+                { x: shipX - 52, y: shipY - 12 },
+                { x: shipX + 52, y: shipY - 12 },
+                { x: shipX + 34, y: shipY + 14 },
+                { x: shipX - 34, y: shipY + 14 },
+            ], true);
+            // Mast & billowing sails
+            g.fillStyle(0x3d2412, 1);
+            g.fillRect(shipX - 3, shipY - 82, 6, 72);
+            g.fillStyle(0xffffff, 0.9);
+            g.fillPoints([
+                { x: shipX + 2 * dir, y: shipY - 76 },
+                { x: shipX + 42 * dir, y: shipY - 46 },
+                { x: shipX + 2 * dir, y: shipY - 18 },
+            ], true);
+            // Pirate flag
+            g.fillStyle(0x111111, 0.95);
+            g.fillRect(shipX - 2, shipY - 94, 22 * dir, 13);
+
+            // Sea Monster tentacles on even rounds
+            if (levelNumber % 2 === 0) {
+                const mx = w - shipX;
+                const my = seaTop + 18;
+                g.fillStyle(0x06d6a0, 0.85);
+                for (let k = -1; k <= 1; k++) {
+                    g.fillEllipse(mx + k * 24, my - 18 + Math.abs(k) * 6, 14, 46);
+                }
+            }
+
+            // Rolling ocean waves in foreground
+            g.fillStyle(0x0096c7, 0.55);
+            for (let x = -20; x <= w + 40; x += 64) {
+                g.fillCircle(x + ((levelNumber * 17) % 30), h * 0.86, 42);
+            }
+            g.fillStyle(0x03045e, 0.6);
+            for (let x = 10; x <= w + 40; x += 68) {
+                g.fillCircle(x, h * 0.97, 46);
             }
         } else if (worldId === 3) {
             // Whirlwind Sunset Mountains
@@ -1253,6 +1287,97 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c, c, 32);
             g.lineStyle(8, 0xffffff, 0.85);
             g.strokeEllipse(c, c, 108, 32);
+        });
+
+        // Pirate Cannonball
+        makeTex('style-cannonball', (g) => {
+            g.fillStyle(0x2b2d42, 1);
+            g.lineStyle(4, 0xffffff, 0.45);
+            g.fillCircle(c, c + 4, 42);
+            g.strokeCircle(c, c + 4, 42);
+            g.fillStyle(0xffffff, 0.35);
+            g.fillCircle(c - 14, c - 10, 11);
+            // Sparking fuse at top
+            g.lineStyle(5, 0xffe14d, 1);
+            g.lineBetween(c, c - 36, c + 12, c - 50);
+            g.fillStyle(0xff5964, 1);
+            g.fillCircle(c + 14, c - 52, 8);
+        });
+
+        // Pirate Cutlass Sword
+        makeTex('style-sword', (g) => {
+            // Blade
+            g.fillStyle(0xe9ecef, 1);
+            g.lineStyle(3, 0x2b2d42, 0.65);
+            g.fillPoints([
+                { x: c - 26, y: c + 16 },
+                { x: c + 36, y: c - 44 },
+                { x: c + 46, y: c - 28 },
+                { x: c - 10, y: c + 28 },
+            ], true);
+            g.strokePoints([
+                { x: c - 26, y: c + 16 },
+                { x: c + 36, y: c - 44 },
+                { x: c + 46, y: c - 28 },
+                { x: c - 10, y: c + 28 },
+            ], true);
+            // Gold guard & handle
+            g.fillStyle(0xffd43b, 1);
+            g.fillRoundedRect(c - 34, c + 8, 32, 12, 6);
+            g.fillStyle(0x6c3d1e, 1);
+            g.fillRoundedRect(c - 42, c + 22, 18, 22, 5);
+        });
+
+        // Gold Treasure Doubloon
+        makeTex('style-treasure', (g) => {
+            g.fillStyle(0xffd43b, 1);
+            g.lineStyle(5, 0xf59f00, 1);
+            g.fillCircle(c, c, 44);
+            g.strokeCircle(c, c, 44);
+            g.lineStyle(3, 0xfff3bf, 0.9);
+            g.strokeCircle(c, c, 34);
+            // Star stamp in center
+            g.fillStyle(0xf59f00, 1);
+            const pts: { x: number; y: number }[] = [];
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? 20 : 9;
+                const ang = Phaser.Math.DegToRad(-90 + i * 36);
+                pts.push({ x: c + Math.cos(ang) * r, y: c + Math.sin(ang) * r });
+            }
+            g.fillPoints(pts, true);
+        });
+
+        // Civilian: Sea Monster / Kraken
+        makeTex('civ-monster', (g) => {
+            g.fillStyle(0x06d6a0, 1);
+            g.fillCircle(c, c - 4, 30);
+            g.fillEllipse(c - 26, c + 28, 16, 36);
+            g.fillEllipse(c, c + 32, 16, 38);
+            g.fillEllipse(c + 26, c + 28, 16, 36);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c - 10, c - 10, 8);
+            g.fillCircle(c + 10, c - 10, 8);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 10, c - 10, 4);
+            g.fillCircle(c + 10, c - 10, 4);
+        });
+
+        // Civilian: Shark Fin
+        makeTex('civ-shark', (g) => {
+            g.fillStyle(0x5c677d, 1);
+            g.lineStyle(3, 0x2b2d42, 0.8);
+            g.fillPoints([
+                { x: c - 38, y: c + 24 },
+                { x: c - 4, y: c - 42 },
+                { x: c + 34, y: c + 24 },
+            ], true);
+            g.strokePoints([
+                { x: c - 38, y: c + 24 },
+                { x: c - 4, y: c - 42 },
+                { x: c + 34, y: c + 24 },
+            ], true);
+            g.fillStyle(0x00b4d8, 0.9);
+            g.fillRoundedRect(c - 44, c + 16, 88, 16, 8);
         });
 
         // Civilian: Bat
