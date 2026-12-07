@@ -15,6 +15,7 @@ import {
   bubbleScore,
   bubbleScreen,
   bubbleSettingsOpen,
+  devMode,
   handleBrowserBack,
   launchScene,
   openBubbleWorld,
@@ -28,6 +29,7 @@ import {
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
+  setDevMode,
   setPauseMenuOpen,
   shapeLevelResult,
   shapeProgress,
@@ -47,8 +49,6 @@ import BubblePopScene from './scenes/BubblePopScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import './App.css';
-
-const SHOW_LEVEL_AUDIT_BAR = false;
 
 const VALID_GAMES = new Set<string>([
   SceneName.BubblePopScene,
@@ -307,6 +307,14 @@ export default function App() {
             <p class="about-build-text">Build: {__BUILD_TIMESTAMP__}</p>
             <button
               type="button"
+              class={`dev-mode-toggle ${devMode() ? 'is-active' : ''}`}
+              onClick={() => setDevMode(!devMode())}
+            >
+              <span>🛠 Developer Mode</span>
+              <span>{devMode() ? 'ON' : 'OFF'}</span>
+            </button>
+            <button
+              type="button"
               class="settings-close-btn"
               onClick={() => setAboutOpen(false)}
             >
@@ -422,10 +430,10 @@ export default function App() {
         </button>
       </Show>
 
-      {/* Temporary Level Audit Bar (Prev / Next) */}
+      {/* Level Audit Bar (Prev / Next) — shown when Developer Mode is ON */}
       <Show
         when={
-          SHOW_LEVEL_AUDIT_BAR &&
+          devMode() &&
           ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'))
         }

@@ -53,6 +53,27 @@ export interface ShapeLevelResult {
   hasNext: boolean;
 }
 
+const DEV_MODE_STORAGE_KEY = 'bronleyGames_devMode';
+
+function loadDevMode(): boolean {
+  try {
+    return localStorage.getItem(DEV_MODE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+const [devMode, setDevModeSignal] = createSignal<boolean>(loadDevMode());
+
+export function setDevMode(enabled: boolean) {
+  setDevModeSignal(enabled);
+  try {
+    localStorage.setItem(DEV_MODE_STORAGE_KEY, String(enabled));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const [activeScene, setActiveScene] = createSignal<SceneName>(SceneName.TitleScene);
 const [zoomTile, setZoomTile] = createSignal<{ info: ZoomTileInfo; phase: 'expand' | 'hold' | 'fade' } | null>(null);
 const [victoryAction, setVictoryAction] = createSignal<(() => void) | null>(null);
@@ -470,6 +491,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
 
 export {
   activeScene,
+  devMode,
   zoomTile,
   bubbleCountSetting,
   setBubbleCountSetting,
