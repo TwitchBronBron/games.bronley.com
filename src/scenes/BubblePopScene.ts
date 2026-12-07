@@ -363,7 +363,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
-                    const minR = (this.currentWorldId === 1 && this.currentLevelNumber === 5) ? 0.36 : 0.2;
+                    const minR = (this.currentWorldId === 1 && this.currentLevelNumber === 15) ? 0.36 : 0.2;
                     const r = minR + (0.96 - minR) * frac;
                     bubble.x = cx + Math.cos(ang) * spanX * r;
                     bubble.y = cy + Math.sin(ang) * spanY * r;
@@ -679,8 +679,8 @@ export default class BubblePopScene extends Phaser.Scene {
                     }
                     if (bubble.x < minX) bubble.x = minX;
                     if (bubble.x > maxX) bubble.x = maxX;
-                } else if (this.currentWorldId === 1 && this.currentLevelNumber === 5 && !b.isCivilian) {
-                    // Thunderhead (1-5): swirling cyclone vortex with weird floating wobble (no collisions)
+                } else if (this.currentWorldId === 1 && this.currentLevelNumber === 15 && !b.isCivilian) {
+                    // Stormy Gale (1-15): swirling cyclone vortex with weird floating wobble (no collisions)
                     const cx = (minX + maxX) / 2;
                     const cy = (minY + maxY) / 2;
                     const maxRx = Math.max(40, (maxX - minX) * 0.48);
@@ -791,7 +791,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.angle += 95 * dt;
             }
 
-            if (this.currentWorldId === 1 && this.currentLevelNumber === 12 && !b.isCivilian) {
+            if (this.currentWorldId === 1 && this.currentLevelNumber === 1 && !b.isCivilian) {
                 bubble.setAlpha(0.52 + 0.48 * (0.5 + 0.5 * Math.sin(time * 0.0028 + phase)));
             }
 
@@ -909,9 +909,15 @@ export default class BubblePopScene extends Phaser.Scene {
         const w = this.gameWidth;
         const h = this.gameHeight;
         const g = this.add.graphics().setDepth(-5);
-        const t = (levelNumber - 1) / 19; // 0..1 progression across the world
 
         if (worldId === 1) {
+            this.drawWorld1Background(g, w, h, levelNumber);
+            this.backgroundGraphics = g;
+            return;
+        }
+        const t = (levelNumber - 1) / 19; // 0..1 progression across the world
+
+        if (false) {
             if (this.bubbleStyle === 'raindrop') {
                 // Gloomy rainy sky, dark rain clouds, muted hills, rain streaks & lightning
                 g.fillGradientStyle(0x3d526b, 0x3d526b, 0x627d98, 0x627d98, 1);
@@ -1262,127 +1268,657 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.strokeCircle(cx, cy, flowerRadius);
             }
         } else if (worldId === 2) {
-            // Pirate Seas: ocean sky, rolling waves, pirate ship & sea monster silhouettes
-            g.fillGradientStyle(0x4ea8de, 0x4ea8de, 0x0077b6, 0x0077b6, 1);
-            g.fillRect(0, 0, w, h);
-
-            // Distant horizon sea band
-            const seaTop = h * 0.62;
-            g.fillStyle(0x023e8a, 0.72);
-            g.fillRect(0, seaTop, w, h - seaTop);
-
-            const drawPirateShip = (sx: number, sy: number, dir: number, sailHex: number, flagHex: number) => {
-                // Hull
-                g.fillStyle(0x5c3a21, 0.94);
-                g.fillPoints([
-                    { x: sx - 56, y: sy - 12 },
-                    { x: sx + 56, y: sy - 12 },
-                    { x: sx + 36, y: sy + 16 },
-                    { x: sx - 36, y: sy + 16 },
-                ], true);
-                // Mast & billowing sails
-                g.fillStyle(0x3d2412, 1);
-                g.fillRect(sx - 3, sy - 86, 6, 76);
-                g.fillStyle(sailHex, 0.92);
-                g.fillPoints([
-                    { x: sx + 2 * dir, y: sy - 80 },
-                    { x: sx + 44 * dir, y: sy - 48 },
-                    { x: sx + 2 * dir, y: sy - 18 },
-                ], true);
-                // Pirate flag
-                g.fillStyle(flagHex, 0.95);
-                g.fillRect(sx - 2, sy - 98, 22 * dir, 13);
-            };
-
-            if (this.bubbleStyle === 'cannonball') {
-                // Two rival pirate ships fighting it out across the horizon!
-                const leftX = w * 0.2;
-                const rightX = w * 0.8;
-                const sy = seaTop + 6;
-                drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111);
-                drawPirateShip(rightX, sy, -1, 0xffd166, 0x9b2226);
-
-                // Cannon smoke puffs & muzzle flashes from both ships
-                for (const fx of [leftX + 44, rightX - 44]) {
-                    g.fillStyle(0xffffff, 0.65);
-                    g.fillCircle(fx, sy - 14, 16);
-                    g.fillCircle(fx + (fx < w / 2 ? 14 : -14), sy - 20, 12);
-                    g.fillStyle(0xff9f1c, 0.9);
-                    g.fillCircle(fx, sy - 12, 9);
-                    g.fillStyle(0xffe14d, 1);
-                    g.fillCircle(fx, sy - 12, 5);
-                }
-
-                // Arcing cannonball trails flying between the two ships
-                const midX = w * 0.5;
-                g.lineStyle(3, 0xffffff, 0.4);
-                g.beginPath();
-                g.moveTo(leftX + 44, sy - 14);
-                g.lineTo(midX, sy - 95);
-                g.lineTo(rightX - 36, sy - 28);
-                g.strokePath();
-
-                g.fillStyle(0x2b2d42, 0.95);
-                g.fillCircle(midX - w * 0.08, sy - 76, 7);
-                g.fillCircle(midX + w * 0.1, sy - 58, 7);
-            } else {
-                // Single Pirate Ship sailing on the horizon (alternating sides per level)
-                const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
-                const shipY = seaTop + 6;
-                const dir = levelNumber % 2 === 1 ? 1 : -1;
-                drawPirateShip(shipX, shipY, dir, 0xffffff, 0x111111);
-
-                // Sea Monster tentacles on even rounds
-                if (levelNumber % 2 === 0) {
-                    const mx = w - shipX;
-                    const my = seaTop + 18;
-                    g.fillStyle(0x06d6a0, 0.85);
-                    for (let k = -1; k <= 1; k++) {
-                        g.fillEllipse(mx + k * 24, my - 18 + Math.abs(k) * 6, 14, 46);
-                    }
-                }
-            }
-
-            // Rolling ocean waves in foreground
-            g.fillStyle(0x0096c7, 0.55);
-            for (let x = -20; x <= w + 40; x += 64) {
-                g.fillCircle(x + ((levelNumber * 17) % 30), h * 0.86, 42);
-            }
-            g.fillStyle(0x03045e, 0.6);
-            for (let x = 10; x <= w + 40; x += 68) {
-                g.fillCircle(x, h * 0.97, 46);
-            }
+            this.drawWorld2Background(g, w, h, levelNumber);
         } else if (worldId === 3) {
-            // Whirlwind Sunset Mountains
-            g.fillGradientStyle(0xff7b54, 0xff7b54, 0x6b2d5c, 0x6b2d5c, 1);
-            g.fillRect(0, 0, w, h);
-            const sunY = h * (0.45 + t * 0.28);
-            g.fillStyle(0xffd166, 0.85);
-            g.fillCircle(w * (0.35 + (levelNumber % 4) * 0.1), sunY, Math.min(w, h) * 0.16);
-            const peakShift = ((levelNumber % 4) - 1.5) * w * 0.05;
-            g.fillStyle(0x3d2352, 0.78);
-            g.fillTriangle(0, h, w * 0.25 + peakShift, h * 0.54, w * 0.55, h);
-            g.fillTriangle(w * 0.4, h, w * 0.75 - peakShift, h * 0.47, w * 1.05, h);
+            this.drawWorld3Background(g, w, h, levelNumber);
         } else {
-            // Hyper Pop Cosmic Galaxy
-            g.fillGradientStyle(0x10002b, 0x10002b, 0x3c096c, 0x3c096c, 1);
-            g.fillRect(0, 0, w, h);
-            g.fillStyle(0xffffff, 0.78);
-            for (let i = 0; i < 28; i++) {
-                const sx = ((i * 197 + levelNumber * 37) % 100) * 0.01 * w;
-                const sy = ((i * 313 + levelNumber * 53) % 100) * 0.01 * h;
-                g.fillCircle(sx, sy, (i % 3) + 1.2);
-            }
-            // Varied planet & nebula per level
-            const px = w * (0.22 + (levelNumber % 5) * 0.14);
-            const py = h * (0.28 + (levelNumber % 3) * 0.18);
-            g.fillStyle(0xf72585, 0.16);
-            g.fillCircle(px, py, Math.min(w, h) * 0.26);
-            g.fillStyle(0x4cc9f0, 0.35);
-            g.fillCircle(w - px, h * 0.72, Math.min(w, h) * 0.08);
+            this.drawWorld4Background(g, w, h, levelNumber);
         }
 
         this.backgroundGraphics = g;
+    }
+
+    private drawWorld1Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
+        const drawSnowman = (sx: number, sy: number, s: number, scarfHex: number) => {
+            g.fillStyle(0xffffff, 0.98);
+            g.lineStyle(3, 0x7aaed6, 0.7);
+            g.fillCircle(sx, sy, 26 * s);
+            g.strokeCircle(sx, sy, 26 * s);
+            g.fillCircle(sx, sy - 30 * s, 19 * s);
+            g.strokeCircle(sx, sy - 30 * s, 19 * s);
+            g.fillCircle(sx, sy - 54 * s, 14 * s);
+            g.strokeCircle(sx, sy - 54 * s, 14 * s);
+            g.fillStyle(0x2b2d42, 1);
+            g.fillRect(sx - 15 * s, sy - 68 * s, 30 * s, 5 * s);
+            g.fillRect(sx - 10 * s, sy - 84 * s, 20 * s, 16 * s);
+            g.fillStyle(scarfHex, 1);
+            g.fillRoundedRect(sx - 14 * s, sy - 42 * s, 28 * s, 8 * s, 3);
+            g.fillRect(sx + 4 * s, sy - 38 * s, 7 * s, 18 * s);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(sx - 5 * s, sy - 57 * s, 2.2 * s);
+            g.fillCircle(sx + 5 * s, sy - 57 * s, 2.2 * s);
+            g.fillStyle(0xff7b00, 1);
+            g.fillTriangle(sx, sy - 54 * s, sx + 14 * s, sy - 51 * s, sx, sy - 49 * s);
+            g.lineStyle(3, 0x5c3a21, 1);
+            g.lineBetween(sx - 17 * s, sy - 32 * s, sx - 34 * s, sy - 44 * s);
+            g.lineBetween(sx + 17 * s, sy - 32 * s, sx + 34 * s, sy - 44 * s);
+        };
+
+        const drawBunny = (bx: number, by: number, s: number, furHex: number) => {
+            g.fillStyle(furHex, 1);
+            g.fillEllipse(bx, by, 26 * s, 20 * s);
+            g.fillCircle(bx + 12 * s, by - 10 * s, 10 * s);
+            g.fillEllipse(bx + 9 * s, by - 25 * s, 6 * s, 18 * s);
+            g.fillEllipse(bx + 15 * s, by - 24 * s, 6 * s, 18 * s);
+            g.fillStyle(0xffafcc, 0.9);
+            g.fillEllipse(bx + 9 * s, by - 25 * s, 3 * s, 12 * s);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(bx - 13 * s, by - 2 * s, 5 * s);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(bx + 16 * s, by - 11 * s, 1.8 * s);
+        };
+
+        const drawBuddingTree = (tx: number, ty: number, s: number) => {
+            g.fillStyle(0x5c3a21, 1);
+            g.fillRect(tx - 8 * s, ty, 16 * s, h - ty);
+            g.lineStyle(6 * s, 0x5c3a21, 1);
+            g.lineBetween(tx, ty + 16 * s, tx - 38 * s, ty - 28 * s);
+            g.lineBetween(tx, ty + 8 * s, tx + 40 * s, ty - 34 * s);
+            g.lineBetween(tx, ty + 4 * s, tx - 10 * s, ty - 50 * s);
+            const buds = [
+                { x: -38, y: -28 }, { x: -24, y: -14 }, { x: -46, y: -14 },
+                { x: 40, y: -34 }, { x: 24, y: -20 }, { x: 48, y: -18 },
+                { x: -10, y: -50 }, { x: 6, y: -42 }, { x: -22, y: -40 },
+            ];
+            for (const b of buds) {
+                g.fillStyle(0xff85c0, 0.95);
+                g.fillCircle(tx + b.x * s, ty + b.y * s, 7 * s);
+                g.fillStyle(0xffc8dd, 1);
+                g.fillCircle(tx + (b.x - 1) * s, ty + (b.y - 1) * s, 3.5 * s);
+            }
+        };
+
+        const drawFullTree = (tx: number, ty: number, s: number, leafHex: number, fruitHex?: number) => {
+            g.fillStyle(0x5c3a21, 1);
+            g.fillRect(tx - 10 * s, ty, 20 * s, h - ty);
+            g.fillStyle(leafHex, 0.95);
+            g.fillCircle(tx, ty - 22 * s, 46 * s);
+            g.fillCircle(tx - 32 * s, ty + 4 * s, 36 * s);
+            g.fillCircle(tx + 32 * s, ty + 4 * s, 36 * s);
+            if (fruitHex !== undefined) {
+                g.fillStyle(fruitHex, 1);
+                g.fillCircle(tx - 18 * s, ty - 16 * s, 5 * s);
+                g.fillCircle(tx + 18 * s, ty - 8 * s, 5 * s);
+                g.fillCircle(tx, ty - 34 * s, 5 * s);
+            }
+        };
+
+        const drawPine = (px: number, py: number, s: number, snowTop = false) => {
+            g.fillStyle(0x4a2c18, 1);
+            g.fillRect(px - 7 * s, py + 24 * s, 14 * s, 26 * s);
+            g.fillStyle(0x2d6a4f, 0.95);
+            g.fillTriangle(px, py - 84 * s, px - 34 * s, py, px + 34 * s, py);
+            g.fillTriangle(px, py - 52 * s, px - 42 * s, py + 30 * s, px + 42 * s, py + 30 * s);
+            if (snowTop) {
+                g.fillStyle(0xffffff, 0.92);
+                g.fillTriangle(px, py - 84 * s, px - 14 * s, py - 50 * s, px + 14 * s, py - 50 * s);
+            }
+        };
+
+        const drawPicketFence = (yTop: number) => {
+            g.fillStyle(0xffffff, 0.88);
+            g.fillRect(0, yTop + 14, w, 7);
+            g.fillRect(0, yTop + 34, w, 7);
+            for (let x = 12; x < w; x += 28) {
+                g.fillRect(x, yTop + 4, 12, 46);
+                g.fillTriangle(x, yTop + 4, x + 6, yTop - 6, x + 12, yTop + 4);
+            }
+        };
+
+        switch (levelNumber) {
+            case 1: {
+                g.fillGradientStyle(0xff7aa2, 0xff7aa2, 0xffe066, 0xffe066, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffb3c6, 0.45);
+                g.fillEllipse(w * 0.5, h * 0.72, w * 1.1, h * 0.4);
+                g.fillStyle(0xffe066, 0.35);
+                g.fillCircle(w * 0.5, h * 0.56, Math.min(w, h) * 0.22);
+                g.fillStyle(0xffd43b, 0.95);
+                g.fillCircle(w * 0.5, h * 0.56, Math.min(w, h) * 0.11);
+                g.fillStyle(0x95d5b2, 0.85);
+                g.fillCircle(w * 0.22, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x52b788, 0.92);
+                g.fillCircle(w * 0.8, h * 1.05, Math.max(w, h) * 0.45);
+                break;
+            }
+            case 2: {
+                g.fillGradientStyle(0x74c0fc, 0x74c0fc, 0xd8f3dc, 0xd8f3dc, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x80ed99, 0.88);
+                g.fillRect(0, h * 0.72, w, h * 0.28);
+                drawPicketFence(h * 0.69);
+                drawBuddingTree(w * 0.16, h * 0.64, 1.15);
+                drawBuddingTree(w * 0.84, h * 0.62, 1.25);
+                drawBunny(w * 0.35, h * 0.85, 1.15, 0xffffff);
+                drawBunny(w * 0.64, h * 0.89, 0.95, 0xf3d5b5);
+                break;
+            }
+            case 3: {
+                g.fillGradientStyle(0x64dfdf, 0x64dfdf, 0xfff3bf, 0xfff3bf, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x7bed9f, 0.82);
+                g.fillCircle(w * 0.25, h * 1.04, Math.max(w, h) * 0.42);
+                g.fillStyle(0x2ed573, 0.9);
+                g.fillCircle(w * 0.78, h * 1.06, Math.max(w, h) * 0.45);
+                const topMargin = this.getTopMargin();
+                const cx = w / 2;
+                const cy = topMargin + Math.max(200, h - topMargin) / 2;
+                const flowerRadius = Math.max(42, this.bubbleSize * 0.5);
+                g.lineStyle(16, 0x2eb82e, 0.95);
+                g.lineBetween(cx, cy, cx, h);
+                g.fillStyle(0x2eb82e, 0.95);
+                g.fillEllipse(cx - 38, cy + 78, 60, 26);
+                g.fillEllipse(cx + 38, cy + 122, 60, 26);
+                g.fillStyle(0xffd43b, 1);
+                g.lineStyle(6, 0xf59f00, 1);
+                g.fillCircle(cx, cy, flowerRadius);
+                g.strokeCircle(cx, cy, flowerRadius);
+                break;
+            }
+            case 4: {
+                g.fillGradientStyle(0x4ea8de, 0x4ea8de, 0xcaffbf, 0xcaffbf, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffd43b, 0.92);
+                g.fillCircle(w * 0.2, h * 0.2, Math.min(w, h) * 0.085);
+                g.fillStyle(0x52b788, 0.88);
+                g.fillCircle(w * 0.22, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x40916c, 0.94);
+                g.fillCircle(w * 0.78, h * 1.04, Math.max(w, h) * 0.46);
+                const meadowBlooms = [
+                    { x: w * 0.14, y: h * 0.72, color: 0xff85c0, isDandelion: false },
+                    { x: w * 0.34, y: h * 0.77, color: 0xffffff, isDandelion: true },
+                    { x: w * 0.68, y: h * 0.73, color: 0xffe14d, isDandelion: false },
+                    { x: w * 0.86, y: h * 0.78, color: 0xffffff, isDandelion: true },
+                ];
+                for (const mb of meadowBlooms) {
+                    g.lineStyle(5, 0x2b9348, 0.95);
+                    g.lineBetween(mb.x, mb.y, mb.x, h);
+                    if (mb.isDandelion) {
+                        g.fillStyle(0xffffff, 0.45);
+                        g.fillCircle(mb.x, mb.y, 26);
+                        g.fillStyle(0xffffff, 0.92);
+                        for (let a = 0; a < 10; a++) {
+                            const ang = (a / 10) * Math.PI * 2;
+                            g.lineStyle(2, 0xffffff, 0.85);
+                            g.lineBetween(mb.x, mb.y, mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24);
+                            g.fillCircle(mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24, 3.5);
+                        }
+                        g.fillStyle(0xd9a05b, 1);
+                        g.fillCircle(mb.x, mb.y, 5);
+                    } else {
+                        for (let p = 0; p < 6; p++) {
+                            const ang = (p / 6) * Math.PI * 2;
+                            g.fillStyle(mb.color, 0.95);
+                            g.fillCircle(mb.x + Math.cos(ang) * 16, mb.y + Math.sin(ang) * 16, 11);
+                        }
+                        g.fillStyle(0xffd43b, 1);
+                        g.fillCircle(mb.x, mb.y, 10);
+                    }
+                }
+                break;
+            }
+            case 5: {
+                g.fillGradientStyle(0x3d526b, 0x3d526b, 0x627d98, 0x627d98, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x2d6a4f, 0.82);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x1b4332, 0.92);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+                const cloudY = h * 0.16;
+                g.fillStyle(0x334155, 0.92);
+                for (let cx = 0; cx <= w + 60; cx += 90) {
+                    g.fillCircle(cx, cloudY, 54);
+                    g.fillCircle(cx + 42, cloudY - 14, 46);
+                }
+                g.lineStyle(4, 0xffe066, 0.88);
+                g.beginPath();
+                g.moveTo(w * 0.72, cloudY + 28);
+                g.lineTo(w * 0.68, cloudY + 62);
+                g.lineTo(w * 0.74, cloudY + 64);
+                g.lineTo(w * 0.67, cloudY + 106);
+                g.strokePath();
+                g.lineStyle(2, 0xbde0fe, 0.34);
+                for (let i = 0; i < 36; i++) {
+                    const rx = ((i * 157 + 23) % 100) * 0.01 * w;
+                    const ry = ((i * 223 + 41) % 90) * 0.01 * h;
+                    g.lineBetween(rx, ry, rx - 8, ry + 26);
+                }
+                break;
+            }
+            case 6: {
+                g.fillGradientStyle(0x1e88e5, 0x1e88e5, 0x90e0ef, 0x90e0ef, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffd43b, 0.96);
+                g.fillCircle(w * 0.5, h * 0.16, Math.min(w, h) * 0.09);
+                g.fillStyle(0x2eb82e, 0.9);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.45);
+                g.fillStyle(0x228b22, 0.94);
+                g.fillCircle(w * 0.78, h * 1.04, Math.max(w, h) * 0.46);
+                g.fillStyle(0x00b4d8, 0.82);
+                g.fillEllipse(w * 0.5, h * 0.92, w * 0.52, h * 0.13);
+                drawFullTree(w * 0.16, h * 0.68, 1.15, 0x2b9348);
+                drawFullTree(w * 0.85, h * 0.7, 1.05, 0x55a630);
+                break;
+            }
+            case 7: {
+                g.fillGradientStyle(0x48cae4, 0x48cae4, 0xffe5b4, 0xffe5b4, 1);
+                g.fillRect(0, 0, w, h);
+                const rbColors = [0xff595e, 0xff924c, 0xffca3a, 0x8ac926, 0x1982c4, 0x6a4c93];
+                const rbR = Math.max(w, h) * 0.48;
+                for (let i = 0; i < rbColors.length; i++) {
+                    g.lineStyle(12, rbColors[i], 0.48);
+                    g.beginPath();
+                    g.arc(w * 0.5, h * 0.72, rbR - i * 11, Math.PI, 0, false);
+                    g.strokePath();
+                }
+                g.fillStyle(0x52b788, 0.92);
+                g.fillRect(0, h * 0.75, w, h * 0.25);
+                drawPicketFence(h * 0.71);
+                break;
+            }
+            case 8: {
+                g.fillGradientStyle(0x9d4edd, 0x9d4edd, 0xff7b54, 0xff7b54, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffbe0b, 0.45);
+                g.fillEllipse(w * 0.5, h * 0.68, w, h * 0.32);
+                g.fillStyle(0xffd166, 0.95);
+                g.fillCircle(w * 0.5, h * 0.62, Math.min(w, h) * 0.13);
+                g.fillStyle(0x3c096c, 0.85);
+                g.fillRect(0, h * 0.68, w, h * 0.32);
+                g.fillStyle(0xff9f1c, 0.55);
+                g.fillEllipse(w * 0.5, h * 0.79, w * 0.42, h * 0.08);
+                g.fillStyle(0x240046, 0.95);
+                g.fillCircle(w * 0.12, h * 1.0, Math.max(w, h) * 0.36);
+                g.fillCircle(w * 0.88, h * 1.0, Math.max(w, h) * 0.36);
+                break;
+            }
+            case 9: {
+                g.fillGradientStyle(0x241438, 0x241438, 0x6b2d5c, 0x6b2d5c, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffffff, 0.82);
+                for (let i = 0; i < 28; i++) {
+                    g.fillCircle(((i * 197 + 41) % 100) * 0.01 * w, ((i * 271 + 19) % 70) * 0.01 * h, (i % 2) + 1.2);
+                }
+                const mr = Math.min(w, h) * 0.085;
+                g.fillStyle(0xfff9db, 0.95);
+                g.fillCircle(w * 0.76, h * 0.18, mr);
+                g.fillStyle(0x241438, 1);
+                g.fillCircle(w * 0.76 + mr * 0.38, h * 0.18 - mr * 0.25, mr * 0.85);
+                g.fillStyle(0x1b4332, 0.9);
+                g.fillCircle(w * 0.24, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x0f2e22, 0.96);
+                g.fillCircle(w * 0.8, h * 1.05, Math.max(w, h) * 0.46);
+                break;
+            }
+            case 10: {
+                g.fillGradientStyle(0x0b132b, 0x0b132b, 0x1c2541, 0x1c2541, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffffff, 0.85);
+                for (let i = 0; i < 32; i++) {
+                    g.fillCircle(((i * 173 + 11) % 100) * 0.01 * w, ((i * 241 + 33) % 68) * 0.01 * h, (i % 3) + 1);
+                }
+                g.fillStyle(0x081c15, 0.95);
+                g.fillRect(0, h * 0.76, w, h * 0.24);
+                for (let i = 0; i < 8; i++) {
+                    const cx = w * (0.08 + i * 0.12);
+                    g.lineStyle(4, 0x1b4332, 1);
+                    g.lineBetween(cx, h, cx + (i % 2 === 0 ? -6 : 6), h * 0.66);
+                    g.fillStyle(0x582f0e, 1);
+                    g.fillEllipse(cx + (i % 2 === 0 ? -6 : 6), h * 0.69, 8, 22);
+                    g.fillStyle(0xffe14d, 0.55);
+                    g.fillCircle(cx + 12, h * (0.72 + (i % 3) * 0.05), 7);
+                }
+                break;
+            }
+            case 11: {
+                g.fillGradientStyle(0xffb703, 0xffb703, 0xffe8b6, 0xffe8b6, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xe09f3e, 0.88);
+                g.fillCircle(w * 0.24, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0xbc6c25, 0.92);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+                drawFullTree(w * 0.18, h * 0.72, 1.05, 0xe63946);
+                drawFullTree(w * 0.82, h * 0.68, 1.2, 0xf77f00);
+                break;
+            }
+            case 12: {
+                const horizonY = h * 0.46;
+                g.fillGradientStyle(0xffe066, 0xffe066, 0xf6bd60, 0xf6bd60, 1);
+                g.fillRect(0, 0, w, horizonY + 12);
+                g.fillGradientStyle(0x6c3f1d, 0x6c3f1d, 0x3d220e, 0x3d220e, 1);
+                g.fillRect(0, horizonY, w, h - horizonY);
+                g.fillStyle(0xc89666, 0.95);
+                g.fillPoints([
+                    { x: w * 0.47, y: horizonY }, { x: w * 0.53, y: horizonY },
+                    { x: w * 0.80, y: h }, { x: w * 0.20, y: h },
+                ], true);
+                const trunks = [
+                    { x: w * 0.41, baseY: h * 0.53, w: 16, c: 0x4a2c18 },
+                    { x: w * 0.59, baseY: h * 0.53, w: 16, c: 0x4a2c18 },
+                    { x: w * 0.33, baseY: h * 0.62, w: 26, c: 0x52311b },
+                    { x: w * 0.67, baseY: h * 0.62, w: 26, c: 0x52311b },
+                    { x: w * 0.23, baseY: h * 0.75, w: 42, c: 0x5c3a21 },
+                    { x: w * 0.77, baseY: h * 0.75, w: 42, c: 0x5c3a21 },
+                    { x: w * 0.13, baseY: h * 0.89, w: 62, c: 0x4e2f1a },
+                    { x: w * 0.87, baseY: h * 0.89, w: 62, c: 0x4e2f1a },
+                    { x: w * 0.02, baseY: h * 1.02, w: 86, c: 0x3b2212 },
+                    { x: w * 0.98, baseY: h * 1.02, w: 86, c: 0x3b2212 },
+                ];
+                for (const tr of trunks) {
+                    g.fillStyle(tr.c, 1);
+                    g.fillRect(tr.x - tr.w / 2, 0, tr.w, tr.baseY);
+                }
+                const canopyPuffs = [
+                    { x: w * 0.08, y: h * 0.08, r: 95, c: 0x9b2226 },
+                    { x: w * 0.24, y: h * 0.05, r: 85, c: 0xca6702 },
+                    { x: w * 0.40, y: h * 0.04, r: 72, c: 0xee9b00 },
+                    { x: w * 0.60, y: h * 0.04, r: 72, c: 0xd62828 },
+                    { x: w * 0.76, y: h * 0.05, r: 85, c: 0xf77f00 },
+                    { x: w * 0.92, y: h * 0.08, r: 95, c: 0x9b2226 },
+                    { x: w * 0.14, y: h * 0.22, r: 82, c: 0xf77f00 },
+                    { x: w * 0.86, y: h * 0.22, r: 82, c: 0xe63946 },
+                ];
+                for (const cp of canopyPuffs) {
+                    g.fillStyle(cp.c, 0.94);
+                    g.fillCircle(cp.x, cp.y, Math.max(cp.r, Math.min(w, h) * (cp.r / 420)));
+                }
+                break;
+            }
+            case 13: {
+                g.fillGradientStyle(0x6b2d5c, 0x6b2d5c, 0xf77f00, 0xf77f00, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xfcbf49, 0.92);
+                g.fillCircle(w * 0.5, h * 0.64, Math.min(w, h) * 0.13);
+                g.fillStyle(0xbc6c25, 0.92);
+                g.fillRect(0, h * 0.72, w, h * 0.28);
+                g.fillStyle(0x7f1d1d, 0.95);
+                g.fillRect(w * 0.12, h * 0.62, 68, 48);
+                g.fillTriangle(w * 0.10, h * 0.62, w * 0.12 + 34, h * 0.52, w * 0.12 + 76, h * 0.62);
+                g.fillStyle(0xe9c46a, 0.96);
+                g.fillCircle(w * 0.72, h * 0.84, 22);
+                g.fillCircle(w * 0.84, h * 0.86, 24);
+                break;
+            }
+            case 14: {
+                g.fillGradientStyle(0x72efdd, 0x72efdd, 0xffe5b4, 0xffe5b4, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x90be6d, 0.9);
+                g.fillRect(0, h * 0.72, w, h * 0.28);
+                drawFullTree(w * 0.18, h * 0.68, 1.0, 0x43aa8b, 0xe63946);
+                drawFullTree(w * 0.5, h * 0.65, 0.9, 0x577590, 0xe63946);
+                drawFullTree(w * 0.82, h * 0.68, 1.05, 0x43aa8b, 0xe63946);
+                g.lineStyle(5, 0xffffff, 0.45);
+                for (let r = 0; r < 3; r++) {
+                    const ry = h * (0.22 + r * 0.13);
+                    g.lineBetween(w * 0.08, ry, w * 0.68, ry - 18);
+                }
+                break;
+            }
+            case 15: {
+                g.fillGradientStyle(0x2b2d42, 0x2b2d42, 0x5c677d, 0x5c677d, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x3a2e39, 0.92);
+                g.fillCircle(w * 0.24, h * 1.03, Math.max(w, h) * 0.44);
+                g.fillStyle(0x23192d, 0.95);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+                g.fillStyle(0x1f2937, 0.94);
+                for (let cx = 0; cx <= w + 60; cx += 88) {
+                    g.fillCircle(cx, h * 0.15, 56);
+                }
+                g.lineStyle(4, 0xffe066, 0.92);
+                for (const lx of [w * 0.28, w * 0.74]) {
+                    g.beginPath();
+                    g.moveTo(lx, h * 0.2);
+                    g.lineTo(lx - 14, h * 0.29);
+                    g.lineTo(lx + 6, h * 0.3);
+                    g.lineTo(lx - 10, h * 0.4);
+                    g.strokePath();
+                }
+                break;
+            }
+            case 16: {
+                g.fillGradientStyle(0x2b5876, 0x2b5876, 0x5c8ab5, 0x5c8ab5, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xa8c5da, 0.94);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0x8fb3ce, 0.96);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+                drawPine(w * 0.14, h * 0.76, 1.0, true);
+                drawPine(w * 0.86, h * 0.76, 1.05, true);
+                drawSnowman(w * 0.52, h * 0.86, 1.15, 0xe63946);
+                break;
+            }
+            case 17: {
+                g.fillGradientStyle(0x3a6073, 0x3a6073, 0x6b90a8, 0x6b90a8, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xb8d4e3, 0.95);
+                g.fillRect(0, h * 0.74, w, h * 0.26);
+                g.fillStyle(0x5c3a21, 1);
+                g.fillRect(w * 0.36, h * 0.62, 86, 56);
+                g.fillStyle(0xffffff, 0.96);
+                g.fillTriangle(w * 0.33, h * 0.62, w * 0.36 + 43, h * 0.50, w * 0.36 + 96, h * 0.62);
+                g.fillStyle(0xffd43b, 0.96);
+                g.fillRect(w * 0.36 + 32, h * 0.67, 22, 20);
+                drawPine(w * 0.12, h * 0.72, 1.1, true);
+                drawSnowman(w * 0.24, h * 0.86, 0.95, 0x4ea8de);
+                drawSnowman(w * 0.80, h * 0.85, 1.05, 0xe63946);
+                break;
+            }
+            case 18: {
+                g.fillGradientStyle(0x0b132b, 0x0b132b, 0x2b4570, 0x2b4570, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffffff, 0.85);
+                for (let i = 0; i < 28; i++) {
+                    g.fillCircle(((i * 197 + 23) % 100) * 0.01 * w, ((i * 251 + 17) % 62) * 0.01 * h, 1.4);
+                }
+                const mr = Math.min(w, h) * 0.085;
+                g.fillStyle(0xfff9db, 0.96);
+                g.fillCircle(w * 0.78, h * 0.18, mr);
+                g.fillStyle(0x0b132b, 1);
+                g.fillCircle(w * 0.78 + mr * 0.36, h * 0.18 - mr * 0.22, mr * 0.85);
+                g.fillStyle(0x415a77, 0.9);
+                g.fillTriangle(0, h, w * 0.28, h * 0.56, w * 0.6, h);
+                g.fillTriangle(w * 0.38, h, w * 0.76, h * 0.52, w * 1.05, h);
+                drawSnowman(w * 0.22, h * 0.87, 1.05, 0x90e0ef);
+                break;
+            }
+            case 19: {
+                g.fillGradientStyle(0x3f37c9, 0x3f37c9, 0x90e0ef, 0x90e0ef, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xb8c9e0, 0.94);
+                g.fillRect(0, h * 0.73, w, h * 0.27);
+                g.fillStyle(0x90e0ef, 0.92);
+                g.fillEllipse(w * 0.5, h * 0.88, w * 0.6, h * 0.14);
+                g.lineStyle(3, 0xffffff, 0.75);
+                g.lineBetween(w * 0.36, h * 0.86, w * 0.46, h * 0.84);
+                g.lineBetween(w * 0.54, h * 0.90, w * 0.64, h * 0.88);
+                drawPine(w * 0.14, h * 0.73, 1.05, true);
+                drawSnowman(w * 0.84, h * 0.85, 1.05, 0xff85c0);
+                break;
+            }
+            default: {
+                g.fillGradientStyle(0x0b2545, 0x0b2545, 0x1d4e89, 0x1d4e89, 1);
+                g.fillRect(0, 0, w, h);
+                const auroraColors = [0x06d6a0, 0x4cc9f0, 0xb5179e];
+                for (let i = 0; i < auroraColors.length; i++) {
+                    g.fillStyle(auroraColors[i], 0.22);
+                    g.fillEllipse(w * (0.3 + i * 0.22), h * (0.24 + i * 0.06), w * 0.7, h * 0.18);
+                }
+                g.fillStyle(0x335c81, 0.92);
+                g.fillTriangle(0, h, w * 0.26, h * 0.54, w * 0.56, h);
+                g.fillTriangle(w * 0.42, h, w * 0.76, h * 0.48, w * 1.06, h);
+                g.fillStyle(0xe0fbfc, 0.9);
+                g.fillTriangle(w * 0.26, h * 0.54, w * 0.18, h * 0.67, w * 0.34, h * 0.67);
+                g.fillTriangle(w * 0.76, h * 0.48, w * 0.67, h * 0.63, w * 0.85, h * 0.63);
+                g.lineStyle(4, 0xffffff, 0.45);
+                for (let r = 0; r < 3; r++) {
+                    g.lineBetween(w * 0.1, h * (0.24 + r * 0.12), w * 0.68, h * (0.20 + r * 0.12));
+                }
+                break;
+            }
+        }
+    }
+
+    private drawWorld2Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
+        const skyPalettes: [number, number][] = [
+            [0x4ea8de, 0x90e0ef], [0x0077b6, 0x48cae4], [0xff7b54, 0xffd166],
+            [0x2b2d42, 0x5c677d], [0x1b263b, 0x415a77], [0x00b4d8, 0xcaf0f8],
+            [0x3a0ca3, 0x7209b7], [0x1d3557, 0x457b9d],
+        ];
+        const [skyTop, skyBot] = skyPalettes[(levelNumber - 1) % skyPalettes.length];
+        g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
+        g.fillRect(0, 0, w, h);
+
+        const seaTop = h * (0.58 + (levelNumber % 3) * 0.04);
+        const seaColors = [0x023e8a, 0x005f73, 0x0a9396, 0x03045e];
+        g.fillStyle(seaColors[levelNumber % seaColors.length], 0.78);
+        g.fillRect(0, seaTop, w, h - seaTop);
+
+        const drawPirateShip = (sx: number, sy: number, dir: number, sailHex: number, flagHex: number) => {
+            g.fillStyle(0x5c3a21, 0.94);
+            g.fillPoints([
+                { x: sx - 56, y: sy - 12 }, { x: sx + 56, y: sy - 12 },
+                { x: sx + 36, y: sy + 16 }, { x: sx - 36, y: sy + 16 },
+            ], true);
+            g.fillStyle(0x3d2412, 1);
+            g.fillRect(sx - 3, sy - 86, 6, 76);
+            g.fillStyle(sailHex, 0.92);
+            g.fillPoints([
+                { x: sx + 2 * dir, y: sy - 80 },
+                { x: sx + 44 * dir, y: sy - 48 },
+                { x: sx + 2 * dir, y: sy - 18 },
+            ], true);
+            g.fillStyle(flagHex, 0.95);
+            g.fillRect(sx - 2, sy - 98, 22 * dir, 13);
+        };
+
+        if (this.bubbleStyle === 'cannonball') {
+            const leftX = w * 0.2;
+            const rightX = w * 0.8;
+            const sy = seaTop + 6;
+            drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111);
+            drawPirateShip(rightX, sy, -1, 0xffd166, 0x9b2226);
+            for (const fx of [leftX + 44, rightX - 44]) {
+                g.fillStyle(0xffffff, 0.65);
+                g.fillCircle(fx, sy - 14, 16);
+                g.fillStyle(0xff9f1c, 0.9);
+                g.fillCircle(fx, sy - 12, 9);
+            }
+            const midX = w * 0.5;
+            g.lineStyle(3, 0xffffff, 0.4);
+            g.beginPath();
+            g.moveTo(leftX + 44, sy - 14);
+            g.lineTo(midX, sy - 95);
+            g.lineTo(rightX - 36, sy - 28);
+            g.strokePath();
+        } else {
+            const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
+            drawPirateShip(shipX, seaTop + 6, levelNumber % 2 === 1 ? 1 : -1, 0xffffff, 0x111111);
+            if (levelNumber % 3 === 0) {
+                const ix = w - shipX;
+                g.fillStyle(0xe9c46a, 0.95);
+                g.fillEllipse(ix, seaTop + 10, 120, 32);
+                g.fillStyle(0x5c3a21, 1);
+                g.fillRect(ix - 4, seaTop - 48, 8, 52);
+                g.fillStyle(0x2a9d8f, 0.95);
+                g.fillEllipse(ix - 18, seaTop - 48, 36, 14);
+                g.fillEllipse(ix + 18, seaTop - 48, 36, 14);
+            } else if (levelNumber % 3 === 1) {
+                const mx = w - shipX;
+                g.fillStyle(0x06d6a0, 0.85);
+                for (let k = -1; k <= 1; k++) {
+                    g.fillEllipse(mx + k * 24, seaTop, 14, 46);
+                }
+            } else {
+                const vx = w * 0.5;
+                g.fillStyle(0x3d2c2e, 0.85);
+                g.fillTriangle(vx - 70, seaTop + 6, vx, seaTop - 78, vx + 70, seaTop + 6);
+                g.fillStyle(0xff5400, 0.85);
+                g.fillCircle(vx, seaTop - 78, 10);
+            }
+        }
+
+        g.fillStyle(0x0096c7, 0.55);
+        for (let x = -20; x <= w + 40; x += 64) {
+            g.fillCircle(x + ((levelNumber * 17) % 30), h * 0.86, 42);
+        }
+        g.fillStyle(0x03045e, 0.6);
+        for (let x = 10; x <= w + 40; x += 68) {
+            g.fillCircle(x, h * 0.97, 46);
+        }
+    }
+
+    private drawWorld3Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
+        const themes: [number, number, number][] = [
+            [0xff7b54, 0x6b2d5c, 0x3d2352], [0xf77f00, 0xd62828, 0x540b0e],
+            [0x4ea8de, 0xb8e994, 0x2d6a4f], [0x3a5a9b, 0x74b9ff, 0x1d3557],
+            [0x7209b7, 0xf72585, 0x240046],
+        ];
+        const [top, bot, peak] = themes[(levelNumber - 1) % themes.length];
+        g.fillGradientStyle(top, top, bot, bot, 1);
+        g.fillRect(0, 0, w, h);
+
+        const t = (levelNumber - 1) / 19;
+        g.fillStyle(0xffd166, 0.85);
+        g.fillCircle(w * (0.2 + (levelNumber % 5) * 0.15), h * (0.25 + t * 0.3), Math.min(w, h) * 0.13);
+
+        const peakShift = ((levelNumber % 4) - 1.5) * w * 0.05;
+        g.fillStyle(peak, 0.84);
+        g.fillTriangle(0, h, w * 0.25 + peakShift, h * 0.52, w * 0.56, h);
+        g.fillTriangle(w * 0.4, h, w * 0.75 - peakShift, h * 0.46, w * 1.05, h);
+
+        if (levelNumber % 2 === 0) {
+            const wx = w * 0.25 + peakShift;
+            const wy = h * 0.54;
+            g.fillStyle(0xffffff, 0.85);
+            g.fillRect(wx - 4, wy - 44, 8, 44);
+            g.lineStyle(4, 0xffffff, 0.9);
+            g.lineBetween(wx - 22, wy - 64, wx + 22, wy - 24);
+            g.lineBetween(wx - 22, wy - 24, wx + 22, wy - 64);
+        } else {
+            g.lineStyle(3, 0xffffff, 0.35);
+            g.strokeEllipse(w * 0.5, h * 0.34, w * 0.44, 34);
+            g.strokeEllipse(w * 0.5, h * 0.44, w * 0.28, 22);
+        }
+    }
+
+    private drawWorld4Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
+        const cosmicPalettes: [number, number, number, number][] = [
+            [0x10002b, 0x3c096c, 0xf72585, 0x4cc9f0],
+            [0x03045e, 0x0077b6, 0x06d6a0, 0xffe14d],
+            [0x240046, 0x7b2cbf, 0xff9f1c, 0x90e0ef],
+            [0x0b132b, 0x1c2541, 0x7209b7, 0x48cae4],
+        ];
+        const [top, bot, neb, planet] = cosmicPalettes[(levelNumber - 1) % cosmicPalettes.length];
+        g.fillGradientStyle(top, top, bot, bot, 1);
+        g.fillRect(0, 0, w, h);
+
+        g.fillStyle(0xffffff, 0.8);
+        for (let i = 0; i < 30; i++) {
+            const sx = ((i * 197 + levelNumber * 37) % 100) * 0.01 * w;
+            const sy = ((i * 313 + levelNumber * 53) % 100) * 0.01 * h;
+            g.fillCircle(sx, sy, (i % 3) + 1.2);
+        }
+        const px = w * (0.2 + (levelNumber % 5) * 0.15);
+        const py = h * (0.26 + (levelNumber % 3) * 0.18);
+        g.fillStyle(neb, 0.22);
+        g.fillCircle(px, py, Math.min(w, h) * 0.28);
+        g.fillStyle(planet, 0.45);
+        g.fillCircle(w - px, h * 0.72, Math.min(w, h) * 0.09);
+        if (levelNumber % 2 === 0) {
+            g.lineStyle(4, 0xffffff, 0.35);
+            g.strokeEllipse(w - px, h * 0.72, Math.min(w, h) * 0.26, Math.min(w, h) * 0.07);
+        }
     }
 
     private assignBubbleVelocity(bubble: Sprite) {
