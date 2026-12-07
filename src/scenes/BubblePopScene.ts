@@ -2040,7 +2040,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     x: c + dx * cos - dy * sin,
                     y: c + dx * sin + dy * cos,
                 });
-                const pts = [rot(0, 0), rot(12, -88), rot(84, -46)];
+                const pts = [rot(0, 0), rot(14, -108), rot(104, -56)];
                 g.fillStyle(0xffffff, i % 2 === 0 ? 0.98 : 0.78);
                 g.lineStyle(7, 0x000000, 0.24);
                 g.fillPoints(pts, true);
@@ -2048,8 +2048,8 @@ export default class BubblePopScene extends Phaser.Scene {
             }
             g.fillStyle(0xffe14d, 1);
             g.lineStyle(6, 0x000000, 0.25);
-            g.fillCircle(c, c, 22);
-            g.strokeCircle(c, c, 22);
+            g.fillCircle(c, c, 26);
+            g.strokeCircle(c, c, 26);
         });
 
         // Dandelion seed puff (white floating parachute seed)

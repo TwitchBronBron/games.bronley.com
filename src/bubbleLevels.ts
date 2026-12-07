@@ -328,7 +328,7 @@ function buildBubbleLevels(): BubbleLevel[] {
       if (worldId === 1) {
         bubbleCount = Math.round(10 + t * 8); // 10..18
         moveSpeed = Math.round(24 + t * 48); // 24..72 px/s
-        sizeScale = r === 9 ? 1.32 : r === 5 ? 1.18 : 1.0;
+        sizeScale = r === 9 ? 1.32 : r === 20 ? 1.28 : 1.18;
         starMaxMisses = [0, 2];
       } else if (worldId === 2) {
         bubbleCount = Math.round(22 + t * 20); // 22..42
