@@ -35,7 +35,8 @@ export type BubbleStyle =
   | 'raindrop'
   | 'leaf'
   | 'snowflake'
-  | 'firefly';
+  | 'firefly'
+  | 'dandelion';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
@@ -126,8 +127,8 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
     return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
   }
-  if (t.includes('firefly') || t.includes('fireflies')) {
-    return { bubbleStyle: 'firefly', civilianStyle: 'smiley' };
+  if (t.includes('bee') || t.includes('dandelion')) {
+    return [0xffffff, 0xf8f9fa, 0xfff9db];
   }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
@@ -176,6 +177,9 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   const t = title.toLowerCase();
   if (t.includes('firefly') || t.includes('fireflies')) {
     return { bubbleStyle: 'firefly', civilianStyle: 'smiley' };
+  }
+  if (t.includes('bee') || t.includes('dandelion')) {
+    return { bubbleStyle: 'dandelion', civilianStyle: 'bee' };
   }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };

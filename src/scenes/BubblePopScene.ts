@@ -351,14 +351,16 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.x = cx + Math.cos(ang) * spanX * 0.85;
                     bubble.y = cy + Math.sin(ang) * spanY * 0.85;
                 } else if (this.currentFormation === 'spiral' && this.bubbleStyle === 'flower') {
-                    // Petals arranged in rings around the giant center flower
-                    const ringIdx = idx < 8 ? 0 : 1;
-                    const countInRing = ringIdx === 0 ? Math.min(8, totalToPlace) : Math.max(1, totalToPlace - 8);
-                    const posInRing = ringIdx === 0 ? idx : idx - 8;
-                    const ang = (posInRing / countInRing) * Math.PI * 2 + ringIdx * 0.35;
-                    const rad = this.bubbleSize * (ringIdx === 0 ? 0.9 : 1.75);
-                    bubble.x = cx + Math.cos(ang) * rad;
-                    bubble.y = cy + Math.sin(ang) * rad;
+                    // Petals arranged evenly around 3 flowers, all the same size
+                    const flowers = this.getFlowerSpiralCenters();
+                    const flowerIdx = idx % flowers.length;
+                    const posInFlower = Math.floor(idx / flowers.length);
+                    const countInFlower = Math.floor((totalToPlace - 1 - flowerIdx) / flowers.length) + 1;
+                    const ang = (posInFlower / countInFlower) * Math.PI * 2 - Math.PI / 2;
+                    const rad = this.bubbleSize * 0.72;
+                    const fc = flowers[flowerIdx];
+                    bubble.x = fc.x + Math.cos(ang) * rad;
+                    bubble.y = fc.y + Math.sin(ang) * rad;
                     (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
@@ -714,6 +716,16 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.setAngle(Math.sin(time * 0.005 + phase) * 14);
             }
 
+            if (this.bubbleStyle === 'dandelion' && !b.isCivilian) {
+                bubble.setAngle(Math.sin(time * 0.003 + phase) * 18);
+            }
+
+            if (b.isCivilian && this.civilianStyle === 'bee' && b.baseScale) {
+                const buzz = 0.88 + 0.14 * Math.abs(Math.sin(time * 0.025 + phase));
+                bubble.setScale(b.baseScale, b.baseScale * buzz);
+                bubble.setAngle(Math.sin(time * 0.008 + phase) * 12);
+            }
+
             if (this.currentModifier === 'peekaboo') {
                 const wave = 0.5 + 0.5 * Math.sin(time * 0.0032 + phase);
                 bubble.setAlpha(wave < 0.25 ? 0.05 : Math.min(1, wave * 1.15));
@@ -743,6 +755,24 @@ export default class BubblePopScene extends Phaser.Scene {
         g.arc(0, r * 0.05, r * 0.55, Phaser.Math.DegToRad(15), Phaser.Math.DegToRad(165), false);
         g.strokePath();
         return g;
+    }
+
+    private getFlowerSpiralCenters(): { x: number; y: number }[] {
+        const topMargin = this.getTopMargin();
+        const half = this.bubbleSize / 2;
+        const minX = half;
+        const maxX = Math.max(half + 1, this.gameWidth - half);
+        const minY = topMargin + half;
+        const maxY = Math.max(minY + 1, this.gameHeight - half);
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        const spanX = Math.max(40, (maxX - minX) * 0.42);
+        const spanY = Math.max(40, (maxY - minY) * 0.42);
+        return [
+            { x: cx - spanX * 0.52, y: cy + spanY * 0.14 },
+            { x: cx, y: cy - spanY * 0.22 },
+            { x: cx + spanX * 0.52, y: cy + spanY * 0.14 },
+        ];
     }
 
     private drawWorldBackground(worldId: number, levelNumber: number) {
@@ -855,7 +885,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
-            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || this.bubbleStyle === 'firefly' || levelNumber >= 18) {
+            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || this.bubbleStyle === 'firefly') {
                 // Night / Dusk sky with crescent moon, twinkling stars, and dark grass
                 const isDusk = this.currentModifier === 'civilians' || levelNumber === 13;
                 const skyTop = isDusk ? 0x241438 : 0x0b132b;
@@ -954,20 +984,58 @@ export default class BubblePopScene extends Phaser.Scene {
                 }
             }
 
-            // Giant flower center & stem when petals are flopping off it
+            // Background flowers & dandelions for Meadow Bees
+            if (this.bubbleStyle === 'dandelion' || this.civilianStyle === 'bee') {
+                const meadowBlooms = [
+                    { x: w * 0.16, y: h * 0.72, color: 0xff85c0, isDandelion: false },
+                    { x: w * 0.34, y: h * 0.78, color: 0xffffff, isDandelion: true },
+                    { x: w * 0.72, y: h * 0.74, color: 0xffe14d, isDandelion: false },
+                    { x: w * 0.86, y: h * 0.79, color: 0xffffff, isDandelion: true },
+                ];
+                for (const mb of meadowBlooms) {
+                    g.lineStyle(5, 0x2b9348, 0.9);
+                    g.lineBetween(mb.x, mb.y, mb.x, h);
+                    g.fillStyle(0x2b9348, 0.9);
+                    g.fillEllipse(mb.x - 14, mb.y + 42, 24, 10);
+                    g.fillEllipse(mb.x + 14, mb.y + 62, 24, 10);
+                    if (mb.isDandelion) {
+                        g.fillStyle(0xffffff, 0.45);
+                        g.fillCircle(mb.x, mb.y, 26);
+                        g.fillStyle(0xffffff, 0.9);
+                        for (let a = 0; a < 10; a++) {
+                            const ang = (a / 10) * Math.PI * 2;
+                            g.lineStyle(2, 0xffffff, 0.85);
+                            g.lineBetween(mb.x, mb.y, mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24);
+                            g.fillCircle(mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24, 3.5);
+                        }
+                        g.fillStyle(0xd9a05b, 1);
+                        g.fillCircle(mb.x, mb.y, 5);
+                    } else {
+                        for (let p = 0; p < 6; p++) {
+                            const ang = (p / 6) * Math.PI * 2;
+                            g.fillStyle(mb.color, 0.95);
+                            g.fillCircle(mb.x + Math.cos(ang) * 16, mb.y + Math.sin(ang) * 16, 11);
+                        }
+                        g.fillStyle(0xffd43b, 1);
+                        g.fillCircle(mb.x, mb.y, 10);
+                    }
+                }
+            }
+
+            // 3 flowers with stems & centers when petals are flopping off them
             if (this.bubbleStyle === 'flower' && this.currentFormation === 'spiral') {
-                const topMargin = this.getTopMargin();
-                const cx = w / 2;
-                const cy = topMargin + Math.max(200, h - topMargin) / 2;
-                g.lineStyle(14, 0x2eb82e, 0.95);
-                g.lineBetween(cx, cy, cx, h);
-                g.fillStyle(0x2eb82e, 0.95);
-                g.fillEllipse(cx - 34, cy + 70, 56, 24);
-                g.fillEllipse(cx + 34, cy + 110, 56, 24);
-                g.fillStyle(0xffd43b, 1);
-                g.lineStyle(6, 0xf59f00, 1);
-                g.fillCircle(cx, cy, Math.max(38, this.bubbleSize * 0.45));
-                g.strokeCircle(cx, cy, Math.max(38, this.bubbleSize * 0.45));
+                const flowerRadius = Math.max(24, this.bubbleSize * 0.34);
+                for (const fc of this.getFlowerSpiralCenters()) {
+                    g.lineStyle(10, 0x2eb82e, 0.95);
+                    g.lineBetween(fc.x, fc.y, fc.x, h);
+                    g.fillStyle(0x2eb82e, 0.95);
+                    g.fillEllipse(fc.x - 24, fc.y + 58, 40, 18);
+                    g.fillEllipse(fc.x + 24, fc.y + 92, 40, 18);
+                    g.fillStyle(0xffd43b, 1);
+                    g.lineStyle(5, 0xf59f00, 1);
+                    g.fillCircle(fc.x, fc.y, flowerRadius);
+                    g.strokeCircle(fc.x, fc.y, flowerRadius);
+                }
             }
         } else if (worldId === 2) {
             // Pirate Seas: ocean sky, rolling waves, pirate ship & sea monster silhouettes
@@ -1621,6 +1689,28 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 44, c - 10, 8);
             g.fillStyle(0x111111, 1);
             g.fillCircle(c + 46, c - 10, 4);
+        });
+
+        // Dandelion seed puff (white floating parachute seed)
+        makeTex('style-dandelion', (g) => {
+            g.fillStyle(0xffffff, 0.22);
+            g.fillCircle(c, c - 26, 74);
+            const hubY = c - 6;
+            const rays = [-64, -44, -22, 0, 22, 44, 64];
+            for (const dx of rays) {
+                const tipX = c + dx * 1.1;
+                const tipY = c - 78 + Math.abs(dx) * 0.28;
+                g.lineStyle(5, 0xffffff, 0.95);
+                g.lineBetween(c, hubY, tipX, tipY);
+                g.fillStyle(0xffffff, 1);
+                g.fillCircle(tipX, tipY, 8);
+            }
+            g.lineStyle(6, 0xfff3bf, 0.95);
+            g.lineBetween(c, hubY, c, c + 56);
+            g.fillStyle(0xd9a05b, 1);
+            g.lineStyle(4, 0x5c3d1e, 0.7);
+            g.fillEllipse(c, c + 64, 22, 32);
+            g.strokeEllipse(c, c + 64, 22, 32);
         });
 
         // Pirate Coin (white base for Gold/Black tinting)
