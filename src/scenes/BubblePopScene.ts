@@ -626,7 +626,30 @@ export default class BubblePopScene extends Phaser.Scene {
             const phase = (b.animPhase as number) ?? 0;
 
             if (this.moveSpeed > 0 && b.vx !== undefined && b.vy !== undefined) {
-                if (this.currentModifier === 'gravity') {
+                const isBat = b.isCivilian && this.civilianStyle === 'bat';
+                const speedMult = isBat ? 1.65 : 1;
+                if (isBat) {
+                    bubble.x += (b.vx * speedMult + Math.cos(time * 0.006 + phase) * 85) * dt;
+                    bubble.y += (b.vy * speedMult + Math.sin(time * 0.009 + phase * 2.3) * 135) * dt;
+                    if (b.baseScale) {
+                        const flap = 0.7 + 0.35 * Math.abs(Math.sin(time * 0.016 + phase));
+                        bubble.setScale(b.baseScale, b.baseScale * flap);
+                    }
+                    if (bubble.x < minX) {
+                        bubble.x = minX;
+                        b.vx = Math.abs(b.vx);
+                    } else if (bubble.x > maxX) {
+                        bubble.x = maxX;
+                        b.vx = -Math.abs(b.vx);
+                    }
+                    if (bubble.y < minY) {
+                        bubble.y = minY;
+                        b.vy = Math.abs(b.vy);
+                    } else if (bubble.y > maxY) {
+                        bubble.y = maxY;
+                        b.vy = -Math.abs(b.vy);
+                    }
+                } else if (this.currentModifier === 'gravity') {
                     bubble.y += Math.max(40, this.moveSpeed) * dt;
                     bubble.x += Math.sin(time * 0.002 + phase) * 20 * dt;
                     if (bubble.y > this.gameHeight + half) {
@@ -1514,9 +1537,9 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillRoundedRect(c - 88, c + 32, 176, 32, 16);
         });
 
-        // Civilian: Bat (vivid purple with crisp light outline for high contrast on night/dusk sky)
+        // Civilian: Bat (dark body with crisp bright lavender outline for high contrast)
         makeTex('civ-bat', (g) => {
-            g.fillStyle(0x7b2cbf, 1);
+            g.fillStyle(0x2b193d, 1);
             g.lineStyle(6, 0xf3d9fa, 0.95);
             g.fillTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
             g.strokeTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
