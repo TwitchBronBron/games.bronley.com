@@ -73,6 +73,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private backgroundGraphics: Phaser.GameObjects.Graphics | null = null;
     private civilianFaces = new Map<Sprite, Phaser.GameObjects.Graphics>();
     private missedTaps = 0;
+    private handledBubbleTapThisDown = false;
 
     preload() {
         this.load.image('bubble', 'assets/images/bubble.png');
@@ -119,7 +120,8 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Track missed taps on empty background or obstacles (when in tap mode)
         this.input.on('pointerdown', (_pointer: Pointer, currentlyOver: GameObject[]) => {
-            const hitBubble = currentlyOver.some((obj) => this.bubbles.has(obj as Sprite));
+            const hitBubble = this.handledBubbleTapThisDown || currentlyOver.some((obj) => this.bubbles.has(obj as Sprite));
+            this.handledBubbleTapThisDown = false;
             if (
                 !this.dragToKillEnabled &&
                 !this.settingsPanelVisible &&
@@ -952,67 +954,80 @@ export default class BubblePopScene extends Phaser.Scene {
 
             if (this.bubbleStyle === 'leaf') {
                 if (levelNumber === 14) {
-                    // Breezy Woods: inside the forest looking down a winding path surrounded by layered trees
-                    g.fillGradientStyle(0xf6bd60, 0xf6bd60, 0xffe8b6, 0xffe8b6, 1);
-                    g.fillRect(0, 0, w, h);
+                    // Breezy Woods: walker's perspective inside a dense forest tunnel with gigantic trees top-to-bottom
+                    const horizonY = h * 0.46;
+                    // Warm golden sunlit sky peeking only through small canopy gaps
+                    g.fillGradientStyle(0xffe066, 0xffe066, 0xf6bd60, 0xf6bd60, 1);
+                    g.fillRect(0, 0, w, horizonY + 12);
 
-                    // Woodland floor
-                    const horizonY = h * 0.44;
-                    g.fillGradientStyle(0x7f4f24, 0x7f4f24, 0x582f0e, 0x582f0e, 1);
+                    // Shaded woodland floor
+                    g.fillGradientStyle(0x6c3f1d, 0x6c3f1d, 0x3d220e, 0x3d220e, 1);
                     g.fillRect(0, horizonY, w, h - horizonY);
 
-                    // Winding dirt path receding to the vanishing point
-                    g.fillStyle(0xd4a373, 0.95);
+                    // Winding forest path receding into the trees
+                    g.fillStyle(0xc89666, 0.95);
                     g.fillPoints([
                         { x: w * 0.47, y: horizonY },
                         { x: w * 0.53, y: horizonY },
-                        { x: w * 0.76, y: h },
-                        { x: w * 0.24, y: h },
+                        { x: w * 0.80, y: h },
+                        { x: w * 0.20, y: h },
                     ], true);
-                    g.fillStyle(0xe6ccb2, 0.45);
+                    g.fillStyle(0xe6ccb2, 0.4);
                     g.fillPoints([
                         { x: w * 0.49, y: horizonY },
                         { x: w * 0.51, y: horizonY },
-                        { x: w * 0.62, y: h },
-                        { x: w * 0.38, y: h },
+                        { x: w * 0.63, y: h },
+                        { x: w * 0.37, y: h },
                     ], true);
 
-                    const drawWoodlandTree = (tx: number, baseY: number, scale: number, canopy: number, trunkHex: number) => {
-                        const trunkW = 20 * scale;
-                        const trunkH = 140 * scale;
-                        const topY = baseY - trunkH;
-                        g.fillStyle(trunkHex, 1);
-                        g.fillRect(tx - trunkW / 2, topY, trunkW, trunkH);
-                        g.fillStyle(canopy, 0.94);
-                        g.fillCircle(tx, topY - 22 * scale, 52 * scale);
-                        g.fillCircle(tx - 34 * scale, topY + 6 * scale, 40 * scale);
-                        g.fillCircle(tx + 34 * scale, topY + 6 * scale, 40 * scale);
-                    };
+                    // Deep forest backdrop shadow between far trunks
+                    g.fillStyle(0x2b1708, 0.55);
+                    g.fillRect(0, 0, w * 0.44, horizonY);
+                    g.fillRect(w * 0.56, 0, w * 0.44, horizonY);
 
-                    // Far horizon treeline
-                    const farColors = [0xd62828, 0xf77f00, 0xfcbf49, 0x9b2226, 0xca6702];
-                    for (let i = 0; i < 11; i++) {
-                        const fx = (i / 10) * w;
-                        if (fx > w * 0.42 && fx < w * 0.58) continue; // leave path opening
-                        drawWoodlandTree(fx, horizonY + 18, 0.52 + (i % 2) * 0.08, farColors[i % farColors.length], 0x4a2c18);
-                    }
-
-                    // Midground trees flanking both sides of the path
-                    const midTrees = [
-                        { x: w * 0.34, y: h * 0.58, s: 0.78, c: 0xf77f00 },
-                        { x: w * 0.66, y: h * 0.58, s: 0.78, c: 0xe63946 },
-                        { x: w * 0.22, y: h * 0.68, s: 0.98, c: 0xfcbf49 },
-                        { x: w * 0.78, y: h * 0.68, s: 0.98, c: 0xd62828 },
-                        { x: w * 0.12, y: h * 0.80, s: 1.22, c: 0xe63946 },
-                        { x: w * 0.88, y: h * 0.80, s: 1.22, c: 0xf77f00 },
+                    // Tall full-height tree trunks receding from foreground edges toward the path center
+                    const trunks = [
+                        // Far trunks near the path vanishing point
+                        { x: w * 0.41, baseY: h * 0.53, w: 16, color: 0x4a2c18 },
+                        { x: w * 0.59, baseY: h * 0.53, w: 16, color: 0x4a2c18 },
+                        { x: w * 0.33, baseY: h * 0.62, w: 26, color: 0x52311b },
+                        { x: w * 0.67, baseY: h * 0.62, w: 26, color: 0x52311b },
+                        // Midground tall trunks
+                        { x: w * 0.23, baseY: h * 0.75, w: 42, color: 0x5c3a21 },
+                        { x: w * 0.77, baseY: h * 0.75, w: 42, color: 0x5c3a21 },
+                        { x: w * 0.13, baseY: h * 0.89, w: 62, color: 0x4e2f1a },
+                        { x: w * 0.87, baseY: h * 0.89, w: 62, color: 0x4e2f1a },
+                        // Gigantic foreground framing trunks spanning top to bottom
+                        { x: w * 0.02, baseY: h * 1.02, w: 86, color: 0x3b2212 },
+                        { x: w * 0.98, baseY: h * 1.02, w: 86, color: 0x3b2212 },
                     ];
-                    for (const tr of midTrees) {
-                        drawWoodlandTree(tr.x, tr.y, tr.s, tr.c, 0x5c3a21);
+                    for (const tr of trunks) {
+                        g.fillStyle(tr.color, 1);
+                        g.fillRect(tr.x - tr.w / 2, 0, tr.w, tr.baseY);
+                        // Subtle bark highlight
+                        g.fillStyle(0x7f4f24, 0.25);
+                        g.fillRect(tr.x - tr.w * 0.22, 0, tr.w * 0.18, tr.baseY);
                     }
 
-                    // Foreground framing trunks & overhanging canopies on left/right edges
-                    drawWoodlandTree(w * 0.02, h * 0.98, 1.65, 0xca6702, 0x3d2514);
-                    drawWoodlandTree(w * 0.98, h * 0.98, 1.65, 0x9b2226, 0x3d2514);
+                    // Dense overhead autumn canopy covering almost all of the upper sky with tiny sunlit gaps
+                    const canopyPuffs = [
+                        { x: w * 0.08, y: h * 0.08, r: 95, c: 0x9b2226 },
+                        { x: w * 0.24, y: h * 0.05, r: 85, c: 0xca6702 },
+                        { x: w * 0.40, y: h * 0.04, r: 72, c: 0xee9b00 },
+                        { x: w * 0.60, y: h * 0.04, r: 72, c: 0xd62828 },
+                        { x: w * 0.76, y: h * 0.05, r: 85, c: 0xf77f00 },
+                        { x: w * 0.92, y: h * 0.08, r: 95, c: 0x9b2226 },
+                        { x: w * 0.14, y: h * 0.22, r: 82, c: 0xf77f00 },
+                        { x: w * 0.30, y: h * 0.19, r: 68, c: 0xe63946 },
+                        { x: w * 0.70, y: h * 0.19, r: 68, c: 0xfcbf49 },
+                        { x: w * 0.86, y: h * 0.22, r: 82, c: 0xe63946 },
+                        { x: w * 0.04, y: h * 0.34, r: 76, c: 0xca6702 },
+                        { x: w * 0.96, y: h * 0.34, r: 76, c: 0xd62828 },
+                    ];
+                    for (const cp of canopyPuffs) {
+                        g.fillStyle(cp.c, 0.94);
+                        g.fillCircle(cp.x, cp.y, Math.max(cp.r, Math.min(w, h) * (cp.r / 420)));
+                    }
 
                     this.backgroundGraphics = g;
                     return;
@@ -1859,26 +1874,65 @@ export default class BubblePopScene extends Phaser.Scene {
             g.lineBetween(c, c + 16, c + 44, c - 4);
         });
 
-        // Winter Snowflake (6-pointed crystal with crisp icy outline for high contrast)
-        makeTex('style-snowflake', (g) => {
-            const drawArms = (width: number, color: number, alpha: number, centerR: number) => {
-                g.lineStyle(width, color, alpha);
-                for (let i = 0; i < 6; i++) {
-                    const a = (i * Math.PI) / 3;
-                    const ex = c + Math.cos(a) * 96;
-                    const ey = c + Math.sin(a) * 96;
-                    g.lineBetween(c, c, ex, ey);
-                    const bx = c + Math.cos(a) * 58;
-                    const by = c + Math.sin(a) * 58;
-                    g.lineBetween(bx, by, bx + Math.cos(a - 0.65) * 28, by + Math.sin(a - 0.65) * 28);
-                    g.lineBetween(bx, by, bx + Math.cos(a + 0.65) * 28, by + Math.sin(a + 0.65) * 28);
-                }
-                g.fillStyle(color, alpha);
-                g.fillCircle(c, c, centerR);
-            };
-            drawArms(18, 0x1d3557, 0.55, 24);
-            drawArms(10, 0xffffff, 1, 18);
-        });
+        // Winter Snowflake (chunky, rounded, cartoony 6-pointed crystal with crisp icy outline)
+        if (!this.textures.exists('style-snowflake')) {
+            const tex = this.textures.createCanvas('style-snowflake', size, size);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, size, size);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                const drawFlakePass = (lineW: number, stroke: string, fill: string, tipR: number, centerR: number) => {
+                    ctx.strokeStyle = stroke;
+                    ctx.fillStyle = fill;
+                    ctx.lineWidth = lineW;
+                    for (let i = 0; i < 6; i++) {
+                        const a = (i * Math.PI) / 3 - Math.PI / 2;
+                        const ex = c + Math.cos(a) * 92;
+                        const ey = c + Math.sin(a) * 92;
+                        ctx.beginPath();
+                        ctx.moveTo(c, c);
+                        ctx.lineTo(ex, ey);
+                        ctx.stroke();
+
+                        // Inner & outer chunky V-branches
+                        for (const br of [
+                            { dist: 46, len: 28 },
+                            { dist: 72, len: 20 },
+                        ]) {
+                            const bx = c + Math.cos(a) * br.dist;
+                            const by = c + Math.sin(a) * br.dist;
+                            for (const side of [-0.72, 0.72]) {
+                                ctx.beginPath();
+                                ctx.moveTo(bx, by);
+                                ctx.lineTo(bx + Math.cos(a + side) * br.len, by + Math.sin(a + side) * br.len);
+                                ctx.stroke();
+                            }
+                        }
+
+                        // Cute rounded crystal tip
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, tipR, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.beginPath();
+                    ctx.arc(c, c, centerR, 0, Math.PI * 2);
+                    ctx.fill();
+                };
+
+                // Icy-blue outline pass + bright chunky white fill pass
+                drawFlakePass(26, 'rgba(29, 53, 87, 0.72)', 'rgba(29, 53, 87, 0.72)', 15, 32);
+                drawFlakePass(16, '#ffffff', '#ffffff', 10, 26);
+
+                // Soft icy-blue center jewel for extra cartoon pop
+                ctx.fillStyle = '#90e0ef';
+                ctx.beginPath();
+                ctx.arc(c, c, 12, 0, Math.PI * 2);
+                ctx.fill();
+                tex.refresh();
+            }
+        }
 
         // Single Flower Petal (tapered base, wide notched sakura/rose petal top)
         if (!this.textures.exists('style-petal')) {
@@ -2301,6 +2355,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
                 // Double-check bubble is still in active set before popping
                 if (this.bubbles.has(bubble)) {
+                    this.handledBubbleTapThisDown = true;
                     this.popBubble(bubble);
                 }
             });
