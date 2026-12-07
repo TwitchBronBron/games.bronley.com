@@ -1439,3 +1439,25 @@ body,
   padding: 0 0.25rem;
   white-space: nowrap;
 }
+
+.cartoon-star.is-lit {
+  filter: drop-shadow(0 3px 0 rgba(160, 100, 0, 0.55));
+}
+
+.target-bubble-showcase__nope {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: #ff2e4c;
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 #a3152a;
+}

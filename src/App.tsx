@@ -75,7 +75,29 @@ const MODIFIER_LABELS: Record<string, string> = {
   colormatch: '🎯 Color Match',
   gravity: '🌧 Falling Rain',
   zigzag: '〰 Zigzag',
+  civilians: '😊 Spare Smiley Bubbles!',
 };
+
+function CartoonStar(props: { earned?: boolean; size?: number }) {
+  const s = () => props.size ?? 26;
+  return (
+    <svg
+      width={s()}
+      height={s()}
+      viewBox="0 0 64 64"
+      class={`cartoon-star ${props.earned === false ? 'is-dim' : 'is-lit'}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M32 5c1.8 0 3.4 1 4.2 2.6l6.2 12.6 13.9 2c1.8.3 3.2 1.5 3.8 3.2.5 1.7.1 3.6-1.2 4.8l-10 9.8 2.4 13.8c.3 1.8-.4 3.6-1.9 4.7-1.5 1.1-3.4 1.2-5 .4L32 52.4l-12.4 6.5c-1.6.8-3.5.7-5-.4-1.5-1.1-2.2-2.9-1.9-4.7l2.4-13.8-10-9.8c-1.3-1.2-1.7-3.1-1.2-4.8.6-1.7 2-2.9 3.8-3.2l13.9-2L27.8 7.6C28.6 6 30.2 5 32 5z"
+        fill={props.earned === false ? 'rgba(255,255,255,0.28)' : '#ffe14d'}
+        stroke="#ffffff"
+        stroke-width="4.5"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
 
 function StarGoalRow(props: { threeStar: number; twoStar: number; compact?: boolean }) {
   const goals = () => [
@@ -319,21 +341,16 @@ export default function App() {
             if (misses() <= lvl().starMaxMisses[1]) return 2;
             return 1;
           };
-          const nextLimit = () => {
-            if (currentStars() === 3) return lvl().starMaxMisses[0] + 1;
-            if (currentStars() === 2) return lvl().starMaxMisses[1] + 1;
-            return null;
-          };
           return (
             <div class="bubble-stars-hud" aria-label={`${currentStars()} stars, ${misses()} misses`}>
               <span class="bubble-stars-hud__stars">
                 {[1, 2, 3].map((n) => (
-                  <span class={currentStars() >= n ? 'star-on' : 'star-off'}>★</span>
+                  <CartoonStar earned={currentStars() >= n} size={24} />
                 ))}
               </span>
-              <span class="bubble-stars-hud__misses">
-                ✕ {misses()}{nextLimit() !== null ? `/${nextLimit()}` : ''}
-              </span>
+              <Show when={misses() > 0}>
+                <span class="bubble-stars-hud__misses">✕ {misses()}</span>
+              </Show>
             </div>
           );
         }}
@@ -631,7 +648,7 @@ export default function App() {
                           <span class="level-tile__title">{lvl.title}</span>
                           <span class="level-tile__stars">
                             {[1, 2, 3].map((n) => (
-                              <span class={(prog()?.stars ?? 0) >= n ? 'star-on' : 'star-off'}>★</span>
+                              <CartoonStar earned={(prog()?.stars ?? 0) >= n} size={28} />
                             ))}
                           </span>
                           <Show when={prog()}>
@@ -648,13 +665,14 @@ export default function App() {
         })()}
       </Show>
 
-      {/* Visual Target-Color Start Modal (no reading needed) */}
+      {/* Visual Target-Color / Civilian Start Modal (no reading needed) */}
       <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleReadyOpen()}>
         {(() => {
           const lvl = () => getBubbleLevel(selectedBubbleLevelId());
+          const isCiv = () => lvl().modifier === 'civilians';
           const targetHex = () => hexColor(lvl().targetColor ?? 0x4cc9f0);
           return (
-            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Pop This Color">
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={isCiv() ? 'Protect Smiley Bubbles' : 'Pop This Color'}>
               <div class="victory-card">
                 <button
                   type="button"
@@ -664,17 +682,34 @@ export default function App() {
                 >
                   <span aria-hidden="true">🗺</span>
                 </button>
-                <div class="target-bubble-showcase" aria-hidden="true">
-                  <div
-                    class="target-bubble-showcase__orb"
-                    style={{
-                      background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${targetHex()} 52%, ${targetHex()} 100%)`,
-                    }}
-                  >
-                    <span class="target-bubble-showcase__count">{lvl().bubbleCount}</span>
+                <Show
+                  when={isCiv()}
+                  fallback={
+                    <div class="target-bubble-showcase" aria-hidden="true">
+                      <div
+                        class="target-bubble-showcase__orb"
+                        style={{
+                          background: `radial-gradient(circle at 30% 28%, #ffffff 0%, ${targetHex()} 52%, ${targetHex()} 100%)`,
+                        }}
+                      >
+                        <span class="target-bubble-showcase__count">{lvl().bubbleCount}</span>
+                      </div>
+                      <span class="target-bubble-showcase__check">✓</span>
+                    </div>
+                  }
+                >
+                  <div class="target-bubble-showcase" aria-hidden="true">
+                    <div
+                      class="target-bubble-showcase__orb"
+                      style={{
+                        background: 'radial-gradient(circle at 30% 28%, #ffffff 0%, #fff3b0 55%, #ffd166 100%)',
+                      }}
+                    >
+                      <span class="target-bubble-showcase__count">😊</span>
+                    </div>
+                    <span class="target-bubble-showcase__nope">✕</span>
                   </div>
-                  <span class="target-bubble-showcase__check">✓</span>
-                </div>
+                </Show>
                 <div class="victory-actions">
                   <button
                     type="button"
@@ -705,7 +740,7 @@ export default function App() {
               </button>
               <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
                 {[1, 2, 3].map((n) => (
-                  <span class={res().stars >= n ? 'result-star is-earned' : 'result-star'}>★</span>
+                  <CartoonStar earned={res().stars >= n} size={46} />
                 ))}
               </div>
               <h2 class="victory-title">Round {getBubbleLevel(res().levelId).levelNumber} Clear!</h2>
@@ -825,7 +860,7 @@ export default function App() {
                           <span class="level-tile__title">{lvl.title}</span>
                           <span class="level-tile__stars">
                             {[1, 2, 3].map((n) => (
-                              <span class={(prog()?.stars ?? 0) >= n ? 'star-on' : 'star-off'}>★</span>
+                              <CartoonStar earned={(prog()?.stars ?? 0) >= n} size={28} />
                             ))}
                           </span>
                           <Show when={prog()}>
@@ -893,7 +928,7 @@ export default function App() {
               </button>
               <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
                 {[1, 2, 3].map((n) => (
-                  <span class={res().stars >= n ? 'result-star is-earned' : 'result-star'}>★</span>
+                  <CartoonStar earned={res().stars >= n} size={46} />
                 ))}
               </div>
               <h2 class="victory-title">Round {getShapeLevel(res().levelId).levelNumber} Clear!</h2>

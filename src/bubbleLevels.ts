@@ -9,7 +9,8 @@ export type BubbleModifier =
   | 'turbo'
   | 'colormatch'
   | 'gravity'
-  | 'zigzag';
+  | 'zigzag'
+  | 'civilians';
 
 export type BubbleFormation =
   | 'scatter'
@@ -146,30 +147,28 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
-  // Smooth difficulty ramp 1 -> 20 within each world
+  // World 1: No color restrictions — pure popping & fun formations
   1: [
     'normal', 'giant', 'normal', 'gravity', 'pulse',
-    'wrap', 'colormatch', 'giant', 'zigzag', 'obstacles',
-    'colormatch', 'peekaboo', 'pulse', 'gravity', 'tiny',
-    'wrap', 'colormatch', 'peekaboo', 'tiny', 'obstacles',
+    'wrap', 'normal', 'giant', 'zigzag', 'pulse',
+    'gravity', 'wrap', 'normal', 'zigzag', 'tiny',
+    'pulse', 'gravity', 'wrap', 'tiny', 'giant',
   ],
-  2: [
-    'normal', 'giant', 'wrap', 'gravity', 'pulse',
-    'colormatch', 'zigzag', 'obstacles', 'peekaboo', 'pulse',
-    'colormatch', 'tiny', 'gravity', 'wrap', 'obstacles',
-    'colormatch', 'peekaboo', 'tiny', 'zigzag', 'turbo',
-  ],
+  // World 2: Color Match — pop only the target color!
+  2: Array.from({ length: 20 }, () => 'colormatch' as BubbleModifier),
+  // World 3: Scenic Obstacles & Friendly Civilians (don't pop!)
   3: [
-    'wrap', 'pulse', 'gravity', 'zigzag', 'colormatch',
-    'obstacles', 'peekaboo', 'pulse', 'tiny', 'colormatch',
-    'zigzag', 'gravity', 'obstacles', 'peekaboo', 'turbo',
-    'colormatch', 'tiny', 'peekaboo', 'turbo', 'obstacles',
+    'obstacles', 'civilians', 'obstacles', 'civilians', 'obstacles',
+    'civilians', 'obstacles', 'civilians', 'obstacles', 'civilians',
+    'obstacles', 'civilians', 'obstacles', 'civilians', 'obstacles',
+    'civilians', 'obstacles', 'civilians', 'obstacles', 'civilians',
   ],
+  // World 4: Hyper Pop — master mix of fast challenges
   4: [
     'pulse', 'zigzag', 'gravity', 'colormatch', 'obstacles',
-    'peekaboo', 'tiny', 'turbo', 'colormatch', 'wrap',
-    'zigzag', 'peekaboo', 'obstacles', 'tiny', 'turbo',
-    'colormatch', 'peekaboo', 'tiny', 'turbo', 'turbo',
+    'civilians', 'peekaboo', 'tiny', 'turbo', 'colormatch',
+    'wrap', 'civilians', 'peekaboo', 'obstacles', 'tiny',
+    'turbo', 'colormatch', 'civilians', 'turbo', 'turbo',
   ],
 };
 

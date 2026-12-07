@@ -61,11 +61,14 @@ export default class BubblePopScene extends Phaser.Scene {
     private sizeScale = 1;
     private currentModifier: BubbleModifier = 'normal';
     private currentFormation: BubbleFormation = 'scatter';
+    private currentWorldId = 1;
     private levelColors: number[] = [];
     private colorIndex = 0;
     private levelSeed = 1;
     private targetColor: number | null = null;
     private obstacles: Phaser.GameObjects.GameObject[] = [];
+    private backgroundGraphics: Phaser.GameObjects.Graphics | null = null;
+    private civilianFaces = new Map<Sprite, Phaser.GameObjects.Graphics>();
     private missedTaps = 0;
 
     preload() {
@@ -89,6 +92,7 @@ export default class BubblePopScene extends Phaser.Scene {
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
         this.currentFormation = level.formation;
+        this.currentWorldId = level.worldId;
         this.levelColors = level.colors;
         this.colorIndex = 0;
         this.levelSeed = level.id;
@@ -100,6 +104,7 @@ export default class BubblePopScene extends Phaser.Scene {
         registerSettingsHandler(() => setBubbleSettingsOpen(true));
         this.updateProgressCounter();
         this.computeSizing();
+        this.drawWorldBackground(this.currentWorldId);
         this.createBubbleGrid();
         if (this.currentModifier === 'obstacles') {
             this.createObstacles(level.worldId);
@@ -212,6 +217,31 @@ export default class BubblePopScene extends Phaser.Scene {
                 this.bubbleBucket.push(bubble);
             }
             // Deterministic shuffle based on levelSeed
+            let seed = this.levelSeed * 9973 + 1337;
+            for (let i = this.bubbleBucket.length - 1; i > 0; i--) {
+                seed = (seed * 1664525 + 1013904223) >>> 0;
+                const j = seed % (i + 1);
+                [this.bubbleBucket[i], this.bubbleBucket[j]] = [this.bubbleBucket[j], this.bubbleBucket[i]];
+            }
+        } else if (this.currentModifier === 'civilians' && this.TOTAL_BUBBLES > 0) {
+            const civCount = Math.min(8, Math.max(4, Math.round(this.TOTAL_BUBBLES * 0.28)));
+            for (let i = 0; i < this.TOTAL_BUBBLES; i++) {
+                const bubble = this.createBubble(0, 0);
+                bubble.setVisible(false);
+                bubble.setAlpha(1);
+                bubble.x = -1000;
+                bubble.y = -1000;
+                this.bubbleBucket.push(bubble);
+            }
+            for (let i = 0; i < civCount; i++) {
+                const civ = this.createBubble(0, 0, 0xfff3b0);
+                (civ as any).isCivilian = true;
+                civ.setVisible(false);
+                civ.setAlpha(1);
+                civ.x = -1000;
+                civ.y = -1000;
+                this.bubbleBucket.push(civ);
+            }
             let seed = this.levelSeed * 9973 + 1337;
             for (let i = this.bubbleBucket.length - 1; i > 0; i--) {
                 seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -396,7 +426,8 @@ export default class BubblePopScene extends Phaser.Scene {
             });
         }
 
-        // Reposition UI elements
+        // Reposition UI elements and redraw background
+        this.drawWorldBackground(this.currentWorldId);
         this.repositionProgressCounter();
         this.repositionButtons();
 
@@ -639,7 +670,94 @@ export default class BubblePopScene extends Phaser.Scene {
                 const wave = 0.5 + 0.5 * Math.sin(time * 0.0032 + phase);
                 bubble.setAlpha(wave < 0.25 ? 0.05 : Math.min(1, wave * 1.15));
             }
+
+            if (b.isCivilian) {
+                let face = this.civilianFaces.get(bubble);
+                if (!face) {
+                    face = this.createCivilianFace(bubble);
+                    this.civilianFaces.set(bubble, face);
+                }
+                face.setPosition(bubble.x, bubble.y);
+                face.setVisible(bubble.visible);
+            }
         });
+    }
+
+    private createCivilianFace(bubble: Sprite) {
+        const r = this.bubbleSize * 0.24;
+        const g = this.add.graphics({ x: bubble.x, y: bubble.y }).setDepth(2);
+        // Cute eyes & big smile
+        g.fillStyle(0x2b2d42, 1);
+        g.fillCircle(-r * 0.45, -r * 0.25, Math.max(2.5, r * 0.18));
+        g.fillCircle(r * 0.45, -r * 0.25, Math.max(2.5, r * 0.18));
+        g.lineStyle(Math.max(2.5, r * 0.16), 0x2b2d42, 1);
+        g.beginPath();
+        g.arc(0, r * 0.05, r * 0.55, Phaser.Math.DegToRad(15), Phaser.Math.DegToRad(165), false);
+        g.strokePath();
+        return g;
+    }
+
+    private drawWorldBackground(worldId: number) {
+        this.backgroundGraphics?.destroy();
+        const w = this.gameWidth;
+        const h = this.gameHeight;
+        const g = this.add.graphics().setDepth(-5);
+
+        if (worldId === 1) {
+            // Sunny Meadow Sky
+            g.fillGradientStyle(0x56ccf2, 0x56ccf2, 0xb8e994, 0xb8e994, 1);
+            g.fillRect(0, 0, w, h);
+            // Warm Sun
+            g.fillStyle(0xffe14d, 0.35);
+            g.fillCircle(w * 0.85, h * 0.16, Math.min(w, h) * 0.16);
+            g.fillStyle(0xffd43b, 0.95);
+            g.fillCircle(w * 0.85, h * 0.16, Math.min(w, h) * 0.095);
+            // Rolling green hills
+            g.fillStyle(0x7bed9f, 0.75);
+            g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+            g.fillStyle(0x2ed573, 0.85);
+            g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+        } else if (worldId === 2) {
+            // Ocean Drift Underwater
+            g.fillGradientStyle(0x00b4d8, 0x00b4d8, 0x03045e, 0x03045e, 1);
+            g.fillRect(0, 0, w, h);
+            // Sunbeams
+            g.fillStyle(0x90e0ef, 0.12);
+            g.fillTriangle(w * 0.2, 0, w * 0.05, h, w * 0.38, h);
+            g.fillTriangle(w * 0.65, 0, w * 0.48, h, w * 0.85, h);
+            // Sandy floor
+            g.fillStyle(0xf4d35e, 0.45);
+            g.fillEllipse(w * 0.5, h * 1.02, w * 1.3, h * 0.22);
+        } else if (worldId === 3) {
+            // Whirlwind Sunset Mountains
+            g.fillGradientStyle(0xff7b54, 0xff7b54, 0x6b2d5c, 0x6b2d5c, 1);
+            g.fillRect(0, 0, w, h);
+            // Sunset glow
+            g.fillStyle(0xffd166, 0.85);
+            g.fillCircle(w * 0.5, h * 0.62, Math.min(w, h) * 0.18);
+            // Distant mountain silhouettes
+            g.fillStyle(0x3d2352, 0.75);
+            g.fillTriangle(0, h, w * 0.25, h * 0.55, w * 0.55, h);
+            g.fillTriangle(w * 0.4, h, w * 0.75, h * 0.48, w * 1.05, h);
+        } else {
+            // Hyper Pop Cosmic Galaxy
+            g.fillGradientStyle(0x10002b, 0x10002b, 0x3c096c, 0x3c096c, 1);
+            g.fillRect(0, 0, w, h);
+            // Twinkling stars
+            g.fillStyle(0xffffff, 0.75);
+            for (let i = 0; i < 28; i++) {
+                const sx = ((i * 197 + 43) % 100) * 0.01 * w;
+                const sy = ((i * 313 + 71) % 100) * 0.01 * h;
+                g.fillCircle(sx, sy, (i % 3) + 1.2);
+            }
+            // Nebula glow
+            g.fillStyle(0xf72585, 0.14);
+            g.fillCircle(w * 0.3, h * 0.38, Math.min(w, h) * 0.28);
+            g.fillStyle(0x4cc9f0, 0.12);
+            g.fillCircle(w * 0.75, h * 0.65, Math.min(w, h) * 0.25);
+        }
+
+        this.backgroundGraphics = g;
     }
 
     private assignBubbleVelocity(bubble: Sprite) {
@@ -792,9 +910,13 @@ export default class BubblePopScene extends Phaser.Scene {
         });
         this.particleManagers.clear();
 
-        // Clean up obstacles
+        // Clean up obstacles and background
         this.obstacles.forEach(obs => obs.destroy());
         this.obstacles = [];
+        this.backgroundGraphics?.destroy();
+        this.backgroundGraphics = null;
+        this.civilianFaces.forEach(face => face.destroy());
+        this.civilianFaces.clear();
     }
 
     private settingsButton!: Text;
@@ -846,6 +968,12 @@ export default class BubblePopScene extends Phaser.Scene {
             return;
         }
         if (this.targetColor !== null && (bubble as any).bubbleColor !== this.targetColor) {
+            this.missedTaps++;
+            this.updateProgressCounter();
+            this.showWrongBubbleFeedback(bubble);
+            return;
+        }
+        if ((bubble as any).isCivilian) {
             this.missedTaps++;
             this.updateProgressCounter();
             this.showWrongBubbleFeedback(bubble);
