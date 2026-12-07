@@ -678,6 +678,16 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = -Math.abs(b.vy);
                     }
                 } else if (this.currentModifier === 'wrap') {
+                    if (this.bubbleStyle === 'petal' && !b.isCivilian && b.spawnTime && time - b.spawnTime > 900) {
+                        const turn = Math.sin(time * 0.0022 + phase * 3.1) * 1.45 * dt;
+                        const cosT = Math.cos(turn);
+                        const sinT = Math.sin(turn);
+                        const nvx = b.vx * cosT - b.vy * sinT;
+                        const nvy = b.vx * sinT + b.vy * cosT;
+                        b.vx = nvx;
+                        b.vy = nvy;
+                        bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
+                    }
                     bubble.x += b.vx * dt;
                     bubble.y += b.vy * dt;
                     if (bubble.x < -half) bubble.x = this.gameWidth + half;
@@ -685,6 +695,16 @@ export default class BubblePopScene extends Phaser.Scene {
                     if (bubble.y < topMargin - half) bubble.y = this.gameHeight + half;
                     else if (bubble.y > this.gameHeight + half) bubble.y = topMargin - half;
                 } else {
+                    if (this.bubbleStyle === 'petal' && !b.isCivilian && b.spawnTime && time - b.spawnTime > 900) {
+                        const turn = Math.sin(time * 0.0022 + phase * 3.1) * 1.45 * dt;
+                        const cosT = Math.cos(turn);
+                        const sinT = Math.sin(turn);
+                        const nvx = b.vx * cosT - b.vy * sinT;
+                        const nvy = b.vx * sinT + b.vy * cosT;
+                        b.vx = nvx;
+                        b.vy = nvy;
+                        bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
+                    }
                     bubble.x += b.vx * dt;
                     bubble.y += b.vy * dt;
                     if (bubble.x < minX) {
@@ -1215,6 +1235,7 @@ export default class BubblePopScene extends Phaser.Scene {
         const b = bubble as any;
         b.animPhase = Math.random() * Math.PI * 2;
         b.baseScale = bubble.scaleX;
+        b.spawnTime = this.time.now;
 
         if (this.moveSpeed <= 0) {
             b.vx = 0;
