@@ -1271,38 +1271,75 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillStyle(0x023e8a, 0.72);
             g.fillRect(0, seaTop, w, h - seaTop);
 
-            // Pirate Ship sailing on the horizon (alternating sides per level)
-            const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
-            const shipY = seaTop + 6;
-            const dir = levelNumber % 2 === 1 ? 1 : -1;
-            // Hull
-            g.fillStyle(0x5c3a21, 0.92);
-            g.fillPoints([
-                { x: shipX - 52, y: shipY - 12 },
-                { x: shipX + 52, y: shipY - 12 },
-                { x: shipX + 34, y: shipY + 14 },
-                { x: shipX - 34, y: shipY + 14 },
-            ], true);
-            // Mast & billowing sails
-            g.fillStyle(0x3d2412, 1);
-            g.fillRect(shipX - 3, shipY - 82, 6, 72);
-            g.fillStyle(0xffffff, 0.9);
-            g.fillPoints([
-                { x: shipX + 2 * dir, y: shipY - 76 },
-                { x: shipX + 42 * dir, y: shipY - 46 },
-                { x: shipX + 2 * dir, y: shipY - 18 },
-            ], true);
-            // Pirate flag
-            g.fillStyle(0x111111, 0.95);
-            g.fillRect(shipX - 2, shipY - 94, 22 * dir, 13);
+            const drawPirateShip = (sx: number, sy: number, dir: number, sailHex: number, flagHex: number) => {
+                // Hull
+                g.fillStyle(0x5c3a21, 0.94);
+                g.fillPoints([
+                    { x: sx - 56, y: sy - 12 },
+                    { x: sx + 56, y: sy - 12 },
+                    { x: sx + 36, y: sy + 16 },
+                    { x: sx - 36, y: sy + 16 },
+                ], true);
+                // Mast & billowing sails
+                g.fillStyle(0x3d2412, 1);
+                g.fillRect(sx - 3, sy - 86, 6, 76);
+                g.fillStyle(sailHex, 0.92);
+                g.fillPoints([
+                    { x: sx + 2 * dir, y: sy - 80 },
+                    { x: sx + 44 * dir, y: sy - 48 },
+                    { x: sx + 2 * dir, y: sy - 18 },
+                ], true);
+                // Pirate flag
+                g.fillStyle(flagHex, 0.95);
+                g.fillRect(sx - 2, sy - 98, 22 * dir, 13);
+            };
 
-            // Sea Monster tentacles on even rounds
-            if (levelNumber % 2 === 0) {
-                const mx = w - shipX;
-                const my = seaTop + 18;
-                g.fillStyle(0x06d6a0, 0.85);
-                for (let k = -1; k <= 1; k++) {
-                    g.fillEllipse(mx + k * 24, my - 18 + Math.abs(k) * 6, 14, 46);
+            if (this.bubbleStyle === 'cannonball') {
+                // Two rival pirate ships fighting it out across the horizon!
+                const leftX = w * 0.2;
+                const rightX = w * 0.8;
+                const sy = seaTop + 6;
+                drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111);
+                drawPirateShip(rightX, sy, -1, 0xffd166, 0x9b2226);
+
+                // Cannon smoke puffs & muzzle flashes from both ships
+                for (const fx of [leftX + 44, rightX - 44]) {
+                    g.fillStyle(0xffffff, 0.65);
+                    g.fillCircle(fx, sy - 14, 16);
+                    g.fillCircle(fx + (fx < w / 2 ? 14 : -14), sy - 20, 12);
+                    g.fillStyle(0xff9f1c, 0.9);
+                    g.fillCircle(fx, sy - 12, 9);
+                    g.fillStyle(0xffe14d, 1);
+                    g.fillCircle(fx, sy - 12, 5);
+                }
+
+                // Arcing cannonball trails flying between the two ships
+                const midX = w * 0.5;
+                g.lineStyle(3, 0xffffff, 0.4);
+                g.beginPath();
+                g.moveTo(leftX + 44, sy - 14);
+                g.lineTo(midX, sy - 95);
+                g.lineTo(rightX - 36, sy - 28);
+                g.strokePath();
+
+                g.fillStyle(0x2b2d42, 0.95);
+                g.fillCircle(midX - w * 0.08, sy - 76, 7);
+                g.fillCircle(midX + w * 0.1, sy - 58, 7);
+            } else {
+                // Single Pirate Ship sailing on the horizon (alternating sides per level)
+                const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
+                const shipY = seaTop + 6;
+                const dir = levelNumber % 2 === 1 ? 1 : -1;
+                drawPirateShip(shipX, shipY, dir, 0xffffff, 0x111111);
+
+                // Sea Monster tentacles on even rounds
+                if (levelNumber % 2 === 0) {
+                    const mx = w - shipX;
+                    const my = seaTop + 18;
+                    g.fillStyle(0x06d6a0, 0.85);
+                    for (let k = -1; k <= 1; k++) {
+                        g.fillEllipse(mx + k * 24, my - 18 + Math.abs(k) * 6, 14, 46);
+                    }
                 }
             }
 
