@@ -159,9 +159,6 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
-  if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
-    return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
-  }
   if (t.includes('raindrop')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
   }
