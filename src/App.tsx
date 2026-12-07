@@ -98,6 +98,111 @@ const MODIFIER_LABELS: Record<string, string> = {
   civilians: '😊 Spare Smiley Bubbles!',
 };
 
+function GameSpriteCanvas(props: {
+  getGame: () => Phaser.Game | null;
+  textureKey: string;
+  color?: number;
+  size: number;
+  class?: string;
+  drawSmileyFace?: boolean;
+  forbid?: boolean;
+}) {
+  let canvasRef!: HTMLCanvasElement;
+
+  createEffect(() => {
+    const game = props.getGame();
+    const key = props.textureKey;
+    const color = props.color;
+    const size = props.size;
+    const drawSmiley = props.drawSmileyFace;
+    const forbid = props.forbid;
+    if (!canvasRef) return;
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const draw = () => {
+      if (cancelled) return;
+      const g = props.getGame() ?? game;
+      const texExists = g?.textures.exists(key);
+      const src = texExists ? (g!.textures.get(key).getSourceImage() as CanvasImageSource | undefined) : undefined;
+      if (!src) {
+        if (attempts++ < 40) {
+          requestAnimationFrame(draw);
+        }
+        return;
+      }
+
+      const ctx = canvasRef.getContext('2d');
+      if (!ctx) return;
+      canvasRef.width = size;
+      canvasRef.height = size;
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(src, 0, 0, size, size);
+
+      if (color != null) {
+        const imageData = ctx.getImageData(0, 0, size, size);
+        const data = imageData.data;
+        const tr = ((color >> 16) & 0xff) / 255;
+        const tg = ((color >> 8) & 0xff) / 255;
+        const tb = (color & 0xff) / 255;
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = Math.round(data[i] * tr);
+          data[i + 1] = Math.round(data[i + 1] * tg);
+          data[i + 2] = Math.round(data[i + 2] * tb);
+        }
+        ctx.putImageData(imageData, 0, 0);
+      }
+
+      if (drawSmiley) {
+        const c = size / 2;
+        const r = size * 0.24;
+        ctx.fillStyle = '#2b2d42';
+        ctx.beginPath();
+        ctx.arc(c - r * 0.45, c - r * 0.25, Math.max(2, r * 0.18), 0, Math.PI * 2);
+        ctx.arc(c + r * 0.45, c - r * 0.25, Math.max(2, r * 0.18), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = Math.max(2, r * 0.16);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(c, c + r * 0.05, r * 0.55, (15 * Math.PI) / 180, (165 * Math.PI) / 180);
+        ctx.stroke();
+      }
+
+      if (forbid) {
+        const c = size / 2;
+        const rad = size * 0.42;
+        const sw = Math.max(6, size * 0.095);
+        // White backing ring for high contrast
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = sw + 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(c, c, rad, 0, Math.PI * 2);
+        ctx.moveTo(c - rad * 0.7, c - rad * 0.7);
+        ctx.lineTo(c + rad * 0.7, c + rad * 0.7);
+        ctx.stroke();
+        // Bold red circle-slash ("NO / DON'T COLLECT")
+        ctx.strokeStyle = '#ff2e3b';
+        ctx.lineWidth = sw;
+        ctx.beginPath();
+        ctx.arc(c, c, rad, 0, Math.PI * 2);
+        ctx.moveTo(c - rad * 0.7, c - rad * 0.7);
+        ctx.lineTo(c + rad * 0.7, c + rad * 0.7);
+        ctx.stroke();
+      }
+    };
+
+    draw();
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  return <canvas ref={canvasRef} class={props.class} width={props.size} height={props.size} />;
+}
+
 function TintedBubbleCanvas(props: { color: number; size: number; class?: string }) {
   let canvasRef!: HTMLCanvasElement;
 
@@ -734,6 +839,18 @@ export default function App() {
         {(() => {
           const lvl = () => getBubbleLevel(selectedBubbleLevelId());
           const styleInfo = () => STYLE_OBJECTIVES[lvl().bubbleStyle] ?? { icon: '🫧', label: 'Bubbles' };
+          const targetTextureKey = () =>
+            lvl().bubbleStyle === 'bubble' ? 'bubble' : `style-${lvl().bubbleStyle}`;
+          const targetDisplayColor = () => lvl().targetColor ?? lvl().colors[0];
+          const hasNegatives = () =>
+            lvl().modifier === 'civilians' || lvl().modifier === 'colormatch';
+          const decoyColor = () => {
+            const c = lvl().colors.find((col) => col !== lvl().targetColor);
+            if (c !== undefined) return c;
+            return lvl().targetColor === 0xe6194b ? 0x4363d8 : 0xe6194b;
+          };
+          const civTextureKey = () =>
+            lvl().civilianStyle === 'smiley' ? 'bubble' : `civ-${lvl().civilianStyle}`;
           return (
             <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={lvl().title}>
               <div class="victory-card">
@@ -745,22 +862,52 @@ export default function App() {
                 >
                   <span aria-hidden="true">←</span>
                 </button>
-                <div class="target-bubble-showcase" aria-hidden="true">
-                  <Show
-                    when={lvl().targetColor != null}
-                    fallback={
-                      <span style={{ 'font-size': '78px', 'line-height': '1' }}>
-                        {styleInfo().icon}
-                      </span>
-                    }
-                  >
-                    <TintedBubbleCanvas color={lvl().targetColor!} size={116} />
-                  </Show>
-                  <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
-                    {lvl().bubbleCount}
-                  </span>
-                  <Show when={lvl().targetColor != null}>
+                <div
+                  style={{
+                    display: 'flex',
+                    'align-items': 'center',
+                    'justify-content': 'center',
+                    gap: '20px',
+                    'flex-wrap': 'wrap',
+                  }}
+                >
+                  <div class="target-bubble-showcase" aria-hidden="true">
+                    <GameSpriteCanvas
+                      getGame={() => phaserGame}
+                      textureKey={targetTextureKey()}
+                      color={targetDisplayColor()}
+                      size={112}
+                    />
+                    <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
+                      {lvl().bubbleCount}
+                    </span>
                     <span class="target-bubble-showcase__check">✓</span>
+                  </div>
+
+                  <Show when={hasNegatives()}>
+                    <div class="target-bubble-showcase" aria-hidden="true">
+                      <Show
+                        when={lvl().modifier === 'civilians'}
+                        fallback={
+                          <GameSpriteCanvas
+                            getGame={() => phaserGame}
+                            textureKey={targetTextureKey()}
+                            color={decoyColor()}
+                            size={96}
+                            forbid
+                          />
+                        }
+                      >
+                        <GameSpriteCanvas
+                          getGame={() => phaserGame}
+                          textureKey={civTextureKey()}
+                          color={lvl().civilianStyle === 'smiley' ? lvl().colors[0] : undefined}
+                          drawSmileyFace={lvl().civilianStyle === 'smiley'}
+                          size={96}
+                          forbid
+                        />
+                      </Show>
+                    </div>
                   </Show>
                 </div>
                 <p style={{ margin: '8px 0 0', 'font-weight': '800', 'font-size': '1.15rem', color: '#fff' }}>
@@ -768,11 +915,6 @@ export default function App() {
                     ? `Collect ${lvl().bubbleCount} of this color`
                     : `Collect ${lvl().bubbleCount} ${styleInfo().label}`}
                 </p>
-                <Show when={lvl().modifier === 'civilians'}>
-                  <p style={{ margin: '4px 0 0', 'font-size': '0.92rem', color: '#ffd166', 'font-weight': '700' }}>
-                    Avoid the {lvl().civilianStyle}s!
-                  </p>
-                </Show>
                 <div class="victory-actions">
                   <button
                     type="button"
