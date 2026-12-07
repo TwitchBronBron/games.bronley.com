@@ -1176,14 +1176,21 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c - 10, c - 10, 14);
         });
 
-        // Moon glow orb
+        // Clean crescent moon (no double circles)
         makeTex('style-moon', (g) => {
-            g.fillStyle(0xffffff, 0.25);
-            g.fillCircle(c, c, 54);
+            const pts: { x: number; y: number }[] = [];
+            for (let deg = -55; deg <= 235; deg += 15) {
+                const rad = Phaser.Math.DegToRad(deg);
+                pts.push({ x: c + Math.cos(rad) * 44, y: c + Math.sin(rad) * 44 });
+            }
+            for (let deg = 235; deg >= -55; deg -= 15) {
+                const rad = Phaser.Math.DegToRad(deg);
+                pts.push({ x: c + 16 + Math.cos(rad) * 32, y: c - 10 + Math.sin(rad) * 32 });
+            }
             g.fillStyle(0xffffff, 0.96);
-            g.fillCircle(c - 4, c, 36);
-            g.fillStyle(0x2b2d42, 0.75);
-            g.fillCircle(c + 14, c - 8, 28);
+            g.lineStyle(3, 0x000000, 0.25);
+            g.fillPoints(pts, true);
+            g.strokePoints(pts, true);
         });
 
         // Star orb
