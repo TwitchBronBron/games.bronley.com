@@ -1093,17 +1093,32 @@ export default class BubblePopScene extends Phaser.Scene {
         const bubbleY = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
 
         const v = 50;
+        const isExplosive = this.bubbleStyle === 'cannonball' || this.bubbleStyle === 'fireball';
         // One-shot splatter burst (35 sparks matches the 100ms multi-frame burst)
         const particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
-            speed: 2000,
+            speed: isExplosive ? 2600 : 2000,
             quantity: 5,
-            gravityY: 13000,
-            scale: { min: 0.05, max: 0.1 },
+            gravityY: isExplosive ? 8000 : 13000,
+            scale: { min: 0.05, max: isExplosive ? 0.14 : 0.1 },
             x: { min: -v, max: v },
             y: { min: -v, max: v },
+            tint: isExplosive ? [0xff2e00, 0xff5900, 0xffd43b, 0xe6194b] : undefined,
             emitting: false
         });
-        particleManager.explode(35);
+        particleManager.explode(isExplosive ? 45 : 35);
+
+        if (isExplosive) {
+            const blast = this.add.circle(bubble.x, bubble.y, this.bubbleSize * 0.35, 0xff3b00, 0.75).setDepth(4);
+            this.tweens.add({
+                targets: blast,
+                scaleX: 2.2,
+                scaleY: 2.2,
+                alpha: 0,
+                duration: 220,
+                ease: 'Cubic.easeOut',
+                onComplete: () => blast.destroy(),
+            });
+        }
 
         // Track particle manager for cleanup
         this.particleManagers.add(particleManager);
