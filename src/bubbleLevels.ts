@@ -146,6 +146,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('snow') || t.includes('frost') || t.includes('winter')) {
     return [0xffffff, 0xe0fbfc, 0xcaf0f8];
   }
+  if (t.includes('sunrise')) {
+    return [0xffe066, 0xff8fab, 0xff9f1c, 0xfff3bf];
+  }
   if (t.includes('sunny') || t.includes('morning') || t.includes('buttercup') || t.includes('popcorn')) {
     return [0xffe119, 0xff9f1c, 0xff5964, 0xffffff];
   }
@@ -281,7 +284,7 @@ const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
   1: [
     'giant', 'pulse', 'normal', 'gravity', 'zigzag',
     'normal', 'obstacles', 'civilians', 'zigzag', 'zigzag',
-    'pulse', 'giant', 'gravity', 'zigzag', 'gravity',
+    'pulse', 'gravity', 'gravity', 'zigzag', 'gravity',
     'zigzag', 'wrap', 'pulse', 'civilians', 'obstacles',
   ],
   // World 2: Pirate Seas — waves, cannonballs, swords, treasure, sea monsters & sharks

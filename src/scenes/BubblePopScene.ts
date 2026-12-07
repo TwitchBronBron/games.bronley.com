@@ -789,6 +789,10 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.angle += 95 * dt;
             }
 
+            if (this.currentWorldId === 1 && this.currentLevelNumber === 12 && !b.isCivilian) {
+                bubble.setAlpha(0.52 + 0.48 * (0.5 + 0.5 * Math.sin(time * 0.0028 + phase)));
+            }
+
             if (b.isCivilian && this.civilianStyle === 'bee' && b.baseScale) {
                 const buzz = 0.88 + 0.14 * Math.abs(Math.sin(time * 0.025 + phase));
                 bubble.setScale(b.baseScale, b.baseScale * buzz);
