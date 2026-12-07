@@ -174,7 +174,7 @@ export function startBubbleLevel(levelId: number, fromPopState = false) {
   setPauseMenuOpen(false);
   setBubbleLevelResult(null);
   setBubbleScreen('play');
-  setBubbleReadyOpen(level.modifier === 'colormatch');
+  setBubbleReadyOpen(true);
 
   if (!fromPopState) {
     pushNavState(

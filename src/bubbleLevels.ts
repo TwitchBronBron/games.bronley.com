@@ -263,6 +263,9 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
   if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool') || t.includes('petal') || t.includes('thunderhead')) {
     return 'spiral';
   }
+  if (t.includes('starlight') || t.includes('starry')) {
+    return 'scatter';
+  }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon') || t.includes('flash')) {
     return 'diamond';
   }
@@ -277,7 +280,7 @@ const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
   // World 1: Day -> Storm -> Rainbow -> Dusk -> Fireflies -> Night -> Morning -> Autumn -> Winter -> Spring
   1: [
     'giant', 'pulse', 'normal', 'gravity', 'zigzag',
-    'normal', 'obstacles', 'civilians', 'zigzag', 'normal',
+    'normal', 'obstacles', 'civilians', 'zigzag', 'zigzag',
     'pulse', 'giant', 'gravity', 'zigzag', 'gravity',
     'zigzag', 'wrap', 'pulse', 'civilians', 'obstacles',
   ],

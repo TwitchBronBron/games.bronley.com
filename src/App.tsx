@@ -63,6 +63,26 @@ const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
   { value: -1, label: '∞' },
 ];
 
+const STYLE_OBJECTIVES: Record<string, { icon: string; label: string }> = {
+  bubble: { icon: '🫧', label: 'Bubbles' },
+  sun: { icon: '☀️', label: 'Suns' },
+  star: { icon: '⭐', label: 'Stars' },
+  flower: { icon: '🌼', label: 'Flowers' },
+  petal: { icon: '🌸', label: 'Petals' },
+  fireball: { icon: '🔥', label: 'Fireballs' },
+  pearl: { icon: '⚪', label: 'Pearls' },
+  planet: { icon: '🪐', label: 'Planets' },
+  cannonball: { icon: '💣', label: 'Cannonballs' },
+  gem: { icon: '💎', label: 'Gems' },
+  treasure: { icon: '🪙', label: 'Gold Coins' },
+  raindrop: { icon: '💧', label: 'Raindrops' },
+  leaf: { icon: '🍂', label: 'Leaves' },
+  snowflake: { icon: '❄️', label: 'Snowflakes' },
+  firefly: { icon: '🪲', label: 'Fireflies' },
+  dandelion: { icon: '🌬️', label: 'Dandelion Puffs' },
+  pinwheel: { icon: '🌀', label: 'Pinwheels' },
+};
+
 const MODIFIER_LABELS: Record<string, string> = {
   normal: '🫧 Classic Float',
   giant: '🎈 Giant Bubbles',
@@ -713,8 +733,9 @@ export default function App() {
       <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleReadyOpen()}>
         {(() => {
           const lvl = () => getBubbleLevel(selectedBubbleLevelId());
+          const styleInfo = () => STYLE_OBJECTIVES[lvl().bubbleStyle] ?? { icon: '🫧', label: 'Bubbles' };
           return (
-            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Pop This Color">
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={lvl().title}>
               <div class="victory-card">
                 <button
                   type="button"
@@ -725,12 +746,33 @@ export default function App() {
                   <span aria-hidden="true">←</span>
                 </button>
                 <div class="target-bubble-showcase" aria-hidden="true">
-                  <TintedBubbleCanvas color={lvl().targetColor ?? 0x4cc9f0} size={116} />
+                  <Show
+                    when={lvl().targetColor != null}
+                    fallback={
+                      <span style={{ 'font-size': '78px', 'line-height': '1' }}>
+                        {styleInfo().icon}
+                      </span>
+                    }
+                  >
+                    <TintedBubbleCanvas color={lvl().targetColor!} size={116} />
+                  </Show>
                   <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
                     {lvl().bubbleCount}
                   </span>
-                  <span class="target-bubble-showcase__check">✓</span>
+                  <Show when={lvl().targetColor != null}>
+                    <span class="target-bubble-showcase__check">✓</span>
+                  </Show>
                 </div>
+                <p style={{ margin: '8px 0 0', 'font-weight': '800', 'font-size': '1.15rem', color: '#fff' }}>
+                  {lvl().targetColor != null
+                    ? `Collect ${lvl().bubbleCount} of this color`
+                    : `Collect ${lvl().bubbleCount} ${styleInfo().label}`}
+                </p>
+                <Show when={lvl().modifier === 'civilians'}>
+                  <p style={{ margin: '4px 0 0', 'font-size': '0.92rem', color: '#ffd166', 'font-weight': '700' }}>
+                    Avoid the {lvl().civilianStyle}s!
+                  </p>
+                </Show>
                 <div class="victory-actions">
                   <button
                     type="button"
