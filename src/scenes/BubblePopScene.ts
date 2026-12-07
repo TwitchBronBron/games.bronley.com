@@ -1157,7 +1157,8 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Sun rays orb
         makeTex('style-sun', (g) => {
-            g.fillStyle(0xffffff, 0.95);
+            g.lineStyle(3, 0x000000, 0.28);
+            g.fillStyle(0xffffff, 0.96);
             for (let i = 0; i < 8; i++) {
                 const a = (i * Math.PI) / 4;
                 const x1 = c + Math.cos(a) * 58;
@@ -1167,9 +1168,11 @@ export default class BubblePopScene extends Phaser.Scene {
                 const x3 = c + Math.cos(a + 0.22) * 38;
                 const y3 = c + Math.sin(a + 0.22) * 38;
                 g.fillTriangle(x1, y1, x2, y2, x3, y3);
+                g.strokeTriangle(x1, y1, x2, y2, x3, y3);
             }
             g.fillCircle(c, c, 38);
-            g.fillStyle(0xffffff, 0.45);
+            g.strokeCircle(c, c, 38);
+            g.fillStyle(0xffffff, 0.5);
             g.fillCircle(c - 10, c - 10, 14);
         });
 

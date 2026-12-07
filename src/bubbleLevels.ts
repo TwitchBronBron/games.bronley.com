@@ -113,8 +113,8 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
     return [0xff85c0, 0xffd166, 0x06d6a0, 0x9b5de5];
   }
-  if (t.includes('sunny') || t.includes('buttercup') || t.includes('popcorn')) {
-    return [0xffe119, 0xff9f1c, 0xffffff];
+  if (t.includes('sunny') || t.includes('morning') || t.includes('buttercup') || t.includes('popcorn')) {
+    return [0xffe119, 0xff9f1c, 0xff5964, 0xffffff];
   }
   if (t.includes('rainbow')) {
     return [0xe6194b, 0xf58231, 0xffe119, 0x06d6a0, 0x1d3557, 0x911eb4];
