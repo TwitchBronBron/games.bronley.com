@@ -353,7 +353,8 @@ export default class BubblePopScene extends Phaser.Scene {
                 } else if (this.currentFormation === 'spiral' && (this.bubbleStyle === 'petal' || this.bubbleStyle === 'flower')) {
                     // One big flower with uniform petals oriented radially around the center
                     const ang = (idx / totalToPlace) * Math.PI * 2 - Math.PI / 2;
-                    const rad = this.bubbleSize * 0.78;
+                    const minRingRad = (totalToPlace * this.bubbleSize * 0.88) / (Math.PI * 2);
+                    const rad = Math.min(Math.min(spanX, spanY) * 0.92, Math.max(this.bubbleSize * 0.85, minRingRad));
                     bubble.x = cx + Math.cos(ang) * rad;
                     bubble.y = cy + Math.sin(ang) * rad;
                     bubble.setRotation(ang + Math.PI / 2);
@@ -766,6 +767,53 @@ export default class BubblePopScene extends Phaser.Scene {
                 face.setVisible(bubble.visible);
             }
         });
+
+        // Petal-to-petal collisions so petals bounce apart instead of overlapping
+        if (this.bubbleStyle === 'petal' && this.moveSpeed > 0) {
+            const activePetals = Array.from(this.bubbles).filter(
+                (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
+            );
+            const minDist = this.bubbleSize * 0.84;
+            const minDistSq = minDist * minDist;
+            const half = this.bubbleSize / 2;
+            const topMargin = this.getTopMargin();
+            const minX = half;
+            const maxX = Math.max(half + 1, this.gameWidth - half);
+            const minY = topMargin + half;
+            const maxY = Math.max(minY + 1, this.gameHeight - half);
+
+            for (let i = 0; i < activePetals.length; i++) {
+                const a = activePetals[i];
+                const ba = a as any;
+                for (let j = i + 1; j < activePetals.length; j++) {
+                    const b = activePetals[j];
+                    const bb = b as any;
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const distSq = dx * dx + dy * dy;
+                    if (distSq < minDistSq && distSq > 0.0001) {
+                        const dist = Math.sqrt(distSq);
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = (minDist - dist) * 0.5;
+                        a.x = Phaser.Math.Clamp(a.x - nx * overlap, minX, maxX);
+                        a.y = Phaser.Math.Clamp(a.y - ny * overlap, minY, maxY);
+                        b.x = Phaser.Math.Clamp(b.x + nx * overlap, minX, maxX);
+                        b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
+
+                        const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
+                        const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
+                        const relDot = rvx * nx + rvy * ny;
+                        if (relDot < 0) {
+                            ba.vx = (ba.vx ?? 0) + relDot * nx;
+                            ba.vy = (ba.vy ?? 0) + relDot * ny;
+                            bb.vx = (bb.vx ?? 0) - relDot * nx;
+                            bb.vy = (bb.vy ?? 0) - relDot * ny;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private createCivilianFace(bubble: Sprite) {
