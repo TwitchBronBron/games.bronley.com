@@ -80,9 +80,9 @@ export const BUBBLE_WORLDS: BubbleWorld[] = [
 
 const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
   1: [
-    'First Pop', 'Soap Suds', 'Bubble Bath', 'Soft Float', 'Morning Dew',
-    'Sunny Pop', 'Fizzle', 'Sparkle', 'Popcorn', 'Cloud Nine',
-    'Feather', 'Giggle', 'Rainbow', 'Buttercup', 'Shimmer',
+    'Morning Sun', 'Soap Suds', 'Flower Spiral', 'Raindrops', 'Starry Sky',
+    'Rainbow Ring', 'Dusk Bats', 'Popcorn', 'Coral Tide', 'Cloud Nine',
+    'Feather', 'Giggle', 'Twilight', 'Buttercup', 'Shimmer',
     'Jellybean', 'Starlight', 'Carousel', 'Daydream', 'Breeze Boss',
   ],
   2: [
@@ -146,13 +146,13 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('sun') || t.includes('morning') || t.includes('popcorn')) {
     return { bubbleStyle: 'sun', civilianStyle: 'bee' };
   }
-  if (t.includes('daydream') || t.includes('shimmer') || t.includes('breeze boss') || t.includes('twilight') || t.includes('eclipse')) {
+  if (t.includes('daydream') || t.includes('shimmer') || t.includes('breeze boss') || t.includes('twilight') || t.includes('eclipse') || t.includes('dusk')) {
     return { bubbleStyle: 'moon', civilianStyle: 'bat' };
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
     return { bubbleStyle: 'star', civilianStyle: 'ufo' };
   }
-  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle')) {
+  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower')) {
     return { bubbleStyle: 'flower', civilianStyle: 'bee' };
   }
   if (t.includes('coral') || t.includes('pearl') || t.includes('lagoon') || t.includes('shell') || t.includes('deep blue') || t.includes('whale')) {
@@ -196,12 +196,12 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
-  // World 1: No color restrictions — pure popping & fun formations
+  // World 1: Pure popping — distinct visual themes & formations from Round 1
   1: [
-    'normal', 'giant', 'normal', 'gravity', 'pulse',
-    'wrap', 'normal', 'giant', 'zigzag', 'pulse',
-    'gravity', 'wrap', 'normal', 'zigzag', 'tiny',
-    'pulse', 'gravity', 'wrap', 'tiny', 'giant',
+    'giant', 'pulse', 'zigzag', 'gravity', 'wrap',
+    'normal', 'civilians', 'pulse', 'gravity', 'obstacles',
+    'tiny', 'wrap', 'civilians', 'zigzag', 'pulse',
+    'gravity', 'tiny', 'wrap', 'civilians', 'obstacles',
   ],
   // World 2: Color Match — pop only the target color!
   2: Array.from({ length: 20 }, () => 'colormatch' as BubbleModifier),
