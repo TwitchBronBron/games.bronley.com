@@ -709,14 +709,12 @@ export default function App() {
         })()}
       </Show>
 
-      {/* Visual Target-Color / Civilian Start Modal (no reading needed) */}
+      {/* Visual Target-Color Start Modal (only shows what TO pop ✓) */}
       <Show when={activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play' && bubbleReadyOpen()}>
         {(() => {
           const lvl = () => getBubbleLevel(selectedBubbleLevelId());
-          const isCiv = () => lvl().modifier === 'civilians';
-          const targetHex = () => hexColor(lvl().targetColor ?? 0x4cc9f0);
           return (
-            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={isCiv() ? 'Protect Smiley Bubbles' : 'Pop This Color'}>
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Pop This Color">
               <div class="victory-card">
                 <button
                   type="button"
@@ -726,44 +724,13 @@ export default function App() {
                 >
                   <span aria-hidden="true">🗺</span>
                 </button>
-                <Show
-                  when={isCiv()}
-                  fallback={
-                    <div class="target-bubble-showcase" aria-hidden="true">
-                      <TintedBubbleCanvas color={lvl().targetColor ?? 0x4cc9f0} size={116} />
-                      <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
-                        {lvl().bubbleCount}
-                      </span>
-                      <span class="target-bubble-showcase__check">✓</span>
-                    </div>
-                  }
-                >
-                  <div class="target-bubble-showcase" aria-hidden="true">
-                    <div
-                      class="target-bubble-showcase__orb"
-                      style={{
-                        background: 'radial-gradient(circle at 30% 28%, #ffffff 0%, #fff3b0 55%, #ffd166 100%)',
-                      }}
-                    >
-                      <span class="target-bubble-showcase__count">
-                        {lvl().civilianStyle === 'bat'
-                          ? '🦇'
-                          : lvl().civilianStyle === 'bee'
-                          ? '🐝'
-                          : lvl().civilianStyle === 'crab'
-                          ? '🦀'
-                          : lvl().civilianStyle === 'ufo'
-                          ? '🛸'
-                          : lvl().civilianStyle === 'monster'
-                          ? '🐙'
-                          : lvl().civilianStyle === 'shark'
-                          ? '🦈'
-                          : '😊'}
-                      </span>
-                    </div>
-                    <span class="target-bubble-showcase__nope">✕</span>
-                  </div>
-                </Show>
+                <div class="target-bubble-showcase" aria-hidden="true">
+                  <TintedBubbleCanvas color={lvl().targetColor ?? 0x4cc9f0} size={116} />
+                  <span class="target-bubble-showcase__count target-bubble-showcase__count--overlay">
+                    {lvl().bubbleCount}
+                  </span>
+                  <span class="target-bubble-showcase__check">✓</span>
+                </div>
                 <div class="victory-actions">
                   <button
                     type="button"
