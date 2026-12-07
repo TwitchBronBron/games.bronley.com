@@ -350,6 +350,16 @@ export default class BubblePopScene extends Phaser.Scene {
                     const ang = (idx / totalToPlace) * Math.PI * 2;
                     bubble.x = cx + Math.cos(ang) * spanX * 0.85;
                     bubble.y = cy + Math.sin(ang) * spanY * 0.85;
+                } else if (this.currentFormation === 'spiral' && this.bubbleStyle === 'flower') {
+                    // Petals arranged in rings around the giant center flower
+                    const ringIdx = idx < 8 ? 0 : 1;
+                    const countInRing = ringIdx === 0 ? Math.min(8, totalToPlace) : Math.max(1, totalToPlace - 8);
+                    const posInRing = ringIdx === 0 ? idx : idx - 8;
+                    const ang = (posInRing / countInRing) * Math.PI * 2 + ringIdx * 0.35;
+                    const rad = this.bubbleSize * (ringIdx === 0 ? 0.9 : 1.75);
+                    bubble.x = cx + Math.cos(ang) * rad;
+                    bubble.y = cy + Math.sin(ang) * rad;
+                    (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
                     const r = 0.2 + 0.78 * frac;
@@ -851,6 +861,22 @@ export default class BubblePopScene extends Phaser.Scene {
                     g.strokePath();
                 }
             }
+
+            // Giant flower center & stem when petals are flopping off it
+            if (this.bubbleStyle === 'flower' && this.currentFormation === 'spiral') {
+                const topMargin = this.getTopMargin();
+                const cx = w / 2;
+                const cy = topMargin + Math.max(200, h - topMargin) / 2;
+                g.lineStyle(14, 0x2eb82e, 0.95);
+                g.lineBetween(cx, cy, cx, h);
+                g.fillStyle(0x2eb82e, 0.95);
+                g.fillEllipse(cx - 34, cy + 70, 56, 24);
+                g.fillEllipse(cx + 34, cy + 110, 56, 24);
+                g.fillStyle(0xffd43b, 1);
+                g.lineStyle(6, 0xf59f00, 1);
+                g.fillCircle(cx, cy, Math.max(38, this.bubbleSize * 0.45));
+                g.strokeCircle(cx, cy, Math.max(38, this.bubbleSize * 0.45));
+            }
         } else if (worldId === 2) {
             // Pirate Seas: ocean sky, rolling waves, pirate ship & sea monster silhouettes
             g.fillGradientStyle(0x4ea8de, 0x4ea8de, 0x0077b6, 0x0077b6, 1);
@@ -948,7 +974,7 @@ export default class BubblePopScene extends Phaser.Scene {
             b.vy = 0;
             return;
         }
-        const angle = Math.random() * Math.PI * 2;
+        const angle = (b.petalAngle !== undefined) ? (b.petalAngle as number) : Math.random() * Math.PI * 2;
         const speed = this.moveSpeed * (0.8 + Math.random() * 0.4);
         b.vx = Math.cos(angle) * speed;
         b.vy = Math.sin(angle) * speed;
