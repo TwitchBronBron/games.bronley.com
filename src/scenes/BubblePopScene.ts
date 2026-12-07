@@ -373,13 +373,18 @@ export default class BubblePopScene extends Phaser.Scene {
                     const ry = (Math.sin(ang) / d) * spanY * 0.9;
                     bubble.x = cx + rx;
                     bubble.y = cy + ry;
-                } else if (this.currentFormation === 'rows') {
+                } else if (this.currentFormation === 'rows' || this.currentModifier === 'gravity') {
                     const cols = Math.max(3, Math.ceil(Math.sqrt(totalToPlace)));
                     const col = idx % cols;
                     const row = Math.floor(idx / cols);
                     const totalRows = Math.ceil(totalToPlace / cols);
-                    bubble.x = minX + ((col + (row % 2 === 1 ? 0.5 : 0)) / cols) * (maxX - minX);
-                    bubble.y = minY + ((row + 0.5) / Math.max(1, totalRows)) * (maxY - minY);
+                    const cellW = (maxX - minX) / cols;
+                    const cellH = (maxY - minY) / Math.max(1, totalRows);
+                    const stagger = row % 2 === 1 ? 0.25 * cellW : -0.1 * cellW;
+                    const jitterX = (Math.random() - 0.5) * cellW * 0.35;
+                    const jitterY = (Math.random() - 0.5) * cellH * 0.35;
+                    bubble.x = minX + (col + 0.5) * cellW + stagger + jitterX;
+                    bubble.y = minY + (row + 0.5) * cellH + jitterY;
                 } else {
                     bubble.x = randomInt(Math.round(minX), Math.round(maxX));
                     bubble.y = randomInt(Math.round(minY), Math.round(maxY));
