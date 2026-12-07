@@ -1193,7 +1193,7 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private ensureCustomTextures() {
-        const size = 128;
+        const size = 256;
         const c = size / 2;
 
         const makeTex = (key: string, draw: (g: Phaser.GameObjects.Graphics) => void) => {
@@ -1206,38 +1206,38 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Sun rays orb
         makeTex('style-sun', (g) => {
-            g.lineStyle(3, 0x000000, 0.28);
+            g.lineStyle(6, 0x000000, 0.28);
             g.fillStyle(0xffffff, 0.96);
             for (let i = 0; i < 8; i++) {
                 const a = (i * Math.PI) / 4;
-                const x1 = c + Math.cos(a) * 58;
-                const y1 = c + Math.sin(a) * 58;
-                const x2 = c + Math.cos(a - 0.22) * 38;
-                const y2 = c + Math.sin(a - 0.22) * 38;
-                const x3 = c + Math.cos(a + 0.22) * 38;
-                const y3 = c + Math.sin(a + 0.22) * 38;
+                const x1 = c + Math.cos(a) * 116;
+                const y1 = c + Math.sin(a) * 116;
+                const x2 = c + Math.cos(a - 0.22) * 76;
+                const y2 = c + Math.sin(a - 0.22) * 76;
+                const x3 = c + Math.cos(a + 0.22) * 76;
+                const y3 = c + Math.sin(a + 0.22) * 76;
                 g.fillTriangle(x1, y1, x2, y2, x3, y3);
                 g.strokeTriangle(x1, y1, x2, y2, x3, y3);
             }
-            g.fillCircle(c, c, 38);
-            g.strokeCircle(c, c, 38);
+            g.fillCircle(c, c, 76);
+            g.strokeCircle(c, c, 76);
             g.fillStyle(0xffffff, 0.5);
-            g.fillCircle(c - 10, c - 10, 14);
+            g.fillCircle(c - 20, c - 20, 28);
         });
 
         // Clean crescent moon (no double circles)
         makeTex('style-moon', (g) => {
             const pts: { x: number; y: number }[] = [];
-            for (let deg = -55; deg <= 235; deg += 15) {
+            for (let deg = -55; deg <= 235; deg += 10) {
                 const rad = Phaser.Math.DegToRad(deg);
-                pts.push({ x: c + Math.cos(rad) * 44, y: c + Math.sin(rad) * 44 });
+                pts.push({ x: c + Math.cos(rad) * 88, y: c + Math.sin(rad) * 88 });
             }
-            for (let deg = 235; deg >= -55; deg -= 15) {
+            for (let deg = 235; deg >= -55; deg -= 10) {
                 const rad = Phaser.Math.DegToRad(deg);
-                pts.push({ x: c + 16 + Math.cos(rad) * 32, y: c - 10 + Math.sin(rad) * 32 });
+                pts.push({ x: c + 32 + Math.cos(rad) * 64, y: c - 20 + Math.sin(rad) * 64 });
             }
             g.fillStyle(0xffffff, 0.96);
-            g.lineStyle(3, 0x000000, 0.25);
+            g.lineStyle(6, 0x000000, 0.25);
             g.fillPoints(pts, true);
             g.strokePoints(pts, true);
         });
@@ -1245,114 +1245,116 @@ export default class BubblePopScene extends Phaser.Scene {
         // Star orb
         makeTex('style-star', (g) => {
             g.fillStyle(0xffffff, 0.28);
-            g.fillCircle(c, c, 52);
+            g.fillCircle(c, c, 104);
             g.fillStyle(0xffffff, 0.96);
+            g.lineStyle(5, 0x000000, 0.25);
             const pts: { x: number; y: number }[] = [];
             for (let i = 0; i < 10; i++) {
-                const r = i % 2 === 0 ? 48 : 22;
+                const r = i % 2 === 0 ? 96 : 44;
                 const ang = Phaser.Math.DegToRad(-90 + i * 36);
                 pts.push({ x: c + Math.cos(ang) * r, y: c + Math.sin(ang) * r });
             }
             g.fillPoints(pts, true);
+            g.strokePoints(pts, true);
         });
 
         // Flower orb
         makeTex('style-flower', (g) => {
             g.fillStyle(0xffffff, 0.94);
+            g.lineStyle(4, 0x000000, 0.2);
             for (let i = 0; i < 6; i++) {
                 const a = (i * Math.PI) / 3;
-                g.fillCircle(c + Math.cos(a) * 28, c + Math.sin(a) * 28, 22);
+                g.fillCircle(c + Math.cos(a) * 56, c + Math.sin(a) * 56, 44);
+                g.strokeCircle(c + Math.cos(a) * 56, c + Math.sin(a) * 56, 44);
             }
             g.fillStyle(0xffe14d, 1);
-            g.fillCircle(c, c, 18);
+            g.fillCircle(c, c, 36);
         });
 
         // Fireball orb
         makeTex('style-fireball', (g) => {
             g.fillStyle(0xffffff, 0.35);
-            g.fillCircle(c, c, 54);
+            g.fillCircle(c, c, 108);
             g.fillStyle(0xffffff, 0.96);
             for (let i = 0; i < 12; i++) {
                 const a = (i * Math.PI) / 6;
-                const r = i % 2 === 0 ? 56 : 36;
+                const r = i % 2 === 0 ? 112 : 72;
                 const x1 = c + Math.cos(a) * r;
                 const y1 = c + Math.sin(a) * r;
-                const x2 = c + Math.cos(a - 0.3) * 32;
-                const y2 = c + Math.sin(a - 0.3) * 32;
-                const x3 = c + Math.cos(a + 0.3) * 32;
-                const y3 = c + Math.sin(a + 0.3) * 32;
+                const x2 = c + Math.cos(a - 0.3) * 64;
+                const y2 = c + Math.sin(a - 0.3) * 64;
+                const x3 = c + Math.cos(a + 0.3) * 64;
+                const y3 = c + Math.sin(a + 0.3) * 64;
                 g.fillTriangle(x1, y1, x2, y2, x3, y3);
             }
-            g.fillCircle(c, c, 34);
+            g.fillCircle(c, c, 68);
         });
 
         // Pearl orb
         makeTex('style-pearl', (g) => {
             g.fillStyle(0xffffff, 0.92);
-            g.fillCircle(c, c, 46);
-            g.lineStyle(6, 0xffffff, 0.65);
-            g.strokeCircle(c, c, 48);
+            g.fillCircle(c, c, 92);
+            g.lineStyle(12, 0xffffff, 0.65);
+            g.strokeCircle(c, c, 96);
             g.fillStyle(0xffffff, 0.7);
-            g.fillEllipse(c - 15, c - 16, 18, 10);
+            g.fillEllipse(c - 30, c - 32, 36, 20);
         });
 
         // Ringed Planet orb
         makeTex('style-planet', (g) => {
             g.fillStyle(0xffffff, 0.95);
-            g.fillCircle(c, c, 32);
-            g.lineStyle(8, 0xffffff, 0.85);
-            g.strokeEllipse(c, c, 108, 32);
+            g.fillCircle(c, c, 64);
+            g.lineStyle(16, 0xffffff, 0.85);
+            g.strokeEllipse(c, c, 216, 64);
         });
 
         // Pirate Cannonball
         makeTex('style-cannonball', (g) => {
             g.fillStyle(0x2b2d42, 1);
-            g.lineStyle(4, 0xffffff, 0.45);
-            g.fillCircle(c, c + 4, 42);
-            g.strokeCircle(c, c + 4, 42);
+            g.lineStyle(8, 0xffffff, 0.45);
+            g.fillCircle(c, c + 8, 84);
+            g.strokeCircle(c, c + 8, 84);
             g.fillStyle(0xffffff, 0.35);
-            g.fillCircle(c - 14, c - 10, 11);
-            // Sparking fuse at top
-            g.lineStyle(5, 0xffe14d, 1);
-            g.lineBetween(c, c - 36, c + 12, c - 50);
+            g.fillCircle(c - 28, c - 20, 22);
+            g.lineStyle(10, 0xffe14d, 1);
+            g.lineBetween(c, c - 72, c + 24, c - 100);
             g.fillStyle(0xff5964, 1);
-            g.fillCircle(c + 14, c - 52, 8);
+            g.fillCircle(c + 28, c - 104, 16);
         });
 
-        // Pirate Gem / Jewel (tintable white faceted diamond-gem)
+        // Pirate Gem / Jewel
         makeTex('style-gem', (g) => {
             const pts = [
-                { x: c - 26, y: c - 36 },
-                { x: c + 26, y: c - 36 },
-                { x: c + 46, y: c - 8 },
-                { x: c, y: c + 44 },
-                { x: c - 46, y: c - 8 },
+                { x: c - 52, y: c - 72 },
+                { x: c + 52, y: c - 72 },
+                { x: c + 92, y: c - 16 },
+                { x: c, y: c + 88 },
+                { x: c - 92, y: c - 16 },
             ];
             g.fillStyle(0xffffff, 0.96);
-            g.lineStyle(4, 0x000000, 0.3);
+            g.lineStyle(8, 0x000000, 0.3);
             g.fillPoints(pts, true);
             g.strokePoints(pts, true);
-            g.lineStyle(2.5, 0xffffff, 0.7);
-            g.lineBetween(c - 46, c - 8, c + 46, c - 8);
-            g.lineBetween(c - 26, c - 36, c - 14, c - 8);
-            g.lineBetween(c + 26, c - 36, c + 14, c - 8);
-            g.lineBetween(c - 14, c - 8, c, c + 44);
-            g.lineBetween(c + 14, c - 8, c, c + 44);
+            g.lineStyle(5, 0xffffff, 0.7);
+            g.lineBetween(c - 92, c - 16, c + 92, c - 16);
+            g.lineBetween(c - 52, c - 72, c - 28, c - 16);
+            g.lineBetween(c + 52, c - 72, c + 28, c - 16);
+            g.lineBetween(c - 28, c - 16, c, c + 88);
+            g.lineBetween(c + 28, c - 16, c, c + 88);
         });
 
-        // Pirate Coin (white base so Gold 0xffd43b and Black 0x2b2d42 tints are vivid!)
+        // Pirate Coin (white base for Gold/Black tinting)
         makeTex('style-treasure', (g) => {
             g.fillStyle(0xffffff, 1);
-            g.lineStyle(5, 0x000000, 0.35);
-            g.fillCircle(c, c, 44);
-            g.strokeCircle(c, c, 44);
-            g.lineStyle(3, 0x000000, 0.25);
-            g.strokeCircle(c, c, 34);
-            // Star stamp in center
+            g.lineStyle(10, 0x000000, 0.35);
+            g.fillCircle(c, c, 88);
+            g.strokeCircle(c, c, 88);
+            g.lineStyle(6, 0x000000, 0.25);
+            g.strokeCircle(c, c, 68);
             g.fillStyle(0x000000, 0.22);
             const pts: { x: number; y: number }[] = [];
             for (let i = 0; i < 10; i++) {
-                const r = i % 2 === 0 ? 20 : 9;
+                const r = i % 2 === 0 ? 40 : 18;
                 const ang = Phaser.Math.DegToRad(-90 + i * 36);
                 pts.push({ x: c + Math.cos(ang) * r, y: c + Math.sin(ang) * r });
             }
@@ -1362,86 +1364,86 @@ export default class BubblePopScene extends Phaser.Scene {
         // Civilian: Sea Monster / Kraken
         makeTex('civ-monster', (g) => {
             g.fillStyle(0x06d6a0, 1);
-            g.fillCircle(c, c - 4, 30);
-            g.fillEllipse(c - 26, c + 28, 16, 36);
-            g.fillEllipse(c, c + 32, 16, 38);
-            g.fillEllipse(c + 26, c + 28, 16, 36);
+            g.fillCircle(c, c - 8, 60);
+            g.fillEllipse(c - 52, c + 56, 32, 72);
+            g.fillEllipse(c, c + 64, 32, 76);
+            g.fillEllipse(c + 52, c + 56, 32, 72);
             g.fillStyle(0xffffff, 1);
-            g.fillCircle(c - 10, c - 10, 8);
-            g.fillCircle(c + 10, c - 10, 8);
+            g.fillCircle(c - 20, c - 20, 16);
+            g.fillCircle(c + 20, c - 20, 16);
             g.fillStyle(0x111111, 1);
-            g.fillCircle(c - 10, c - 10, 4);
-            g.fillCircle(c + 10, c - 10, 4);
+            g.fillCircle(c - 20, c - 20, 8);
+            g.fillCircle(c + 20, c - 20, 8);
         });
 
         // Civilian: Shark Fin
         makeTex('civ-shark', (g) => {
             g.fillStyle(0x5c677d, 1);
-            g.lineStyle(3, 0x2b2d42, 0.8);
+            g.lineStyle(6, 0x2b2d42, 0.8);
             g.fillPoints([
-                { x: c - 38, y: c + 24 },
-                { x: c - 4, y: c - 42 },
-                { x: c + 34, y: c + 24 },
+                { x: c - 76, y: c + 48 },
+                { x: c - 8, y: c - 84 },
+                { x: c + 68, y: c + 48 },
             ], true);
             g.strokePoints([
-                { x: c - 38, y: c + 24 },
-                { x: c - 4, y: c - 42 },
-                { x: c + 34, y: c + 24 },
+                { x: c - 76, y: c + 48 },
+                { x: c - 8, y: c - 84 },
+                { x: c + 68, y: c + 48 },
             ], true);
             g.fillStyle(0x00b4d8, 0.9);
-            g.fillRoundedRect(c - 44, c + 16, 88, 16, 8);
+            g.fillRoundedRect(c - 88, c + 32, 176, 32, 16);
         });
 
         // Civilian: Bat
         makeTex('civ-bat', (g) => {
             g.fillStyle(0x2b193d, 1);
-            g.fillTriangle(c - 10, c, c - 58, c - 26, c - 46, c + 18);
-            g.fillTriangle(c + 10, c, c + 58, c - 26, c + 46, c + 18);
-            g.fillCircle(c, c + 2, 22);
-            g.fillTriangle(c - 16, c - 10, c - 10, c - 30, c - 2, c - 14);
-            g.fillTriangle(c + 16, c - 10, c + 10, c - 30, c + 2, c - 14);
+            g.fillTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
+            g.fillTriangle(c + 20, c, c + 116, c - 52, c + 92, c + 36);
+            g.fillCircle(c, c + 4, 44);
+            g.fillTriangle(c - 32, c - 20, c - 20, c - 60, c - 4, c - 28);
+            g.fillTriangle(c + 32, c - 20, c + 20, c - 60, c + 4, c - 28);
             g.fillStyle(0xffe14d, 1);
-            g.fillCircle(c - 7, c - 2, 4.5);
-            g.fillCircle(c + 7, c - 2, 4.5);
+            g.fillCircle(c - 14, c - 4, 9);
+            g.fillCircle(c + 14, c - 4, 9);
         });
 
         // Civilian: Bee
         makeTex('civ-bee', (g) => {
             g.fillStyle(0xffffff, 0.85);
-            g.fillEllipse(c - 14, c - 26, 26, 36);
-            g.fillEllipse(c + 14, c - 26, 26, 36);
+            g.fillEllipse(c - 28, c - 52, 52, 72);
+            g.fillEllipse(c + 28, c - 52, 52, 72);
             g.fillStyle(0xffd400, 1);
-            g.fillEllipse(c, c + 4, 68, 48);
+            g.fillEllipse(c, c + 8, 136, 96);
             g.fillStyle(0x222222, 1);
-            g.fillRect(c - 16, c - 18, 10, 44);
-            g.fillRect(c + 4, c - 18, 10, 44);
-            g.fillCircle(c + 22, c, 4);
+            g.fillRect(c - 32, c - 36, 20, 88);
+            g.fillRect(c + 8, c - 36, 20, 88);
+            g.fillCircle(c + 44, c, 8);
         });
 
         // Civilian: Crab
         makeTex('civ-crab', (g) => {
             g.fillStyle(0xff3b30, 1);
-            g.fillEllipse(c, c + 8, 64, 44);
-            g.fillCircle(c - 34, c - 18, 14);
-            g.fillCircle(c + 34, c - 18, 14);
+            g.fillEllipse(c, c + 16, 128, 88);
+            g.fillCircle(c - 68, c - 36, 28);
+            g.fillCircle(c + 68, c - 36, 28);
             g.fillStyle(0xffffff, 1);
-            g.fillCircle(c - 14, c - 14, 7);
-            g.fillCircle(c + 14, c - 14, 7);
+            g.fillCircle(c - 28, c - 28, 14);
+            g.fillCircle(c + 28, c - 28, 14);
             g.fillStyle(0x111111, 1);
-            g.fillCircle(c - 14, c - 14, 3.5);
-            g.fillCircle(c + 14, c - 14, 3.5);
+            g.fillCircle(c - 28, c - 28, 7);
+            g.fillCircle(c + 28, c - 28, 7);
         });
 
         // Civilian: UFO
         makeTex('civ-ufo', (g) => {
             g.fillStyle(0x90e0ef, 0.9);
-            g.fillCircle(c, c - 10, 22);
+            g.fillCircle(c, c - 20, 44);
             g.fillStyle(0xadb5bd, 1);
-            g.fillEllipse(c, c + 6, 92, 30);
+            g.fillEllipse(c, c + 12, 184, 60);
             g.fillStyle(0xffe14d, 1);
-            g.fillCircle(c - 22, c + 6, 5);
-            g.fillCircle(c, c + 8, 5);
-            g.fillCircle(c + 22, c + 6, 5);
+            g.fillCircle(c - 44, c + 12, 10);
+            g.fillCircle(c, c + 16, 10);
+            g.fillCircle(c + 44, c + 12, 10);
         });
     }
 
