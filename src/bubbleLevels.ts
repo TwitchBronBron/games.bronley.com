@@ -34,7 +34,8 @@ export type BubbleStyle =
   | 'treasure'
   | 'raindrop'
   | 'leaf'
-  | 'snowflake';
+  | 'snowflake'
+  | 'firefly';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
@@ -87,7 +88,7 @@ export const BUBBLE_WORLDS: BubbleWorld[] = [
 const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
   1: [
     'Morning Sun', 'Soap Suds', 'Flower Petals', 'Raindrops', 'Thunderhead',
-    'Rainbow', 'Cloud Nine', 'Dusk Bats', 'Twilight', 'Starry Sky',
+    'Rainbow', 'Cloud Nine', 'Dusk Bats', 'Fireflies', 'Starry Sky',
     'Starlight', 'Sunrise', 'Autumn Leaves', 'Breezy Woods', 'Frosty Morning',
     'Snowfall', 'Winter Moon', 'Spring Bloom', 'Meadow Bees', 'Breeze Boss',
   ],
@@ -119,8 +120,14 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('bubble bath') || t.includes('giggle') || t.includes('jellybean')) {
     return [0xff85c0, 0xffd166, 0x06d6a0, 0x9b5de5];
   }
+  if (t.includes('firefly') || t.includes('fireflies')) {
+    return [0xffe14d, 0xbef264, 0xffd166];
+  }
   if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
     return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
+  }
+  if (t.includes('firefly') || t.includes('fireflies')) {
+    return { bubbleStyle: 'firefly', civilianStyle: 'smiley' };
   }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
@@ -167,6 +174,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
+  if (t.includes('firefly') || t.includes('fireflies')) {
+    return { bubbleStyle: 'firefly', civilianStyle: 'smiley' };
+  }
   if (t.includes('raindrop') || t.includes('thunder')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
   }
@@ -247,10 +257,10 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
-  // World 1: Day -> Storm -> Rainbow -> Dusk -> Night -> Morning -> Autumn -> Winter -> Spring
+  // World 1: Day -> Storm -> Rainbow -> Dusk -> Fireflies -> Night -> Morning -> Autumn -> Winter -> Spring
   1: [
-    'giant', 'pulse', 'spiral', 'gravity', 'zigzag',
-    'normal', 'obstacles', 'civilians', 'wrap', 'normal',
+    'giant', 'pulse', 'normal', 'gravity', 'zigzag',
+    'normal', 'obstacles', 'civilians', 'zigzag', 'normal',
     'pulse', 'giant', 'gravity', 'zigzag', 'gravity',
     'zigzag', 'wrap', 'pulse', 'civilians', 'obstacles',
   ],

@@ -707,6 +707,13 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.setScale(b.baseScale * factor);
             }
 
+            if (this.bubbleStyle === 'firefly' && b.baseScale) {
+                const flap = 0.82 + 0.2 * Math.abs(Math.sin(time * 0.018 + phase));
+                bubble.setScale(b.baseScale, b.baseScale * flap);
+                bubble.setAlpha(0.65 + 0.35 * (0.5 + 0.5 * Math.sin(time * 0.006 + phase)));
+                bubble.setAngle(Math.sin(time * 0.005 + phase) * 14);
+            }
+
             if (this.currentModifier === 'peekaboo') {
                 const wave = 0.5 + 0.5 * Math.sin(time * 0.0032 + phase);
                 bubble.setAlpha(wave < 0.25 ? 0.05 : Math.min(1, wave * 1.15));
@@ -848,7 +855,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
-            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || levelNumber >= 18) {
+            if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || this.bubbleStyle === 'firefly' || levelNumber >= 18) {
                 // Night / Dusk sky with crescent moon, twinkling stars, and dark grass
                 const isDusk = this.currentModifier === 'civilians' || levelNumber === 13;
                 const skyTop = isDusk ? 0x241438 : 0x0b132b;
@@ -1589,6 +1596,31 @@ export default class BubblePopScene extends Phaser.Scene {
             }
             g.fillStyle(0xffffff, 1);
             g.fillCircle(c, c, 18);
+        });
+
+        // Firefly (generous size with glowing lantern tail, wings, and eyes)
+        makeTex('style-firefly', (g) => {
+            // Soft outer glow halo around tail
+            g.fillStyle(0xffffff, 0.28);
+            g.fillCircle(c - 18, c + 24, 62);
+            // Fluttering translucent wings
+            g.fillStyle(0xffffff, 0.85);
+            g.lineStyle(4, 0x000000, 0.2);
+            g.fillEllipse(c - 22, c - 44, 46, 68);
+            g.strokeEllipse(c - 22, c - 44, 46, 68);
+            g.fillEllipse(c + 24, c - 40, 44, 64);
+            g.strokeEllipse(c + 24, c - 40, 44, 64);
+            // Glowing tail lantern
+            g.fillStyle(0xffffff, 0.98);
+            g.fillEllipse(c - 22, c + 22, 68, 52);
+            g.strokeEllipse(c - 22, c + 22, 68, 52);
+            // Bug head & thorax
+            g.fillStyle(0x2b2d42, 1);
+            g.fillCircle(c + 34, c - 2, 30);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c + 44, c - 10, 8);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c + 46, c - 10, 4);
         });
 
         // Pirate Coin (white base for Gold/Black tinting)
