@@ -719,10 +719,10 @@ export default function App() {
                 <button
                   type="button"
                   class="victory-home-btn"
-                  aria-label="Levels"
+                  aria-label="Back"
                   onClick={() => backToBubbleLevels()}
                 >
-                  <span aria-hidden="true">🗺</span>
+                  <span aria-hidden="true">←</span>
                 </button>
                 <div class="target-bubble-showcase" aria-hidden="true">
                   <TintedBubbleCanvas color={lvl().targetColor ?? 0x4cc9f0} size={116} />
@@ -754,10 +754,10 @@ export default function App() {
               <button
                 type="button"
                 class="victory-home-btn"
-                aria-label="Levels"
+                aria-label="Back"
                 onClick={() => backToBubbleLevels()}
               >
-                <span aria-hidden="true">🗺</span>
+                <span aria-hidden="true">←</span>
               </button>
               <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
                 {[1, 2, 3].map((n) => (
@@ -908,10 +908,10 @@ export default function App() {
                 <button
                   type="button"
                   class="victory-home-btn"
-                  aria-label="Levels"
+                  aria-label="Back"
                   onClick={() => backToShapeLevels()}
                 >
-                  <span aria-hidden="true">🗺</span>
+                  <span aria-hidden="true">←</span>
                 </button>
                 <div class="ready-badge">Round {lvl().levelNumber}</div>
                 <h2 class="victory-title">{lvl().title}</h2>
@@ -942,10 +942,10 @@ export default function App() {
               <button
                 type="button"
                 class="victory-home-btn"
-                aria-label="Levels"
+                aria-label="Back"
                 onClick={() => backToShapeLevels()}
               >
-                <span aria-hidden="true">🗺</span>
+                <span aria-hidden="true">←</span>
               </button>
               <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
                 {[1, 2, 3].map((n) => (
