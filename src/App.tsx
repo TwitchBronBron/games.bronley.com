@@ -1,4 +1,4 @@
-import { createEffect, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import Phaser from 'phaser';
 import { SceneName } from './constants';
 import {
@@ -180,6 +180,7 @@ function hexColor(c: number): string {
 export default function App() {
   let gameContainer!: HTMLDivElement;
   let phaserGame: Phaser.Game | null = null;
+  const [aboutOpen, setAboutOpen] = createSignal(false);
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -288,8 +289,31 @@ export default function App() {
             </button>
           </section>
 
-          <footer class="build-badge">Build: {__BUILD_TIMESTAMP__}</footer>
+          <button
+            type="button"
+            class="title-info-btn"
+            aria-label="App Info"
+            onClick={() => setAboutOpen(true)}
+          >
+            ℹ
+          </button>
         </main>
+      </Show>
+
+      <Show when={aboutOpen()}>
+        <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="About Bronley Games" onClick={() => setAboutOpen(false)}>
+          <div class="settings-card" onClick={(e) => e.stopPropagation()}>
+            <h2 class="settings-title">Bronley Games</h2>
+            <p class="about-build-text">Build: {__BUILD_TIMESTAMP__}</p>
+            <button
+              type="button"
+              class="settings-close-btn"
+              onClick={() => setAboutOpen(false)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </Show>
 
       <Show when={activeScene() !== SceneName.TitleScene}>
