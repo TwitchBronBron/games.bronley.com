@@ -361,7 +361,8 @@ export default class BubblePopScene extends Phaser.Scene {
                     (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
-                    const r = 0.2 + 0.78 * frac;
+                    const minR = (this.currentWorldId === 1 && this.currentLevelNumber === 5) ? 0.36 : 0.2;
+                    const r = minR + (0.96 - minR) * frac;
                     bubble.x = cx + Math.cos(ang) * spanX * r;
                     bubble.y = cy + Math.sin(ang) * spanY * r;
                 } else if (this.currentFormation === 'wave') {
@@ -685,24 +686,24 @@ export default class BubblePopScene extends Phaser.Scene {
                     if (b.cycloneAng === undefined) {
                         b.cycloneAng = Math.atan2(bubble.y - cy, bubble.x - cx);
                         b.cycloneBaseRad = Math.max(
-                            0.18,
-                            Math.min(0.95, Math.hypot((bubble.x - cx) / maxRx, (bubble.y - cy) / maxRy))
+                            0.36,
+                            Math.min(0.96, Math.hypot((bubble.x - cx) / maxRx, (bubble.y - cy) / maxRy))
                         );
                     }
                     const normRad = b.cycloneBaseRad as number;
-                    const angSpeed = (0.65 + 0.55 * (1 - normRad)) * (1 + 0.35 * Math.sin(time * 0.0021 + phase));
+                    const angSpeed = (0.36 + 0.28 * (1 - normRad)) * (1 + 0.28 * Math.sin(time * 0.0016 + phase));
                     b.cycloneAng += angSpeed * dt;
                     const weirdRad = Math.max(
-                        0.12,
-                        Math.min(0.98, normRad + Math.sin(time * 0.0032 + phase * 2.3) * 0.14)
+                        0.30,
+                        Math.min(0.98, normRad + Math.sin(time * 0.0022 + phase * 2.3) * 0.10)
                     );
                     bubble.x = Phaser.Math.Clamp(cx + Math.cos(b.cycloneAng) * maxRx * weirdRad, minX, maxX);
                     bubble.y = Phaser.Math.Clamp(
-                        cy + Math.sin(b.cycloneAng) * maxRy * weirdRad + Math.cos(time * 0.004 + phase) * 14,
+                        cy + Math.sin(b.cycloneAng) * maxRy * weirdRad + Math.cos(time * 0.0028 + phase) * 10,
                         minY,
                         maxY
                     );
-                    bubble.setAngle(Phaser.Math.RadToDeg(b.cycloneAng) + 90 + Math.sin(time * 0.0045 + phase) * 22);
+                    bubble.setAngle(Phaser.Math.RadToDeg(b.cycloneAng) + 90 + Math.sin(time * 0.003 + phase) * 18);
                 } else if (this.currentModifier === 'zigzag') {
                     bubble.x += b.vx * dt;
                     bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
