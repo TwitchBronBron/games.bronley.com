@@ -32,7 +32,9 @@ export type BubbleStyle =
   | 'cannonball'
   | 'gem'
   | 'treasure'
-  | 'raindrop';
+  | 'raindrop'
+  | 'leaf'
+  | 'snowflake';
 
 export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
 
@@ -84,10 +86,10 @@ export const BUBBLE_WORLDS: BubbleWorld[] = [
 
 const BUBBLE_ROUND_NAMES: Record<number, string[]> = {
   1: [
-    'Morning Sun', 'Soap Suds', 'Flower Spiral', 'Raindrops', 'Starry Sky',
-    'Rainbow Ring', 'Dusk Bats', 'Popcorn', 'Coral Tide', 'Cloud Nine',
-    'Feather', 'Giggle', 'Twilight', 'Buttercup', 'Shimmer',
-    'Jellybean', 'Starlight', 'Carousel', 'Daydream', 'Breeze Boss',
+    'Morning Sun', 'Soap Suds', 'Flower Petals', 'Raindrops', 'Thunderhead',
+    'Rainbow', 'Cloud Nine', 'Dusk Bats', 'Twilight', 'Starry Sky',
+    'Starlight', 'Sunrise', 'Autumn Leaves', 'Breezy Woods', 'Frosty Morning',
+    'Snowfall', 'Winter Moon', 'Spring Bloom', 'Meadow Bees', 'Breeze Boss',
   ],
   2: [
     'Set Sail', 'Rolling Waves', 'Cannon Fire', 'Jewel Haul', 'Treasure Map',
@@ -120,8 +122,14 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('starry') || t.includes('starlight') || t.includes('twilight') || t.includes('dusk')) {
     return [0xffe14d, 0xfff3bf, 0xcaf0f8, 0xd0bfff];
   }
-  if (t.includes('raindrop')) {
+  if (t.includes('raindrop') || t.includes('thunder')) {
     return [0x4ea8de, 0x48cae4, 0x0096c7, 0x90e0ef];
+  }
+  if (t.includes('autumn') || t.includes('woods') || t.includes('leaf')) {
+    return [0xe63946, 0xf77f00, 0xfcbf49, 0xd62828];
+  }
+  if (t.includes('snow') || t.includes('frost') || t.includes('winter')) {
+    return [0xffffff, 0xe0fbfc, 0xcaf0f8];
   }
   if (t.includes('sunny') || t.includes('morning') || t.includes('buttercup') || t.includes('popcorn')) {
     return [0xffe119, 0xff9f1c, 0xff5964, 0xffffff];
@@ -159,8 +167,14 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
 
 function getStylesForLevel(title: string, worldId: number): { bubbleStyle: BubbleStyle; civilianStyle: CivilianStyle } {
   const t = title.toLowerCase();
-  if (t.includes('raindrop')) {
+  if (t.includes('raindrop') || t.includes('thunder')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
+  }
+  if (t.includes('autumn') || t.includes('woods') || t.includes('leaf')) {
+    return { bubbleStyle: 'leaf', civilianStyle: 'smiley' };
+  }
+  if (t.includes('snow') || t.includes('frost') || t.includes('winter')) {
+    return { bubbleStyle: 'snowflake', civilianStyle: 'smiley' };
   }
   if (t.includes('cannon') || t.includes('broadside') || t.includes('powder')) {
     return { bubbleStyle: 'cannonball', civilianStyle: 'monster' };
@@ -189,7 +203,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
     return { bubbleStyle: 'star', civilianStyle: 'ufo' };
   }
-  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower')) {
+  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower') || t.includes('spring')) {
     return { bubbleStyle: 'flower', civilianStyle: 'bee' };
   }
   if (t.includes('coral') || t.includes('pearl') || t.includes('lagoon') || t.includes('shell') || t.includes('deep blue') || t.includes('whale')) {
@@ -219,7 +233,7 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
   if (t.includes('wave') || t.includes('ripple') || t.includes('surf') || t.includes('tsunami') || t.includes('tide') || t.includes('current') || t.includes('sail') || t.includes('serpent') || t.includes('broadside')) {
     return 'wave';
   }
-  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool')) {
+  if (t.includes('spin') || t.includes('twister') || t.includes('cyclone') || t.includes('vortex') || t.includes('maelstrom') || t.includes('tornado') || t.includes('typhoon') || t.includes('whirlpool') || t.includes('petal')) {
     return 'spiral';
   }
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon') || t.includes('flash')) {
@@ -233,12 +247,12 @@ function getFormationForTitle(title: string, modifier: BubbleModifier): BubbleFo
 }
 
 const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
-  // World 1: Pure popping — distinct visual themes & formations from Round 1
+  // World 1: Day -> Storm -> Rainbow -> Dusk -> Night -> Morning -> Autumn -> Winter -> Spring
   1: [
-    'giant', 'pulse', 'zigzag', 'gravity', 'wrap',
-    'normal', 'civilians', 'pulse', 'gravity', 'obstacles',
-    'tiny', 'wrap', 'civilians', 'zigzag', 'pulse',
-    'gravity', 'tiny', 'wrap', 'civilians', 'obstacles',
+    'giant', 'pulse', 'spiral', 'gravity', 'zigzag',
+    'normal', 'obstacles', 'civilians', 'wrap', 'normal',
+    'pulse', 'giant', 'gravity', 'zigzag', 'gravity',
+    'zigzag', 'wrap', 'pulse', 'civilians', 'obstacles',
   ],
   // World 2: Pirate Seas — waves, cannonballs, swords, treasure, sea monsters & sharks
   2: [

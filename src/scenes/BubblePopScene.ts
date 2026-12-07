@@ -786,6 +786,68 @@ export default class BubblePopScene extends Phaser.Scene {
                 return;
             }
 
+            if (this.bubbleStyle === 'leaf') {
+                // Autumn sky + warm amber hills + autumn trees in the background
+                g.fillGradientStyle(0xffb703, 0xffb703, 0xffe8b6, 0xffe8b6, 1);
+                g.fillRect(0, 0, w, h);
+
+                g.fillStyle(0xe09f3e, 0.85);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(0xbc6c25, 0.9);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+
+                // Autumn trees
+                const trees = [
+                    { x: w * 0.18, y: h * 0.72, s: 1.0, canopy: 0xe63946 },
+                    { x: w * 0.82, y: h * 0.68, s: 1.15, canopy: 0xf77f00 },
+                ];
+                for (const tr of trees) {
+                    g.fillStyle(0x5c3a21, 0.95);
+                    g.fillRect(tr.x - 10 * tr.s, tr.y, 20 * tr.s, h - tr.y);
+                    g.fillStyle(tr.canopy, 0.9);
+                    g.fillCircle(tr.x, tr.y - 18 * tr.s, 46 * tr.s);
+                    g.fillCircle(tr.x - 30 * tr.s, tr.y + 4 * tr.s, 36 * tr.s);
+                    g.fillCircle(tr.x + 30 * tr.s, tr.y + 4 * tr.s, 36 * tr.s);
+                }
+
+                this.backgroundGraphics = g;
+                return;
+            }
+
+            if (this.bubbleStyle === 'snowflake') {
+                // Crisp snowy winter sky (nighttime if Winter Moon) + snow-covered hills & pines
+                const isNight = levelNumber === 17;
+                const skyTop = isNight ? 0x102542 : 0x8ecae6;
+                const skyBot = isNight ? 0x2b4570 : 0xe0fbfc;
+                g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
+                g.fillRect(0, 0, w, h);
+
+                if (isNight) {
+                    g.fillStyle(0xfff9db, 0.95);
+                    g.fillCircle(w * 0.8, h * 0.18, Math.min(w, h) * 0.08);
+                    g.fillStyle(skyTop, 1);
+                    g.fillCircle(w * 0.8 + Math.min(w, h) * 0.03, h * 0.18 - Math.min(w, h) * 0.02, Math.min(w, h) * 0.068);
+                }
+
+                // Snowy hills
+                g.fillStyle(isNight ? 0xcad2c5 : 0xffffff, 0.92);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.42);
+                g.fillStyle(isNight ? 0xa3b18a : 0xf1faee, 0.95);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+
+                // Evergreen pine trees
+                const pines = [w * 0.16, w * 0.84];
+                for (const px of pines) {
+                    const py = h * 0.78;
+                    g.fillStyle(0x2d6a4f, 0.92);
+                    g.fillTriangle(px, py - 84, px - 34, py, px + 34, py);
+                    g.fillTriangle(px, py - 54, px - 42, py + 34, px + 42, py + 34);
+                }
+
+                this.backgroundGraphics = g;
+                return;
+            }
+
             if (this.bubbleStyle === 'star' || this.bubbleStyle === 'moon' || levelNumber >= 18) {
                 // Night / Dusk sky with crescent moon, twinkling stars, and dark grass
                 const isDusk = this.currentModifier === 'civilians' || levelNumber === 13;
@@ -1484,6 +1546,49 @@ export default class BubblePopScene extends Phaser.Scene {
             g.strokePoints(pts, true);
             g.fillStyle(0xffffff, 0.55);
             g.fillEllipse(c - 22, c + 16, 22, 38);
+        });
+
+        // Autumn Leaf (white base for red/orange/gold tints)
+        makeTex('style-leaf', (g) => {
+            g.fillStyle(0xffffff, 0.96);
+            g.lineStyle(6, 0x000000, 0.25);
+            const pts = [
+                { x: c, y: c - 92 },
+                { x: c + 56, y: c - 44 },
+                { x: c + 78, y: c + 10 },
+                { x: c + 38, y: c + 56 },
+                { x: c, y: c + 68 },
+                { x: c - 38, y: c + 56 },
+                { x: c - 78, y: c + 10 },
+                { x: c - 56, y: c - 44 },
+            ];
+            g.fillPoints(pts, true);
+            g.strokePoints(pts, true);
+            // Stem & center vein
+            g.lineStyle(7, 0x000000, 0.35);
+            g.lineBetween(c, c - 70, c, c + 98);
+            g.lineStyle(4, 0x000000, 0.25);
+            g.lineBetween(c, c - 20, c - 36, c - 42);
+            g.lineBetween(c, c - 20, c + 36, c - 42);
+            g.lineBetween(c, c + 16, c - 44, c - 4);
+            g.lineBetween(c, c + 16, c + 44, c - 4);
+        });
+
+        // Winter Snowflake (6-pointed crystal)
+        makeTex('style-snowflake', (g) => {
+            g.lineStyle(10, 0xffffff, 0.96);
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                const ex = c + Math.cos(a) * 96;
+                const ey = c + Math.sin(a) * 96;
+                g.lineBetween(c, c, ex, ey);
+                const bx = c + Math.cos(a) * 58;
+                const by = c + Math.sin(a) * 58;
+                g.lineBetween(bx, by, bx + Math.cos(a - 0.65) * 28, by + Math.sin(a - 0.65) * 28);
+                g.lineBetween(bx, by, bx + Math.cos(a + 0.65) * 28, by + Math.sin(a + 0.65) * 28);
+            }
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c, c, 18);
         });
 
         // Pirate Coin (white base for Gold/Black tinting)
