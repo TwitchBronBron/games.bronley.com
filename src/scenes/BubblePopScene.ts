@@ -2457,15 +2457,35 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c, c, 68);
         });
 
-        // Pearl orb
-        makeTex('style-pearl', (g) => {
-            g.fillStyle(0xffffff, 0.92);
-            g.fillCircle(c, c, 92);
-            g.lineStyle(12, 0xffffff, 0.65);
-            g.strokeCircle(c, c, 96);
-            g.fillStyle(0xffffff, 0.7);
-            g.fillEllipse(c - 30, c - 32, 36, 20);
-        });
+        // Pearl orb (crisp luminous pearl with sharp rim, no fuzzy outer halo)
+        if (!this.textures.exists('style-pearl')) {
+            const tex = this.textures.createCanvas('style-pearl', size, size);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, size, size);
+                const r = 98;
+                const grad = ctx.createRadialGradient(c - 28, c - 30, 10, c, c, r);
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.65, '#f1f5f9');
+                grad.addColorStop(1, '#cbd5e1');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(c, c, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Crisp outer rim
+                ctx.strokeStyle = 'rgba(11, 57, 84, 0.38)';
+                ctx.lineWidth = 6;
+                ctx.stroke();
+
+                // Sharp glossy specular highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.beginPath();
+                ctx.ellipse(c - 32, c - 34, 22, 12, -Math.PI / 4, 0, Math.PI * 2);
+                ctx.fill();
+                tex.refresh();
+            }
+        }
 
         // Ringed Planet orb
         makeTex('style-planet', (g) => {
