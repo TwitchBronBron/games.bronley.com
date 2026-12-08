@@ -2291,15 +2291,13 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         }
 
-        // Star orb
+        // Star (crisp 5-pointed star without outer circle)
         makeTex('style-star', (g) => {
-            g.fillStyle(0xffffff, 0.28);
-            g.fillCircle(c, c, 104);
-            g.fillStyle(0xffffff, 0.96);
-            g.lineStyle(5, 0x000000, 0.25);
+            g.fillStyle(0xffffff, 0.98);
+            g.lineStyle(6, 0x000000, 0.28);
             const pts: { x: number; y: number }[] = [];
             for (let i = 0; i < 10; i++) {
-                const r = i % 2 === 0 ? 96 : 44;
+                const r = i % 2 === 0 ? 106 : 48;
                 const ang = Phaser.Math.DegToRad(-90 + i * 36);
                 pts.push({ x: c + Math.cos(ang) * r, y: c + Math.sin(ang) * r });
             }
