@@ -45,11 +45,14 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(0.75rem, 2.8vh, 2rem);
-  padding: max(1rem, calc(env(safe-area-inset-top) + 0.75rem))
+  justify-content: safe center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  gap: clamp(0.9rem, 2.8vh, 2rem);
+  padding: max(1.25rem, calc(env(safe-area-inset-top) + 0.9rem))
     max(1rem, env(safe-area-inset-right), 4vw)
-    max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem))
+    max(2.25rem, calc(env(safe-area-inset-bottom) + 1.5rem))
     max(1rem, env(safe-area-inset-left), 4vw);
   background: radial-gradient(circle at 50% 25%, #62cbff 0%, #33a5e7 55%, #1d7ec2 100%);
   animation: title-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -83,18 +86,18 @@ body,
 
 .game-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 3.5vw, 2.5rem);
-  width: min(100%, 720px);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  width: min(100%, 920px);
 }
 
 @media (max-width: 520px) {
   .game-grid {
     grid-template-columns: 1fr;
-    width: min(100%, 260px);
+    width: min(100%, 290px);
   }
   .game-card__art {
-    max-height: 22dvh;
+    max-height: 180px;
   }
 }
 
@@ -1486,7 +1489,8 @@ body,
 }
 
 .title-info-btn {
-  position: absolute;
+  position: fixed;
+  z-index: 15;
   top: max(14px, env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
   appearance: none;
