@@ -737,8 +737,10 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.x += (b.vx * 0.35 + swing * 66) * dt;
                         bubble.y += Math.max(32, this.moveSpeed * 0.85) * arcDrop * dt;
                         bubble.setAngle(swing * -34);
+                        const wrapTop = topMargin - half;
+                        const wrapSpan = (this.gameHeight + half) - wrapTop;
                         if (bubble.y > this.gameHeight + half) {
-                            bubble.y = topMargin - half;
+                            bubble.y -= wrapSpan;
                         }
                     } else {
                         bubble.x += b.vx * dt;
@@ -751,12 +753,14 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.x = maxX;
                         b.vx = -Math.abs(b.vx);
                     }
-                    if (bubble.y < minY) {
-                        bubble.y = minY;
-                        b.vy = Math.abs(b.vy);
-                    } else if (bubble.y > maxY) {
-                        bubble.y = maxY;
-                        b.vy = -Math.abs(b.vy);
+                    if (this.bubbleStyle !== 'leaf' || b.isCivilian) {
+                        if (bubble.y < minY) {
+                            bubble.y = minY;
+                            b.vy = Math.abs(b.vy);
+                        } else if (bubble.y > maxY) {
+                            bubble.y = maxY;
+                            b.vy = -Math.abs(b.vy);
+                        }
                     }
                 } else if (this.currentModifier === 'wrap') {
                     if (this.bubbleStyle === 'petal' && !b.isCivilian && b.spawnTime && time - b.spawnTime > 900) {
