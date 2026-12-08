@@ -273,7 +273,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'bubble', civilianStyle: 'seagull' };
   }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam')) {
-    return { bubbleStyle: 'pearl', civilianStyle: 'jellyfish' };
+    return { bubbleStyle: t.includes('coral') ? 'bubble' : 'pearl', civilianStyle: 'jellyfish' };
   }
   if (t.includes('pearl') || t.includes('shell') || t.includes('deep blue') || t.includes('whale') || t.includes('tide')) {
     return { bubbleStyle: 'pearl', civilianStyle: 'crab' };
@@ -413,6 +413,10 @@ function buildBubbleLevels(): BubbleLevel[] {
       const styles = getStylesForLevel(names[r - 1], worldId);
       if (styles.bubbleStyle === 'raindrop') {
         sizeScale = Number((sizeScale * 1.15).toFixed(2));
+      }
+      if (worldId === 2 && r === 5) {
+        bubbleCount = 16;
+        sizeScale = Number((sizeScale * 1.12).toFixed(2));
       }
       if (worldId === 3 && r === 12) {
         bubbleCount = 30;

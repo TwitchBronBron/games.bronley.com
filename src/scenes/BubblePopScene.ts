@@ -1637,11 +1637,18 @@ export default class BubblePopScene extends Phaser.Scene {
                 }
             }
         } else if (worldId === 2) {
-            spawnBird(w * 0.28, h * 0.16, 18, 0.4, 0xffffff);
-            spawnBird(w * 0.7, h * 0.22, -15, 2.5, 0xffffff);
-            const seaY = levelNumber === 2 ? h * 0.52 : h * 0.72;
-            spawnWaterGlint(w * 0.32, seaY, 36, 4.5, 0.3);
-            spawnWaterGlint(w * 0.64, seaY + 18, 42, 4.5, 2.1);
+            if (levelNumber === 6 || levelNumber === 7) {
+                // Underwater tiny rising air bubbles
+                for (let i = 0; i < 8; i++) {
+                    spawnDriftParticle(w * ((i * 0.14 + 0.1) % 0.92), h * ((i * 0.15 + 0.2) % 0.9), 2.5 + (i % 2), 0, -22 - (i % 3) * 6, 0xcaf0f8, 0.45, i * 1.4);
+                }
+            } else {
+                spawnBird(w * 0.28, h * 0.16, 18, 0.4, 0xffffff);
+                spawnBird(w * 0.7, h * 0.22, -15, 2.5, 0xffffff);
+                const seaY = levelNumber === 2 ? h * 0.52 : h * 0.72;
+                spawnWaterGlint(w * 0.32, seaY, 36, 4.5, 0.3);
+                spawnWaterGlint(w * 0.64, seaY + 18, 42, 4.5, 2.1);
+            }
         } else if (worldId === 3) {
             if ([1, 6, 14].includes(levelNumber)) {
                 spawnBird(w * 0.22, h * 0.18, 22, 0.2);
@@ -2237,6 +2244,88 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private drawWorld2Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
+        // Underwater scenes for 2-6 (Sea Monster sunken ship) & 2-7 (Coral Reef)
+        if (levelNumber === 6 || levelNumber === 7) {
+            g.fillGradientStyle(0x0096c7, 0x0096c7, 0x03045e, 0x03045e, 1);
+            g.fillRect(0, 0, w, h);
+
+            // Sunbeams filtering down from the ocean surface
+            for (let i = 0; i < 4; i++) {
+                const bx = w * (0.16 + i * 0.22);
+                g.fillStyle(0x90e0ef, 0.1);
+                g.fillTriangle(bx, 0, bx - 48, h * 0.85, bx + 64, h * 0.85);
+            }
+
+            // Sandy seafloor
+            g.fillStyle(0xd4a373, 0.92);
+            g.fillCircle(w * 0.28, h * 1.04, Math.max(w, h) * 0.42);
+            g.fillStyle(0xbc8a5f, 0.96);
+            g.fillCircle(w * 0.78, h * 1.06, Math.max(w, h) * 0.46);
+
+            // Swaying kelp stalks
+            for (const kx of [w * 0.08, w * 0.14, w * 0.88, w * 0.93]) {
+                g.lineStyle(6, 0x2d6a4f, 0.88);
+                g.beginPath();
+                g.moveTo(kx, h);
+                g.lineTo(kx - 10, h * 0.82);
+                g.lineTo(kx + 8, h * 0.66);
+                g.strokePath();
+            }
+
+            if (levelNumber === 6) {
+                // 2-6 Sea Monster: sunken decrepit tilted pirate ship wreck on seafloor
+                const wx = w * 0.48;
+                const wy = h * 0.82;
+                // Broken tilted wooden hull
+                g.fillStyle(0x3d2412, 0.95);
+                g.fillPoints([
+                    { x: wx - 88, y: wy - 10 },
+                    { x: wx + 76, y: wy - 36 },
+                    { x: wx + 56, y: wy + 18 },
+                    { x: wx - 64, y: wy + 28 },
+                ], true);
+                // Dark breach hole in hull
+                g.fillStyle(0x101828, 0.92);
+                g.fillEllipse(wx - 12, wy + 2, 34, 18);
+                // Snapped tilted masts & tattered sail
+                g.fillStyle(0x2b1708, 1);
+                g.fillRect(wx - 24, wy - 96, 7, 86);
+                g.fillRect(wx + 24, wy - 76, 6, 48);
+                g.fillStyle(0xcbd5e1, 0.55);
+                g.fillPoints([
+                    { x: wx - 17, y: wy - 90 },
+                    { x: wx + 22, y: wy - 64 },
+                    { x: wx - 17, y: wy - 44 },
+                ], true);
+                // Giant green sea monster tentacles rising behind the wreck
+                g.fillStyle(0x06d6a0, 0.78);
+                for (const tx of [-54, -28, 42, 68]) {
+                    g.fillEllipse(wx + tx, wy - 42, 16, 62);
+                }
+            } else {
+                // 2-7 Coral Reef: vibrant branching coral, brain coral & sea anemones
+                const drawBranchCoral = (cx: number, cy: number, color: number, s: number) => {
+                    g.lineStyle(9 * s, color, 0.95);
+                    g.lineBetween(cx, cy, cx, cy - 56 * s);
+                    g.lineBetween(cx, cy - 22 * s, cx - 22 * s, cy - 48 * s);
+                    g.lineBetween(cx, cy - 30 * s, cx + 22 * s, cy - 54 * s);
+                    g.fillStyle(color, 0.95);
+                    g.fillCircle(cx, cy - 56 * s, 6 * s);
+                    g.fillCircle(cx - 22 * s, cy - 48 * s, 6 * s);
+                    g.fillCircle(cx + 22 * s, cy - 54 * s, 6 * s);
+                };
+                drawBranchCoral(w * 0.22, h * 0.88, 0xff5964, 1.15);
+                drawBranchCoral(w * 0.52, h * 0.91, 0xff9f1c, 0.95);
+                drawBranchCoral(w * 0.78, h * 0.87, 0xff85c0, 1.2);
+                // Rounded brain coral & purple reef mounds
+                g.fillStyle(0x9b5de5, 0.92);
+                g.fillCircle(w * 0.36, h * 0.90, 26);
+                g.fillStyle(0x06d6a0, 0.92);
+                g.fillCircle(w * 0.65, h * 0.92, 24);
+            }
+            return;
+        }
+
         const skyPalettes: [number, number][] = [
             [0x4ea8de, 0x90e0ef], [0x0077b6, 0x48cae4], [0xff7b54, 0xffd166],
             [0x2b2d42, 0x5c677d], [0x1b263b, 0x415a77], [0x00b4d8, 0xcaf0f8],
