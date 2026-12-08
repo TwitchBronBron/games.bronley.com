@@ -1435,35 +1435,21 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillStyle(0x40916c, 0.94);
                 g.fillCircle(w * 0.78, h * 1.04, Math.max(w, h) * 0.46);
                 const meadowBlooms = [
-                    { x: w * 0.14, y: h * 0.72, color: 0xff85c0, isDandelion: false },
-                    { x: w * 0.34, y: h * 0.77, color: 0xffffff, isDandelion: true },
-                    { x: w * 0.68, y: h * 0.73, color: 0xffe14d, isDandelion: false },
-                    { x: w * 0.86, y: h * 0.78, color: 0xffffff, isDandelion: true },
+                    { x: w * 0.14, y: h * 0.72, color: 0xff85c0 },
+                    { x: w * 0.34, y: h * 0.77, color: 0xff6b6b },
+                    { x: w * 0.68, y: h * 0.73, color: 0xffe14d },
+                    { x: w * 0.86, y: h * 0.78, color: 0xff85c0 },
                 ];
                 for (const mb of meadowBlooms) {
                     g.lineStyle(5, 0x2b9348, 0.95);
                     g.lineBetween(mb.x, mb.y, mb.x, h);
-                    if (mb.isDandelion) {
-                        g.fillStyle(0xffffff, 0.45);
-                        g.fillCircle(mb.x, mb.y, 26);
-                        g.fillStyle(0xffffff, 0.92);
-                        for (let a = 0; a < 10; a++) {
-                            const ang = (a / 10) * Math.PI * 2;
-                            g.lineStyle(2, 0xffffff, 0.85);
-                            g.lineBetween(mb.x, mb.y, mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24);
-                            g.fillCircle(mb.x + Math.cos(ang) * 24, mb.y + Math.sin(ang) * 24, 3.5);
-                        }
-                        g.fillStyle(0xd9a05b, 1);
-                        g.fillCircle(mb.x, mb.y, 5);
-                    } else {
-                        for (let p = 0; p < 6; p++) {
-                            const ang = (p / 6) * Math.PI * 2;
-                            g.fillStyle(mb.color, 0.95);
-                            g.fillCircle(mb.x + Math.cos(ang) * 16, mb.y + Math.sin(ang) * 16, 11);
-                        }
-                        g.fillStyle(0xffd43b, 1);
-                        g.fillCircle(mb.x, mb.y, 10);
+                    for (let p = 0; p < 6; p++) {
+                        const ang = (p / 6) * Math.PI * 2;
+                        g.fillStyle(mb.color, 0.95);
+                        g.fillCircle(mb.x + Math.cos(ang) * 16, mb.y + Math.sin(ang) * 16, 11);
                     }
+                    g.fillStyle(0xffd43b, 1);
+                    g.fillCircle(mb.x, mb.y, 10);
                 }
                 break;
             }
