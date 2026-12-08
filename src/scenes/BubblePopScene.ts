@@ -382,8 +382,8 @@ export default class BubblePopScene extends Phaser.Scene {
                     const availW = Math.max(1, maxX - minX);
                     const availH = Math.max(1, maxY - minY);
                     const cols = this.currentModifier === 'gravity'
-                        ? Math.max(2, Math.min(
-                            Math.max(2, Math.floor(availW / (this.bubbleSize * 1.15))),
+                        ? Math.max(3, Math.min(
+                            Math.max(3, Math.floor(availW / (this.bubbleSize * 0.95))),
                             Math.round(Math.sqrt((totalToPlace * availW) / availH))
                         ))
                         : Math.max(3, Math.ceil(Math.sqrt(totalToPlace)));
@@ -672,8 +672,17 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = -Math.abs(b.vy);
                     }
                 } else if (this.currentModifier === 'gravity') {
-                    bubble.y += Math.max(40, this.moveSpeed) * dt;
-                    bubble.x += Math.sin(time * 0.002 + phase) * 14 * dt;
+                    if (this.bubbleStyle === 'leaf' && !b.isCivilian) {
+                        // Falling leaves glide in side-to-side pendulum arcs
+                        const swing = Math.sin(time * 0.0022 + phase);
+                        const arcDrop = 0.78 + 0.32 * (1 - Math.abs(swing));
+                        bubble.y += Math.max(34, this.moveSpeed) * arcDrop * dt;
+                        bubble.x += swing * 58 * dt;
+                        bubble.setAngle(swing * -32);
+                    } else {
+                        bubble.y += Math.max(40, this.moveSpeed) * dt;
+                        bubble.x += Math.sin(time * 0.002 + phase) * 14 * dt;
+                    }
                     const wrapTop = topMargin - half;
                     const wrapSpan = (this.gameHeight + half) - wrapTop;
                     if (bubble.y > this.gameHeight + half) {
