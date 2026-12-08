@@ -426,7 +426,10 @@ export default class BubblePopScene extends Phaser.Scene {
 
                 bubble.x = Phaser.Math.Clamp(bubble.x, minX, maxX);
                 if (this.currentModifier !== 'gravity') {
-                    bubble.y = Phaser.Math.Clamp(bubble.y, minY, maxY);
+                    const clampMinY = (this.currentWorldId === 2 && this.currentLevelNumber === 9)
+                        ? Math.max(minY, this.gameHeight * 0.36 + half * 0.9)
+                        : minY;
+                    bubble.y = Phaser.Math.Clamp(bubble.y, clampMinY, maxY);
                 }
                 bubble.setVisible(true);
                 bubble.setAlpha(1);
@@ -862,7 +865,7 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += 90 * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
-                        const minWaterY = Math.max(minY, this.gameHeight * 0.38);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.36 + half * 0.9);
                         if (b.isCivilian) {
                             bubble.x += b.vx * dt;
                             bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
@@ -1001,7 +1004,7 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += 90 * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
-                        const minWaterY = Math.max(minY, this.gameHeight * 0.38);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.36 + half * 0.9);
                         if (b.isCivilian) {
                             bubble.x += b.vx * dt;
                             bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
