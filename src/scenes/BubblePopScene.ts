@@ -1966,36 +1966,305 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private drawWorld3Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
-        const themes: [number, number, number][] = [
-            [0xff7b54, 0x6b2d5c, 0x3d2352], [0xf77f00, 0xd62828, 0x540b0e],
-            [0x4ea8de, 0xb8e994, 0x2d6a4f], [0x3a5a9b, 0x74b9ff, 0x1d3557],
-            [0x7209b7, 0xf72585, 0x240046],
-        ];
-        const [top, bot, peak] = themes[(levelNumber - 1) % themes.length];
-        g.fillGradientStyle(top, top, bot, bot, 1);
-        g.fillRect(0, 0, w, h);
+        const drawWindTurbine = (tx: number, baseY: number, scale: number) => {
+            g.fillStyle(0xffffff, 0.92);
+            g.fillRect(tx - 3 * scale, baseY - 64 * scale, 6 * scale, 64 * scale);
+            const hubY = baseY - 64 * scale;
+            g.lineStyle(3 * scale, 0xffffff, 0.95);
+            for (let i = 0; i < 3; i++) {
+                const a = (i * Math.PI * 2) / 3 - 0.35;
+                g.lineBetween(tx, hubY, tx + Math.cos(a) * 28 * scale, hubY + Math.sin(a) * 28 * scale);
+            }
+            g.fillCircle(tx, hubY, 4 * scale);
+        };
 
-        const t = (levelNumber - 1) / 19;
-        g.fillStyle(0xffd166, 0.85);
-        g.fillCircle(w * (0.2 + (levelNumber % 5) * 0.15), h * (0.25 + t * 0.3), Math.min(w, h) * 0.13);
+        const drawFunnel = (fx: number, topY: number, botY: number, topW: number, color: number, alpha: number) => {
+            const steps = 6;
+            for (let i = 0; i < steps; i++) {
+                const frac = i / (steps - 1);
+                const y = topY + frac * (botY - topY);
+                const rw = topW * (1 - frac * 0.82);
+                const sway = Math.sin(frac * Math.PI * 1.5) * 14;
+                g.fillStyle(color, alpha * (0.9 - frac * 0.25));
+                g.fillEllipse(fx + sway, y, rw, (botY - topY) * 0.28);
+            }
+        };
 
-        const peakShift = ((levelNumber % 4) - 1.5) * w * 0.05;
-        g.fillStyle(peak, 0.84);
-        g.fillTriangle(0, h, w * 0.25 + peakShift, h * 0.52, w * 0.56, h);
-        g.fillTriangle(w * 0.4, h, w * 0.75 - peakShift, h * 0.46, w * 1.05, h);
-
-        if (levelNumber % 2 === 0) {
-            const wx = w * 0.25 + peakShift;
-            const wy = h * 0.54;
-            g.fillStyle(0xffffff, 0.85);
-            g.fillRect(wx - 4, wy - 44, 8, 44);
-            g.lineStyle(4, 0xffffff, 0.9);
-            g.lineBetween(wx - 22, wy - 64, wx + 22, wy - 24);
-            g.lineBetween(wx - 22, wy - 24, wx + 22, wy - 64);
-        } else {
-            g.lineStyle(3, 0xffffff, 0.35);
-            g.strokeEllipse(w * 0.5, h * 0.34, w * 0.44, 34);
-            g.strokeEllipse(w * 0.5, h * 0.44, w * 0.28, 22);
+        switch (levelNumber) {
+            case 1: {
+                // 3-1 Gusty: red-rock canyon mesas & drifting wind ribbons
+                g.fillGradientStyle(0xff9f1c, 0xff9f1c, 0xffe5b4, 0xffe5b4, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xb5441c, 0.9);
+                g.fillPoints([
+                    { x: 0, y: h }, { x: w * 0.08, y: h * 0.6 }, { x: w * 0.32, y: h * 0.6 }, { x: w * 0.42, y: h },
+                ], true);
+                g.fillStyle(0x8c2f13, 0.94);
+                g.fillPoints([
+                    { x: w * 0.56, y: h }, { x: w * 0.66, y: h * 0.54 }, { x: w * 0.9, y: h * 0.54 }, { x: w, y: h },
+                ], true);
+                g.lineStyle(4, 0xffffff, 0.48);
+                for (let i = 0; i < 3; i++) {
+                    g.lineBetween(w * 0.1, h * (0.24 + i * 0.12), w * 0.72, h * (0.20 + i * 0.12));
+                }
+                break;
+            }
+            case 2: {
+                // 3-2 Spin Cycle: emerald ridge with a row of spinning white wind turbines
+                g.fillGradientStyle(0x4ea8de, 0x4ea8de, 0xcaffbf, 0xcaffbf, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x52b788, 0.9);
+                g.fillCircle(w * 0.3, h * 1.04, Math.max(w, h) * 0.46);
+                g.fillStyle(0x2d6a4f, 0.94);
+                g.fillCircle(w * 0.78, h * 1.02, Math.max(w, h) * 0.44);
+                drawWindTurbine(w * 0.22, h * 0.74, 1.05);
+                drawWindTurbine(w * 0.52, h * 0.72, 0.85);
+                drawWindTurbine(w * 0.80, h * 0.71, 1.15);
+                break;
+            }
+            case 3: {
+                // 3-3 Twister: dusty ochre prairie farm with barn & funnel twister
+                g.fillGradientStyle(0x4a5759, 0x4a5759, 0xd4a373, 0xd4a373, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x9c6644, 0.94);
+                g.fillRect(0, h * 0.74, w, h * 0.26);
+                g.fillStyle(0x7f1d1d, 0.95);
+                g.fillRect(w * 0.14, h * 0.66, 56, 38);
+                g.fillTriangle(w * 0.12, h * 0.66, w * 0.14 + 28, h * 0.57, w * 0.14 + 62, h * 0.66);
+                drawFunnel(w * 0.72, h * 0.16, h * 0.78, 120, 0x6c757d, 0.78);
+                break;
+            }
+            case 4: {
+                // 3-4 Cyclone: deep teal ocean bay with swirling waterspout & storm clouds
+                g.fillGradientStyle(0x1b4332, 0x1b4332, 0x48cae4, 0x48cae4, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x023e8a, 0.88);
+                g.fillRect(0, h * 0.7, w, h * 0.3);
+                drawFunnel(w * 0.32, h * 0.18, h * 0.74, 110, 0xcaf0f8, 0.65);
+                g.fillStyle(0x2b2d42, 0.85);
+                for (let cx = 0; cx <= w + 50; cx += 85) g.fillCircle(cx, h * 0.14, 48);
+                break;
+            }
+            case 5: {
+                // 3-5 Vortex: twilight purple plateau with glowing swirling vortex rings
+                g.fillGradientStyle(0x240046, 0x240046, 0x9d4edd, 0x9d4edd, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x10002b, 0.92);
+                g.fillRect(0, h * 0.76, w, h * 0.24);
+                for (let i = 0; i < 4; i++) {
+                    g.lineStyle(4, 0xe0aaff, 0.48 - i * 0.08);
+                    g.strokeEllipse(w * 0.5, h * (0.28 + i * 0.11), w * (0.62 - i * 0.12), 26 + i * 4);
+                }
+                break;
+            }
+            case 6: {
+                // 3-6 Zephyr: pastel dawn hills with floating hot-air balloons
+                g.fillGradientStyle(0xff8fab, 0xff8fab, 0xffe5ec, 0xffe5ec, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x74c69d, 0.9);
+                g.fillCircle(w * 0.28, h * 1.04, Math.max(w, h) * 0.45);
+                g.fillStyle(0x52b788, 0.94);
+                g.fillCircle(w * 0.78, h * 1.03, Math.max(w, h) * 0.44);
+                for (const b of [{ x: w * 0.24, y: h * 0.28, c: 0xff595e }, { x: w * 0.74, y: h * 0.36, c: 0x1982c4 }]) {
+                    g.fillStyle(b.c, 0.92);
+                    g.fillCircle(b.x, b.y, 24);
+                    g.fillStyle(0x5c3a21, 1);
+                    g.fillRect(b.x - 6, b.y + 30, 12, 10);
+                    g.lineStyle(2, 0x5c3a21, 0.8);
+                    g.lineBetween(b.x - 10, b.y + 18, b.x - 5, b.y + 30);
+                    g.lineBetween(b.x + 10, b.y + 18, b.x + 5, b.y + 30);
+                }
+                break;
+            }
+            case 7: {
+                // 3-7 Gale Force: steep slate sea cliffs & crashing white-capped surf
+                g.fillGradientStyle(0x33415c, 0x33415c, 0x7d8597, 0x7d8597, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x005f73, 0.92);
+                g.fillRect(0, h * 0.74, w, h * 0.26);
+                g.fillStyle(0x3d2c2e, 0.96);
+                g.fillPoints([{ x: 0, y: h }, { x: 0, y: h * 0.56 }, { x: w * 0.34, y: h * 0.64 }, { x: w * 0.44, y: h }], true);
+                g.fillStyle(0xffffff, 0.75);
+                for (let x = w * 0.36; x < w; x += 48) g.fillCircle(x, h * 0.76, 16);
+                break;
+            }
+            case 8: {
+                // 3-8 Tempest: dark violet thunderhead sky with forked lightning & crags
+                g.fillGradientStyle(0x1f1638, 0x1f1638, 0x5a189a, 0x5a189a, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x10002b, 0.92);
+                g.fillTriangle(0, h, w * 0.28, h * 0.56, w * 0.56, h);
+                g.fillTriangle(w * 0.45, h, w * 0.8, h * 0.5, w * 1.05, h);
+                g.lineStyle(4, 0xffe066, 0.95);
+                g.beginPath();
+                g.moveTo(w * 0.62, h * 0.12);
+                g.lineTo(w * 0.56, h * 0.28);
+                g.lineTo(w * 0.64, h * 0.3);
+                g.lineTo(w * 0.55, h * 0.48);
+                g.strokePath();
+                break;
+            }
+            case 9: {
+                // 3-9 Squall: rainy harbor pier with wind-bent palms & choppy sea
+                g.fillGradientStyle(0x2b5876, 0x2b5876, 0x4e4376, 0x4e4376, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x023e8a, 0.9);
+                g.fillRect(0, h * 0.72, w, h * 0.28);
+                g.fillStyle(0x5c3a21, 0.95);
+                g.fillRect(0, h * 0.7, w * 0.45, 14);
+                g.lineStyle(2, 0xbde0fe, 0.32);
+                for (let i = 0; i < 28; i++) {
+                    const rx = ((i * 157 + 19) % 100) * 0.01 * w;
+                    const ry = ((i * 223 + 31) % 85) * 0.01 * h;
+                    g.lineBetween(rx, ry, rx - 14, ry + 26);
+                }
+                break;
+            }
+            case 10: {
+                // 3-10 Dust Devil: warm terracotta badlands with twin dust devils & cacti
+                g.fillGradientStyle(0xe76f51, 0xe76f51, 0xf4a261, 0xf4a261, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xbc6c25, 0.95);
+                g.fillRect(0, h * 0.74, w, h * 0.26);
+                drawFunnel(w * 0.28, h * 0.3, h * 0.76, 66, 0xe9c46a, 0.62);
+                drawFunnel(w * 0.76, h * 0.36, h * 0.78, 54, 0xe9c46a, 0.58);
+                g.fillStyle(0x2d6a4f, 0.95);
+                g.fillRoundedRect(w * 0.5 - 6, h * 0.66, 12, 42, 6);
+                g.fillRoundedRect(w * 0.5 - 18, h * 0.72, 14, 8, 4);
+                break;
+            }
+            case 11: {
+                // 3-11 Hurricane: charcoal-teal storm eye with curving hurricane cloud bands
+                g.fillGradientStyle(0x0f2027, 0x0f2027, 0x2c5364, 0x2c5364, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x4ea8de, 0.22);
+                g.fillCircle(w * 0.5, h * 0.34, Math.min(w, h) * 0.16);
+                for (let i = 1; i <= 4; i++) {
+                    g.lineStyle(8, 0x90e0ef, 0.24);
+                    g.strokeEllipse(w * 0.5, h * 0.34, Math.min(w, h) * (0.28 + i * 0.18), Math.min(w, h) * (0.12 + i * 0.08));
+                }
+                g.fillStyle(0x03045e, 0.9);
+                g.fillRect(0, h * 0.76, w, h * 0.24);
+                break;
+            }
+            case 12: {
+                // 3-12 Typhoon: crimson-plum tropical dusk with wind-swept palms & surf
+                g.fillGradientStyle(0x6a040f, 0x6a040f, 0xd00000, 0xd00000, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x1b263b, 0.9);
+                g.fillRect(0, h * 0.74, w, h * 0.26);
+                g.fillStyle(0x3d2412, 1);
+                g.fillRect(w * 0.18, h * 0.52, 10, h * 0.24);
+                g.fillStyle(0x1b4332, 0.95);
+                g.fillEllipse(w * 0.24, h * 0.52, 54, 16);
+                g.fillEllipse(w * 0.22, h * 0.56, 48, 14);
+                break;
+            }
+            case 13: {
+                // 3-13 Jetstream: stratospheric deep-blue sky above a sea of puffy white cloud tops
+                g.fillGradientStyle(0x03045e, 0x03045e, 0x0096c7, 0x0096c7, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xffffff, 0.92);
+                for (let x = -20; x <= w + 40; x += 68) {
+                    g.fillCircle(x, h * 0.84, 52);
+                    g.fillCircle(x + 34, h * 0.92, 58);
+                }
+                g.lineStyle(5, 0x90e0ef, 0.55);
+                g.lineBetween(w * 0.05, h * 0.26, w * 0.92, h * 0.22);
+                g.lineBetween(w * 0.12, h * 0.42, w * 0.86, h * 0.38);
+                break;
+            }
+            case 14: {
+                // 3-14 Updraft: sunlit alpine gorge with soaring gliders & rising wind streaks
+                g.fillGradientStyle(0x00b4d8, 0x00b4d8, 0xcaf0f8, 0xcaf0f8, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x2d6a4f, 0.92);
+                g.fillTriangle(0, h, 0, h * 0.52, w * 0.44, h);
+                g.fillTriangle(w, h, w, h * 0.48, w * 0.56, h);
+                g.fillStyle(0xffffff, 0.9);
+                g.fillTriangle(w * 0.34, h * 0.3, w * 0.42, h * 0.27, w * 0.38, h * 0.34);
+                g.fillTriangle(w * 0.68, h * 0.22, w * 0.76, h * 0.2, w * 0.72, h * 0.26);
+                break;
+            }
+            case 15: {
+                // 3-15 Crosswind: golden wheatfields & classic Dutch windmills along a canal
+                g.fillGradientStyle(0x56ccf2, 0x56ccf2, 0xffe5b4, 0xffe5b4, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xe9c46a, 0.95);
+                g.fillRect(0, h * 0.72, w, h * 0.28);
+                g.fillStyle(0x48cae4, 0.85);
+                g.fillRect(0, h * 0.86, w, h * 0.08);
+                drawWindTurbine(w * 0.25, h * 0.74, 1.1);
+                drawWindTurbine(w * 0.75, h * 0.74, 1.0);
+                break;
+            }
+            case 16: {
+                // 3-16 Tornado: eerie green-slate storm sky over prairie town & massive tornado
+                g.fillGradientStyle(0x1b4332, 0x1b4332, 0x52796f, 0x52796f, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x2f3e46, 0.94);
+                g.fillRect(0, h * 0.76, w, h * 0.24);
+                drawFunnel(w * 0.5, h * 0.1, h * 0.78, 165, 0x354f52, 0.88);
+                break;
+            }
+            case 17: {
+                // 3-17 Monsoon: lush misty jungle hills with slanted rain & waterfall cliffs
+                g.fillGradientStyle(0x2d6a4f, 0x2d6a4f, 0x74c69d, 0x74c69d, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x1b4332, 0.92);
+                g.fillCircle(w * 0.25, h * 1.02, Math.max(w, h) * 0.44);
+                g.fillCircle(w * 0.78, h * 1.04, Math.max(w, h) * 0.46);
+                g.fillStyle(0x90e0ef, 0.75);
+                g.fillRect(w * 0.68, h * 0.74, 22, h * 0.26);
+                g.lineStyle(2, 0xd8f3dc, 0.35);
+                for (let i = 0; i < 32; i++) {
+                    const rx = ((i * 173 + 29) % 100) * 0.01 * w;
+                    const ry = ((i * 211 + 17) % 88) * 0.01 * h;
+                    g.lineBetween(rx, ry, rx - 10, ry + 26);
+                }
+                break;
+            }
+            case 18: {
+                // 3-18 Blizzard: deep icy-blue alpine pass with snowdrifts & howling wind arcs
+                g.fillGradientStyle(0x1d3557, 0x1d3557, 0xa8dadc, 0xa8dadc, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0xf1faee, 0.94);
+                g.fillCircle(w * 0.28, h * 1.04, Math.max(w, h) * 0.44);
+                g.fillCircle(w * 0.78, h * 1.02, Math.max(w, h) * 0.45);
+                g.lineStyle(4, 0xffffff, 0.5);
+                for (let i = 0; i < 4; i++) {
+                    g.lineBetween(w * 0.08, h * (0.2 + i * 0.12), w * 0.88, h * (0.16 + i * 0.12));
+                }
+                break;
+            }
+            case 19: {
+                // 3-19 Stormfront: warm golden sunset on left meeting dark purple thunderwall on right
+                g.fillGradientStyle(0xf77f00, 0x240046, 0xffd166, 0x5a189a, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x10002b, 0.94);
+                g.fillRect(0, h * 0.76, w, h * 0.24);
+                g.lineStyle(4, 0xffe066, 0.92);
+                g.beginPath();
+                g.moveTo(w * 0.76, h * 0.18);
+                g.lineTo(w * 0.7, h * 0.34);
+                g.lineTo(w * 0.77, h * 0.36);
+                g.lineTo(w * 0.69, h * 0.54);
+                g.strokePath();
+                break;
+            }
+            default: {
+                // 3-20 Wind Master: cosmic-aurora summit with glowing sky portal & golden/cyan wind ribbons
+                g.fillGradientStyle(0x10002b, 0x10002b, 0x3a0ca3, 0x3a0ca3, 1);
+                g.fillRect(0, 0, w, h);
+                g.fillStyle(0x4cc9f0, 0.22);
+                g.fillCircle(w * 0.5, h * 0.34, Math.min(w, h) * 0.22);
+                g.lineStyle(5, 0xffe14d, 0.5);
+                g.strokeEllipse(w * 0.5, h * 0.34, w * 0.62, 42);
+                g.fillStyle(0x240046, 0.94);
+                g.fillTriangle(0, h, w * 0.26, h * 0.54, w * 0.58, h);
+                g.fillTriangle(w * 0.42, h, w * 0.78, h * 0.48, w * 1.06, h);
+                break;
+            }
         }
     }
 
