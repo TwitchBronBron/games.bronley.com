@@ -3368,7 +3368,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 onComplete: () => blast.destroy(),
             });
 
-            this.cameras.main.shake(110, 0.004);
+            this.cameras.main.shake(170, 0.01);
         }
 
         // Track particle manager for cleanup
