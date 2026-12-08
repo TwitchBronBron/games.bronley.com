@@ -363,8 +363,9 @@ export default class BubblePopScene extends Phaser.Scene {
                     (bubble as any).petalAngle = ang;
                 } else if (this.currentFormation === 'spiral') {
                     const ang = idx * 0.65;
-                    const minR = (this.currentWorldId === 1 && this.currentLevelNumber === 15) ? 0.36 : 0.2;
-                    const r = minR + (0.96 - minR) * frac;
+                    const minR = (this.currentWorldId === 1 && this.currentLevelNumber === 15) ? 0.52 : 0.2;
+                    const maxR = (this.currentWorldId === 1 && this.currentLevelNumber === 15) ? 1.04 : 0.96;
+                    const r = minR + (maxR - minR) * frac;
                     bubble.x = cx + Math.cos(ang) * spanX * r;
                     bubble.y = cy + Math.sin(ang) * spanY * r;
                 } else if (this.currentFormation === 'wave') {
@@ -395,10 +396,11 @@ export default class BubblePopScene extends Phaser.Scene {
                     const cellH = this.currentModifier === 'gravity'
                         ? wrapSpan / Math.max(1, totalRows)
                         : availH / Math.max(1, totalRows);
-                    const stagger = row % 2 === 1 ? 0.16 * cellW : -0.16 * cellW;
-                    const jitterX = (Math.random() - 0.5) * cellW * 0.22;
+                    const baseFracX = cols > 1 ? col / (cols - 1) : 0.5;
+                    const stagger = (row % 2 === 1 ? 0.08 : -0.08) * availW;
+                    const jitterX = (Math.random() - 0.5) * cellW * 0.2;
                     const jitterY = (Math.random() - 0.5) * cellH * 0.22;
-                    bubble.x = minX + (col + 0.5) * cellW + stagger + jitterX;
+                    bubble.x = minX + baseFracX * availW + stagger + jitterX;
                     bubble.y = (this.currentModifier === 'gravity' ? wrapTop : minY) + (row + 0.5) * cellH + jitterY;
                 } else {
                     bubble.x = randomInt(Math.round(minX), Math.round(maxX));
@@ -683,21 +685,21 @@ export default class BubblePopScene extends Phaser.Scene {
                     // Stormy Gale (1-15): swirling cyclone vortex with weird floating wobble (no collisions)
                     const cx = (minX + maxX) / 2;
                     const cy = (minY + maxY) / 2;
-                    const maxRx = Math.max(40, (maxX - minX) * 0.48);
-                    const maxRy = Math.max(40, (maxY - minY) * 0.48);
+                    const maxRx = Math.max(40, (maxX - minX) * 0.5);
+                    const maxRy = Math.max(40, (maxY - minY) * 0.5);
                     if (b.cycloneAng === undefined) {
                         b.cycloneAng = Math.atan2(bubble.y - cy, bubble.x - cx);
                         b.cycloneBaseRad = Math.max(
-                            0.36,
-                            Math.min(0.96, Math.hypot((bubble.x - cx) / maxRx, (bubble.y - cy) / maxRy))
+                            0.50,
+                            Math.min(1.04, Math.hypot((bubble.x - cx) / maxRx, (bubble.y - cy) / maxRy))
                         );
                     }
                     const normRad = b.cycloneBaseRad as number;
-                    const angSpeed = (0.36 + 0.28 * (1 - normRad)) * (1 + 0.28 * Math.sin(time * 0.0016 + phase));
+                    const angSpeed = (0.36 + 0.28 * (1 - Math.min(1, normRad))) * (1 + 0.28 * Math.sin(time * 0.0016 + phase));
                     b.cycloneAng += angSpeed * dt;
                     const weirdRad = Math.max(
-                        0.30,
-                        Math.min(0.98, normRad + Math.sin(time * 0.0022 + phase * 2.3) * 0.10)
+                        0.46,
+                        Math.min(1.06, normRad + Math.sin(time * 0.0022 + phase * 2.3) * 0.10)
                     );
                     bubble.x = Phaser.Math.Clamp(cx + Math.cos(b.cycloneAng) * maxRx * weirdRad, minX, maxX);
                     bubble.y = Phaser.Math.Clamp(
@@ -707,8 +709,22 @@ export default class BubblePopScene extends Phaser.Scene {
                     );
                     bubble.setAngle(Phaser.Math.RadToDeg(b.cycloneAng) + 90 + Math.sin(time * 0.003 + phase) * 18);
                 } else if (this.currentModifier === 'zigzag') {
-                    bubble.x += b.vx * dt;
-                    bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
+                    if (this.currentWorldId === 1 && this.currentLevelNumber === 17 && !b.isCivilian) {
+                        // Snowfall (1-17): chaotic swirling gusts in all directions (no collisions)
+                        const turn = Math.sin(time * 0.0028 + phase * 4.1) * 2.2 * dt;
+                        const cosT = Math.cos(turn);
+                        const sinT = Math.sin(turn);
+                        const nvx = b.vx * cosT - b.vy * sinT;
+                        const nvy = b.vx * sinT + b.vy * cosT;
+                        b.vx = nvx;
+                        b.vy = nvy;
+                        bubble.x += (b.vx + Math.cos(time * 0.0035 + phase * 2.7) * 28) * dt;
+                        bubble.y += (b.vy + Math.sin(time * 0.0042 + phase * 1.9) * 28) * dt;
+                        bubble.angle += (phase > Math.PI ? 1 : -1) * 55 * dt;
+                    } else {
+                        bubble.x += b.vx * dt;
+                        bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
+                    }
                     if (bubble.x < minX) {
                         bubble.x = minX;
                         b.vx = Math.abs(b.vx);
@@ -1737,21 +1753,53 @@ export default class BubblePopScene extends Phaser.Scene {
                 break;
             }
             case 18: {
-                g.fillGradientStyle(0x0b132b, 0x0b132b, 0x2b4570, 0x2b4570, 1);
+                // Winter Moon: glowing moon with soft halos, snow-capped peaks, frosted pines & warm lantern
+                g.fillGradientStyle(0x0b132b, 0x0b132b, 0x1e3557, 0x1e3557, 1);
                 g.fillRect(0, 0, w, h);
                 g.fillStyle(0xffffff, 0.85);
-                for (let i = 0; i < 28; i++) {
-                    g.fillCircle(((i * 197 + 23) % 100) * 0.01 * w, ((i * 251 + 17) % 62) * 0.01 * h, 1.4);
+                for (let i = 0; i < 34; i++) {
+                    g.fillCircle(((i * 197 + 23) % 100) * 0.01 * w, ((i * 251 + 17) % 58) * 0.01 * h, (i % 2) + 1.2);
                 }
+                // Glowing crescent moon with soft halo
+                const mx = w * 0.76;
+                const my = h * 0.19;
                 const mr = Math.min(w, h) * 0.085;
-                g.fillStyle(0xfff9db, 0.96);
-                g.fillCircle(w * 0.78, h * 0.18, mr);
-                g.fillStyle(0x0b132b, 1);
-                g.fillCircle(w * 0.78 + mr * 0.36, h * 0.18 - mr * 0.22, mr * 0.85);
-                g.fillStyle(0x415a77, 0.9);
-                g.fillTriangle(0, h, w * 0.28, h * 0.56, w * 0.6, h);
-                g.fillTriangle(w * 0.38, h, w * 0.76, h * 0.52, w * 1.05, h);
-                drawSnowman(w * 0.22, h * 0.87, 1.05, 0x90e0ef);
+                g.fillStyle(0xfff9db, 0.12);
+                g.fillCircle(mx, my, mr * 2.1);
+                g.fillStyle(0xfff9db, 0.22);
+                g.fillCircle(mx, my, mr * 1.45);
+                g.fillStyle(0xfff9db, 0.98);
+                g.fillCircle(mx, my, mr);
+                g.fillStyle(0x101c38, 1);
+                g.fillCircle(mx + mr * 0.36, my - mr * 0.22, mr * 0.85);
+
+                // Snow-capped mountain range
+                g.fillStyle(0x334e6f, 0.92);
+                g.fillTriangle(-20, h * 0.88, w * 0.28, h * 0.48, w * 0.62, h * 0.88);
+                g.fillTriangle(w * 0.36, h * 0.88, w * 0.74, h * 0.44, w + 20, h * 0.88);
+                g.fillStyle(0xdbe9f4, 0.92);
+                g.fillTriangle(w * 0.28, h * 0.48, w * 0.20, h * 0.58, w * 0.36, h * 0.58);
+                g.fillTriangle(w * 0.74, h * 0.44, w * 0.65, h * 0.56, w * 0.83, h * 0.56);
+
+                // Moonlit snowdrifts
+                g.fillStyle(0x8eaac4, 0.95);
+                g.fillCircle(w * 0.25, h * 1.03, Math.max(w, h) * 0.42);
+                g.fillStyle(0x7393b3, 0.96);
+                g.fillCircle(w * 0.78, h * 1.05, Math.max(w, h) * 0.46);
+
+                // Frosted pines + snowman + warm glowing lantern
+                drawPine(w * 0.11, h * 0.76, 1.0, true);
+                drawPine(w * 0.88, h * 0.75, 1.1, true);
+                drawSnowman(w * 0.27, h * 0.86, 1.12, 0x90e0ef);
+
+                const lx = w * 0.72;
+                const ly = h * 0.74;
+                g.fillStyle(0xffd43b, 0.22);
+                g.fillCircle(lx, ly, 38);
+                g.fillStyle(0x3d2412, 1);
+                g.fillRect(lx - 3, ly + 8, 6, h - ly);
+                g.fillStyle(0xffe066, 0.98);
+                g.fillRoundedRect(lx - 8, ly - 8, 16, 20, 4);
                 break;
             }
             case 19: {
