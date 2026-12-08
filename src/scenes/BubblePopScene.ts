@@ -730,6 +730,16 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.x += (b.vx + Math.cos(time * 0.0035 + phase * 2.7) * 28) * dt;
                         bubble.y += (b.vy + Math.sin(time * 0.0042 + phase * 1.9) * 28) * dt;
                         bubble.angle += (phase > Math.PI ? 1 : -1) * 55 * dt;
+                    } else if (this.bubbleStyle === 'leaf' && !b.isCivilian) {
+                        // Breezy Woods (1-12): leaves glide in breezy side-to-side arcs as they drift
+                        const swing = Math.sin(time * 0.0024 + phase);
+                        const arcDrop = 0.75 + 0.35 * (1 - Math.abs(swing));
+                        bubble.x += (b.vx * 0.35 + swing * 66) * dt;
+                        bubble.y += Math.max(32, this.moveSpeed * 0.85) * arcDrop * dt;
+                        bubble.setAngle(swing * -34);
+                        if (bubble.y > this.gameHeight + half) {
+                            bubble.y = topMargin - half;
+                        }
                     } else {
                         bubble.x += b.vx * dt;
                         bubble.y += (b.vy + Math.sin(time * 0.005 + phase) * this.moveSpeed * 0.85) * dt;
