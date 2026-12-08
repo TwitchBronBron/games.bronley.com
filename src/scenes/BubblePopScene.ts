@@ -863,7 +863,7 @@ export default class BubblePopScene extends Phaser.Scene {
                             minY,
                             maxBombY
                         );
-                        const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
+                        const perspScale = (0.24 + 0.65 * t + 2.55 * Math.pow(t, 2.5)) * (b.baseScale as number);
                         const pulseBoost = t > 0.4 ? 1 + 0.1 * Math.abs(Math.sin(Math.pow(t, 2.2) * 75)) : 1;
                         bubble.setScale(perspScale * pulseBoost);
                         bubble.setDepth(1 + t * 2.5);
@@ -1009,7 +1009,7 @@ export default class BubblePopScene extends Phaser.Scene {
                             minY,
                             maxBombY
                         );
-                        const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
+                        const perspScale = (0.24 + 0.65 * t + 2.55 * Math.pow(t, 2.5)) * (b.baseScale as number);
                         const pulseBoost = t > 0.4 ? 1 + 0.1 * Math.abs(Math.sin(Math.pow(t, 2.2) * 75)) : 1;
                         bubble.setScale(perspScale * pulseBoost);
                         bubble.setDepth(1 + t * 2.5);
