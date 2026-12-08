@@ -418,7 +418,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.y = (this.currentModifier === 'gravity' ? wrapTop : minY) + (row + 0.5) * cellH + jitterY;
                 } else {
                     const startMinY = (this.currentWorldId === 2 && this.currentLevelNumber === 9)
-                        ? Math.max(minY, this.gameHeight * 0.38)
+                        ? Math.max(minY, this.gameHeight * 0.44 + half)
                         : minY;
                     bubble.x = randomInt(Math.round(minX), Math.round(maxX));
                     bubble.y = randomInt(Math.round(startMinY), Math.round(maxY));
@@ -427,7 +427,7 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.x = Phaser.Math.Clamp(bubble.x, minX, maxX);
                 if (this.currentModifier !== 'gravity') {
                     const clampMinY = (this.currentWorldId === 2 && this.currentLevelNumber === 9)
-                        ? Math.max(minY, this.gameHeight * 0.36 + half * 0.9)
+                        ? Math.max(minY, this.gameHeight * 0.44 + half)
                         : minY;
                     bubble.y = Phaser.Math.Clamp(bubble.y, clampMinY, maxY);
                 }
@@ -865,7 +865,7 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += 90 * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
-                        const minWaterY = Math.max(minY, this.gameHeight * 0.36 + half * 0.9);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
                         if (b.isCivilian) {
                             bubble.x += b.vx * dt;
                             bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
@@ -1004,7 +1004,7 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += 90 * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
-                        const minWaterY = Math.max(minY, this.gameHeight * 0.36 + half * 0.9);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
                         if (b.isCivilian) {
                             bubble.x += b.vx * dt;
                             bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
@@ -3851,8 +3851,14 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 46, c - 10, 4);
         });
 
-        // Beach/Pool Floatie (512x512 crisp striped inflatable swim ring with center cutout)
+        // Beach/Pool Floatie (512x512 foreshortened 3D perspective swim ring sitting IN the water)
         makeHiResCanvas('style-floatie', (ctx) => {
+            ctx.save();
+            // Foreshorten vertically so it lies flat on the water surface in perspective
+            ctx.translate(c, c + 6);
+            ctx.scale(1, 0.64);
+            ctx.translate(-c, -c);
+
             // Outer donut body (white base for bright tinting)
             ctx.beginPath();
             ctx.arc(c, c, 98, 0, Math.PI * 2);
@@ -3860,7 +3866,7 @@ export default class BubblePopScene extends Phaser.Scene {
             ctx.fillStyle = '#ffffff';
             ctx.fill();
 
-            // Crisp alternating white accent stripes around the ring
+            // Crisp alternating accent stripes around the ring
             ctx.save();
             ctx.beginPath();
             ctx.arc(c, c, 98, 0, Math.PI * 2);
@@ -3875,11 +3881,14 @@ export default class BubblePopScene extends Phaser.Scene {
                 ctx.closePath();
                 ctx.fill();
             }
+            // Subtle water-submersion shading along the bottom edge
+            ctx.fillStyle = 'rgba(0, 119, 182, 0.42)';
+            ctx.fillRect(c - 110, c + 62, 220, 50);
             ctx.restore();
 
             // Outer & inner crisp rims
-            ctx.lineWidth = 6;
-            ctx.strokeStyle = 'rgba(11, 57, 84, 0.42)';
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = 'rgba(11, 57, 84, 0.48)';
             ctx.beginPath();
             ctx.arc(c, c, 98, 0, Math.PI * 2);
             ctx.stroke();
@@ -3887,12 +3896,20 @@ export default class BubblePopScene extends Phaser.Scene {
             ctx.arc(c, c, 38, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Glossy curved highlight
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            // Glossy curved highlight on top rim
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
             ctx.lineWidth = 8;
             ctx.beginPath();
             ctx.arc(c, c, 74, -Math.PI * 0.85, -Math.PI * 0.25);
             ctx.stroke();
+
+            // White water-ripple ring around the submerged base
+            ctx.strokeStyle = 'rgba(224, 251, 252, 0.82)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(c, c + 6, 108, 0.15, Math.PI - 0.15);
+            ctx.stroke();
+            ctx.restore();
         });
 
         // Curling Ocean Wave (512x512 crisp wave with white seafoam crest)
