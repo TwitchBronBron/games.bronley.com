@@ -638,10 +638,11 @@ export default class BubblePopScene extends Phaser.Scene {
         const dt = Math.min(delta, 50) / 1000;
         const topMargin = this.getTopMargin();
         const half = this.bubbleSize / 2;
-        const minX = half;
-        const maxX = Math.max(half + 1, this.gameWidth - half);
-        const minY = topMargin + half;
-        const maxY = Math.max(minY + 1, this.gameHeight - half);
+        const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : half;
+        const minX = wallHalf;
+        const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
+        const minY = topMargin + wallHalf;
+        const maxY = Math.max(minY + 1, this.gameHeight - wallHalf);
 
         this.bubbles.forEach((bubble) => {
             const b = bubble as any;
@@ -861,12 +862,12 @@ export default class BubblePopScene extends Phaser.Scene {
             );
             const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isBlossom1_2 ? 0.98 : isSun1_8 ? 0.86 : 0.92);
             const minDistSq = minDist * minDist;
-            const half = this.bubbleSize / 2;
+            const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : this.bubbleSize / 2;
             const topMargin = this.getTopMargin();
-            const minX = half;
-            const maxX = Math.max(half + 1, this.gameWidth - half);
-            const minY = topMargin + half;
-            const maxY = Math.max(minY + 1, this.gameHeight - half);
+            const minX = wallHalf;
+            const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
+            const minY = topMargin + wallHalf;
+            const maxY = Math.max(minY + 1, this.gameHeight - wallHalf);
 
             for (let i = 0; i < activeItems.length; i++) {
                 const a = activeItems[i];
@@ -926,10 +927,11 @@ export default class BubblePopScene extends Phaser.Scene {
     private getFlowerSpiralCenters(): { x: number; y: number }[] {
         const topMargin = this.getTopMargin();
         const half = this.bubbleSize / 2;
-        const minX = half;
-        const maxX = Math.max(half + 1, this.gameWidth - half);
-        const minY = topMargin + half;
-        const maxY = Math.max(minY + 1, this.gameHeight - half);
+        const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : half;
+        const minX = wallHalf;
+        const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
+        const minY = topMargin + wallHalf;
+        const maxY = Math.max(minY + 1, this.gameHeight - wallHalf);
         const cx = (minX + maxX) / 2;
         const cy = (minY + maxY) / 2;
         const spanX = Math.max(40, (maxX - minX) * 0.42);
