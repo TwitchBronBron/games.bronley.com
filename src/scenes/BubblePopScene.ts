@@ -1904,11 +1904,25 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillEllipse(ix - 18, seaTop - 48, 36, 14);
                 g.fillEllipse(ix + 18, seaTop - 48, 36, 14);
             } else if (levelNumber % 3 === 1) {
-                const mx = w - shipX;
-                g.fillStyle(0x06d6a0, 0.85);
-                for (let k = -1; k <= 1; k++) {
-                    g.fillEllipse(mx + k * 24, seaTop, 14, 46);
-                }
+                // Rocky headland & striped harbor lighthouse with glowing beacon
+                const lx = w - shipX;
+                g.fillStyle(0x495057, 0.95);
+                g.fillEllipse(lx, seaTop + 10, 96, 28);
+                g.fillStyle(0xffffff, 0.96);
+                g.fillPoints([
+                    { x: lx - 14, y: seaTop + 4 },
+                    { x: lx + 14, y: seaTop + 4 },
+                    { x: lx + 9, y: seaTop - 64 },
+                    { x: lx - 9, y: seaTop - 64 },
+                ], true);
+                g.fillStyle(0xe63946, 0.96);
+                g.fillRect(lx - 11, seaTop - 42, 22, 16);
+                g.fillStyle(0xffe066, 0.3);
+                g.fillCircle(lx, seaTop - 72, 28);
+                g.fillStyle(0xffd43b, 1);
+                g.fillRect(lx - 8, seaTop - 78, 16, 14);
+                g.fillStyle(0x2b2d42, 1);
+                g.fillTriangle(lx - 11, seaTop - 78, lx, seaTop - 92, lx + 11, seaTop - 78);
             } else {
                 const vx = w * 0.5;
                 g.fillStyle(0x3d2c2e, 0.85);
