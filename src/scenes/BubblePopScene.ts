@@ -812,7 +812,10 @@ export default class BubblePopScene extends Phaser.Scene {
             }
 
             if (this.currentModifier === 'pulse' && b.baseScale) {
-                const factor = 0.65 + 0.6 * (0.5 + 0.5 * Math.sin(time * 0.004 + phase));
+                const isGentlePulse = this.currentWorldId === 1 && this.currentLevelNumber === 2;
+                const factor = isGentlePulse
+                    ? 0.94 + 0.08 * (0.5 + 0.5 * Math.sin(time * 0.004 + phase))
+                    : 0.65 + 0.6 * (0.5 + 0.5 * Math.sin(time * 0.004 + phase));
                 bubble.setScale(b.baseScale * factor);
             }
 
@@ -853,13 +856,12 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         });
 
-        // Collision separation so petals, 1-2 flowers, and gravity items don't overlap/bunch up
-        const isBlossom1_2 = this.currentWorldId === 1 && this.currentLevelNumber === 2;
-        if ((this.bubbleStyle === 'petal' || isBlossom1_2 || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
+        // Collision separation so petals and gravity items don't overlap/bunch up
+        if ((this.bubbleStyle === 'petal' || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
             const activeItems = Array.from(this.bubbles).filter(
                 (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
             );
-            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isBlossom1_2 ? 0.98 : 0.92);
+            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : 0.92);
             const minDistSq = minDist * minDist;
             const half = this.bubbleSize / 2;
         const wallHalf = this.getVisualHalf();
@@ -893,7 +895,7 @@ export default class BubblePopScene extends Phaser.Scene {
                             b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
                         }
 
-                        if (this.bubbleStyle === 'petal' || isBlossom1_2) {
+                        if (this.bubbleStyle === 'petal') {
                             const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
                             const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
                             const relDot = rvx * nx + rvy * ny;
