@@ -853,14 +853,13 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         });
 
-        // Collision separation so petals, 1-2 flowers, 1-8 suns, and gravity items don't overlap/bunch up
+        // Collision separation so petals, 1-2 flowers, and gravity items don't overlap/bunch up
         const isBlossom1_2 = this.currentWorldId === 1 && this.currentLevelNumber === 2;
-        const isSun1_8 = this.currentWorldId === 1 && this.currentLevelNumber === 8;
-        if ((this.bubbleStyle === 'petal' || isBlossom1_2 || isSun1_8 || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
+        if ((this.bubbleStyle === 'petal' || isBlossom1_2 || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
             const activeItems = Array.from(this.bubbles).filter(
                 (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
             );
-            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isBlossom1_2 ? 0.98 : isSun1_8 ? 0.86 : 0.92);
+            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isBlossom1_2 ? 0.98 : 0.92);
             const minDistSq = minDist * minDist;
             const half = this.bubbleSize / 2;
         const wallHalf = this.getVisualHalf();
@@ -894,7 +893,7 @@ export default class BubblePopScene extends Phaser.Scene {
                             b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
                         }
 
-                        if (this.bubbleStyle === 'petal' || isBlossom1_2 || isSun1_8) {
+                        if (this.bubbleStyle === 'petal' || isBlossom1_2) {
                             const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
                             const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
                             const relDot = rvx * nx + rvy * ny;
@@ -2300,6 +2299,17 @@ export default class BubblePopScene extends Phaser.Scene {
     private assignBubbleVelocity(bubble: Sprite) {
         const b = bubble as any;
         b.animPhase = Math.random() * Math.PI * 2;
+        if (this.currentWorldId === 1 && (this.currentLevelNumber === 7 || this.currentLevelNumber === 8) && !b.isCivilian) {
+            if (b.depthLayer === undefined) {
+                b.depthLayer = Math.random();
+            }
+            const depthT = b.depthLayer as number;
+            const targetSize = this.bubbleSize * (0.86 + depthT * 0.28);
+            bubble.displayWidth = targetSize;
+            bubble.displayHeight = targetSize;
+            bubble.setDepth(1 + depthT * 2.5);
+            bubble.setAlpha(0.82 + depthT * 0.18);
+        }
         b.baseScale = bubble.scaleX;
         b.spawnTime = this.time.now;
 
@@ -2309,7 +2319,8 @@ export default class BubblePopScene extends Phaser.Scene {
             return;
         }
         const angle = (b.petalAngle !== undefined) ? (b.petalAngle as number) : Math.random() * Math.PI * 2;
-        const speed = this.moveSpeed * (0.8 + Math.random() * 0.4);
+        const depthSpeed = b.depthLayer !== undefined ? (0.85 + (b.depthLayer as number) * 0.3) : 1;
+        const speed = this.moveSpeed * (0.8 + Math.random() * 0.4) * depthSpeed;
         b.vx = Math.cos(angle) * speed;
         b.vy = Math.sin(angle) * speed;
     }
