@@ -328,6 +328,10 @@ export default function App() {
       type: Phaser.AUTO,
       parent: gameContainer,
       backgroundColor: '#33A5E7',
+      render: {
+        antialias: true,
+        roundPixels: false,
+      },
       scale: {
         width: window.innerWidth,
         height: window.innerHeight,

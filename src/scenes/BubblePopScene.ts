@@ -2644,13 +2644,109 @@ export default class BubblePopScene extends Phaser.Scene {
     private ensureCustomTextures() {
         const size = 256;
         const c = size / 2;
+        const hiResSize = 512;
 
-        const makeTex = (key: string, draw: (g: Phaser.GameObjects.Graphics) => void) => {
+        const toRgba = (color: number, alpha = 1) => {
+            const r = (color >> 16) & 0xff;
+            const g = (color >> 8) & 0xff;
+            const b = color & 0xff;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        };
+
+        const makeHiResCanvas = (key: string, drawCtx: (ctx: CanvasRenderingContext2D) => void) => {
             if (this.textures.exists(key)) return;
-            const g = this.add.graphics();
-            draw(g);
-            g.generateTexture(key, size, size);
-            g.destroy();
+            const tex = this.textures.createCanvas(key, hiResSize, hiResSize);
+            if (!tex) return;
+            const ctx = tex.getContext();
+            ctx.clearRect(0, 0, hiResSize, hiResSize);
+            ctx.save();
+            ctx.scale(2, 2);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            drawCtx(ctx);
+            ctx.restore();
+            tex.refresh();
+        };
+
+        const makeTex = (key: string, draw: (g: any) => void) => {
+            makeHiResCanvas(key, (ctx) => {
+                const g = {
+                    fillStyle(color: number, alpha = 1) {
+                        ctx.fillStyle = toRgba(color, alpha);
+                    },
+                    lineStyle(width: number, color: number, alpha = 1) {
+                        ctx.lineWidth = width;
+                        ctx.strokeStyle = toRgba(color, alpha);
+                    },
+                    fillCircle(x: number, y: number, r: number) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    },
+                    strokeCircle(x: number, y: number, r: number) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, Math.PI * 2);
+                        ctx.stroke();
+                    },
+                    fillEllipse(x: number, y: number, w: number, h: number) {
+                        ctx.beginPath();
+                        ctx.ellipse(x, y, Math.max(0.1, w / 2), Math.max(0.1, h / 2), 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    },
+                    strokeEllipse(x: number, y: number, w: number, h: number) {
+                        ctx.beginPath();
+                        ctx.ellipse(x, y, Math.max(0.1, w / 2), Math.max(0.1, h / 2), 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    },
+                    fillRect(x: number, y: number, w: number, h: number) {
+                        ctx.fillRect(x, y, w, h);
+                    },
+                    fillRoundedRect(x: number, y: number, w: number, h: number, r: number) {
+                        ctx.beginPath();
+                        ctx.roundRect(x, y, w, h, r);
+                        ctx.fill();
+                    },
+                    fillTriangle(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.lineTo(x3, y3);
+                        ctx.closePath();
+                        ctx.fill();
+                    },
+                    strokeTriangle(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.lineTo(x3, y3);
+                        ctx.closePath();
+                        ctx.stroke();
+                    },
+                    fillPoints(pts: { x: number; y: number }[], close = true) {
+                        if (pts.length === 0) return;
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x, pts[0].y);
+                        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                        if (close) ctx.closePath();
+                        ctx.fill();
+                    },
+                    strokePoints(pts: { x: number; y: number }[], close = true) {
+                        if (pts.length === 0) return;
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x, pts[0].y);
+                        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                        if (close) ctx.closePath();
+                        ctx.stroke();
+                    },
+                    lineBetween(x1: number, y1: number, x2: number, y2: number) {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.stroke();
+                    },
+                };
+                draw(g);
+            });
         };
 
         // Sun rays orb
@@ -2739,35 +2835,27 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c, c, 68);
         });
 
-        // Pearl orb (crisp luminous pearl with sharp rim, no fuzzy outer halo)
-        if (!this.textures.exists('style-pearl')) {
-            const tex = this.textures.createCanvas('style-pearl', size, size);
-            if (tex) {
-                const ctx = tex.getContext();
-                ctx.clearRect(0, 0, size, size);
-                const r = 98;
-                const grad = ctx.createRadialGradient(c - 28, c - 30, 10, c, c, r);
-                grad.addColorStop(0, '#ffffff');
-                grad.addColorStop(0.65, '#f1f5f9');
-                grad.addColorStop(1, '#cbd5e1');
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(c, c, r, 0, Math.PI * 2);
-                ctx.fill();
+        // Pearl orb (crisp 512x512 luminous pearl with sharp rim)
+        makeHiResCanvas('style-pearl', (ctx) => {
+            const r = 98;
+            const grad = ctx.createRadialGradient(c - 28, c - 30, 10, c, c, r);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.65, '#f1f5f9');
+            grad.addColorStop(1, '#cbd5e1');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(c, c, r, 0, Math.PI * 2);
+            ctx.fill();
 
-                // Crisp outer rim
-                ctx.strokeStyle = 'rgba(11, 57, 84, 0.38)';
-                ctx.lineWidth = 6;
-                ctx.stroke();
+            ctx.strokeStyle = 'rgba(11, 57, 84, 0.38)';
+            ctx.lineWidth = 6;
+            ctx.stroke();
 
-                // Sharp glossy specular highlight
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-                ctx.beginPath();
-                ctx.ellipse(c - 32, c - 34, 22, 12, -Math.PI / 4, 0, Math.PI * 2);
-                ctx.fill();
-                tex.refresh();
-            }
-        }
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.ellipse(c - 32, c - 34, 22, 12, -Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+        });
 
         // Ringed Planet orb
         makeTex('style-planet', (g) => {
@@ -2873,99 +2961,78 @@ export default class BubblePopScene extends Phaser.Scene {
             g.lineBetween(c, c + 16, c + 44, c - 4);
         });
 
-        // Winter Snowflake (chunky, rounded, cartoony 6-pointed crystal with crisp icy outline)
-        if (!this.textures.exists('style-snowflake')) {
-            const tex = this.textures.createCanvas('style-snowflake', size, size);
-            if (tex) {
-                const ctx = tex.getContext();
-                ctx.clearRect(0, 0, size, size);
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-
-                const drawFlakePass = (lineW: number, stroke: string, fill: string, tipR: number, centerR: number) => {
-                    ctx.strokeStyle = stroke;
-                    ctx.fillStyle = fill;
-                    ctx.lineWidth = lineW;
-                    for (let i = 0; i < 6; i++) {
-                        const a = (i * Math.PI) / 3 - Math.PI / 2;
-                        const ex = c + Math.cos(a) * 92;
-                        const ey = c + Math.sin(a) * 92;
-                        ctx.beginPath();
-                        ctx.moveTo(c, c);
-                        ctx.lineTo(ex, ey);
-                        ctx.stroke();
-
-                        // Inner & outer chunky V-branches
-                        for (const br of [
-                            { dist: 46, len: 28 },
-                            { dist: 72, len: 20 },
-                        ]) {
-                            const bx = c + Math.cos(a) * br.dist;
-                            const by = c + Math.sin(a) * br.dist;
-                            for (const side of [-0.72, 0.72]) {
-                                ctx.beginPath();
-                                ctx.moveTo(bx, by);
-                                ctx.lineTo(bx + Math.cos(a + side) * br.len, by + Math.sin(a + side) * br.len);
-                                ctx.stroke();
-                            }
-                        }
-
-                        // Cute rounded crystal tip
-                        ctx.beginPath();
-                        ctx.arc(ex, ey, tipR, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
+        // Winter Snowflake (512x512 chunky, rounded, cartoony 6-pointed crystal)
+        makeHiResCanvas('style-snowflake', (ctx) => {
+            const drawFlakePass = (lineW: number, stroke: string, fill: string, tipR: number, centerR: number) => {
+                ctx.strokeStyle = stroke;
+                ctx.fillStyle = fill;
+                ctx.lineWidth = lineW;
+                for (let i = 0; i < 6; i++) {
+                    const a = (i * Math.PI) / 3 - Math.PI / 2;
+                    const ex = c + Math.cos(a) * 92;
+                    const ey = c + Math.sin(a) * 92;
                     ctx.beginPath();
-                    ctx.arc(c, c, centerR, 0, Math.PI * 2);
-                    ctx.fill();
-                };
-
-                // Icy-blue outline pass + bright chunky white fill pass
-                drawFlakePass(26, 'rgba(29, 53, 87, 0.72)', 'rgba(29, 53, 87, 0.72)', 15, 32);
-                drawFlakePass(16, '#ffffff', '#ffffff', 10, 26);
-
-                // Soft icy-blue center jewel for extra cartoon pop
-                ctx.fillStyle = '#90e0ef';
-                ctx.beginPath();
-                ctx.arc(c, c, 12, 0, Math.PI * 2);
-                ctx.fill();
-                tex.refresh();
-            }
-        }
-
-        // Single Flower Petal (tapered base, wide notched sakura/rose petal top)
-        if (!this.textures.exists('style-petal')) {
-            const tex = this.textures.createCanvas('style-petal', size, size);
-            if (tex) {
-                const ctx = tex.getContext();
-                ctx.clearRect(0, 0, size, size);
-                ctx.beginPath();
-                ctx.moveTo(c, c + 88);
-                ctx.bezierCurveTo(c - 86, c + 24, c - 92, c - 72, c - 26, c - 88);
-                ctx.quadraticCurveTo(c - 8, c - 86, c, c - 64);
-                ctx.quadraticCurveTo(c + 8, c - 86, c + 26, c - 88);
-                ctx.bezierCurveTo(c + 92, c - 72, c + 86, c + 24, c, c + 88);
-                ctx.closePath();
-
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-                ctx.fill();
-                ctx.lineWidth = 7;
-                ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-                ctx.stroke();
-
-                // Subtle petal veins radiating from tapered base
-                ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
-                ctx.lineWidth = 4;
-                ctx.lineCap = 'round';
-                for (const vx of [-28, 0, 28]) {
-                    ctx.beginPath();
-                    ctx.moveTo(c, c + 72);
-                    ctx.quadraticCurveTo(c + vx * 0.5, c + 8, c + vx, c - 36);
+                    ctx.moveTo(c, c);
+                    ctx.lineTo(ex, ey);
                     ctx.stroke();
+
+                    for (const br of [
+                        { dist: 46, len: 28 },
+                        { dist: 72, len: 20 },
+                    ]) {
+                        const bx = c + Math.cos(a) * br.dist;
+                        const by = c + Math.sin(a) * br.dist;
+                        for (const side of [-0.72, 0.72]) {
+                            ctx.beginPath();
+                            ctx.moveTo(bx, by);
+                            ctx.lineTo(bx + Math.cos(a + side) * br.len, by + Math.sin(a + side) * br.len);
+                            ctx.stroke();
+                        }
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, tipR, 0, Math.PI * 2);
+                    ctx.fill();
                 }
-                tex.refresh();
+                ctx.beginPath();
+                ctx.arc(c, c, centerR, 0, Math.PI * 2);
+                ctx.fill();
+            };
+
+            drawFlakePass(26, 'rgba(29, 53, 87, 0.72)', 'rgba(29, 53, 87, 0.72)', 15, 32);
+            drawFlakePass(16, '#ffffff', '#ffffff', 10, 26);
+
+            ctx.fillStyle = '#90e0ef';
+            ctx.beginPath();
+            ctx.arc(c, c, 12, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Single Flower Petal (512x512 tapered base, wide notched sakura/rose petal top)
+        makeHiResCanvas('style-petal', (ctx) => {
+            ctx.beginPath();
+            ctx.moveTo(c, c + 88);
+            ctx.bezierCurveTo(c - 86, c + 24, c - 92, c - 72, c - 26, c - 88);
+            ctx.quadraticCurveTo(c - 8, c - 86, c, c - 64);
+            ctx.quadraticCurveTo(c + 8, c - 86, c + 26, c - 88);
+            ctx.bezierCurveTo(c + 92, c - 72, c + 86, c + 24, c, c + 88);
+            ctx.closePath();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+            ctx.fill();
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+            ctx.lineWidth = 4;
+            for (const vx of [-28, 0, 28]) {
+                ctx.beginPath();
+                ctx.moveTo(c, c + 72);
+                ctx.quadraticCurveTo(c + vx * 0.5, c + 8, c + vx, c - 36);
+                ctx.stroke();
             }
-        }
+        });
 
         // Firefly (generous size with glowing lantern tail, wings, and eyes)
         makeTex('style-firefly', (g) => {
@@ -3087,107 +3154,91 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillRoundedRect(c - 88, c + 32, 176, 32, 16);
         });
 
-        // Civilian: Bat (scalloped textured wings, warm slate-charcoal coat, bright rim for high contrast)
-        if (!this.textures.exists('civ-bat')) {
-            const tex = this.textures.createCanvas('civ-bat', size, size);
-            if (tex) {
-                const ctx = tex.getContext();
-                ctx.clearRect(0, 0, size, size);
-                ctx.lineJoin = 'round';
-                ctx.lineCap = 'round';
-
-                // Scalloped bat wings (left & right)
-                const drawWing = (dir: number) => {
-                    ctx.beginPath();
-                    ctx.moveTo(c + 18 * dir, c - 8);
-                    ctx.quadraticCurveTo(c + 72 * dir, c - 56, c + 116 * dir, c - 42);
-                    ctx.quadraticCurveTo(c + 104 * dir, c - 4, c + 94 * dir, c + 30);
-                    ctx.quadraticCurveTo(c + 74 * dir, c + 12, c + 60 * dir, c + 34);
-                    ctx.quadraticCurveTo(c + 40 * dir, c + 14, c + 24 * dir, c + 30);
-                    ctx.closePath();
-                    ctx.fillStyle = '#4a4e69';
-                    ctx.fill();
-                    ctx.lineWidth = 6;
-                    ctx.strokeStyle = '#edf2f4';
-                    ctx.stroke();
-
-                    // Wing finger ribs for texture
-                    ctx.strokeStyle = '#9a8c98';
-                    ctx.lineWidth = 4;
-                    ctx.beginPath();
-                    ctx.moveTo(c + 24 * dir, c - 4);
-                    ctx.lineTo(c + 110 * dir, c - 38);
-                    ctx.moveTo(c + 24 * dir, c);
-                    ctx.lineTo(c + 92 * dir, c + 26);
-                    ctx.moveTo(c + 24 * dir, c + 6);
-                    ctx.lineTo(c + 58 * dir, c + 30);
-                    ctx.stroke();
-                };
-                drawWing(-1);
-                drawWing(1);
-
-                // Pointed ears
-                for (const dir of [-1, 1]) {
-                    ctx.beginPath();
-                    ctx.moveTo(c + 30 * dir, c - 22);
-                    ctx.lineTo(c + 20 * dir, c - 62);
-                    ctx.lineTo(c + 4 * dir, c - 30);
-                    ctx.closePath();
-                    ctx.fillStyle = '#5c617d';
-                    ctx.fill();
-                    ctx.lineWidth = 5;
-                    ctx.strokeStyle = '#edf2f4';
-                    ctx.stroke();
-
-                    // Inner pink ear
-                    ctx.beginPath();
-                    ctx.moveTo(c + 24 * dir, c - 28);
-                    ctx.lineTo(c + 19 * dir, c - 50);
-                    ctx.lineTo(c + 10 * dir, c - 32);
-                    ctx.closePath();
-                    ctx.fillStyle = '#ffafcc';
-                    ctx.fill();
-                }
-
-                // Round furry body & lighter chest fur
+        // Civilian: Bat (512x512 scalloped textured wings, warm slate-charcoal coat, bright rim)
+        makeHiResCanvas('civ-bat', (ctx) => {
+            const drawWing = (dir: number) => {
                 ctx.beginPath();
-                ctx.ellipse(c, c + 6, 40, 44, 0, 0, Math.PI * 2);
-                ctx.fillStyle = '#5c617d';
+                ctx.moveTo(c + 18 * dir, c - 8);
+                ctx.quadraticCurveTo(c + 72 * dir, c - 56, c + 116 * dir, c - 42);
+                ctx.quadraticCurveTo(c + 104 * dir, c - 4, c + 94 * dir, c + 30);
+                ctx.quadraticCurveTo(c + 74 * dir, c + 12, c + 60 * dir, c + 34);
+                ctx.quadraticCurveTo(c + 40 * dir, c + 14, c + 24 * dir, c + 30);
+                ctx.closePath();
+                ctx.fillStyle = '#4a4e69';
                 ctx.fill();
                 ctx.lineWidth = 6;
                 ctx.strokeStyle = '#edf2f4';
                 ctx.stroke();
 
+                ctx.strokeStyle = '#9a8c98';
+                ctx.lineWidth = 4;
                 ctx.beginPath();
-                ctx.ellipse(c, c + 20, 24, 24, 0, 0, Math.PI * 2);
-                ctx.fillStyle = '#8d99ae';
+                ctx.moveTo(c + 24 * dir, c - 4);
+                ctx.lineTo(c + 110 * dir, c - 38);
+                ctx.moveTo(c + 24 * dir, c);
+                ctx.lineTo(c + 92 * dir, c + 26);
+                ctx.moveTo(c + 24 * dir, c + 6);
+                ctx.lineTo(c + 58 * dir, c + 30);
+                ctx.stroke();
+            };
+            drawWing(-1);
+            drawWing(1);
+
+            for (const dir of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(c + 30 * dir, c - 22);
+                ctx.lineTo(c + 20 * dir, c - 62);
+                ctx.lineTo(c + 4 * dir, c - 30);
+                ctx.closePath();
+                ctx.fillStyle = '#5c617d';
                 ctx.fill();
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = '#edf2f4';
+                ctx.stroke();
 
-                // Bright golden eyes with pupils
-                for (const ex of [c - 14, c + 14]) {
-                    ctx.beginPath();
-                    ctx.arc(ex, c - 6, 9, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ffe14d';
-                    ctx.fill();
-                    ctx.beginPath();
-                    ctx.arc(ex, c - 6, 4, 0, Math.PI * 2);
-                    ctx.fillStyle = '#111111';
-                    ctx.fill();
-                }
-
-                // Cute tiny fangs
-                ctx.fillStyle = '#ffffff';
-                for (const fx of [c - 7, c + 7]) {
-                    ctx.beginPath();
-                    ctx.moveTo(fx - 4, c + 8);
-                    ctx.lineTo(fx + 4, c + 8);
-                    ctx.lineTo(fx, c + 17);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                tex.refresh();
+                ctx.beginPath();
+                ctx.moveTo(c + 24 * dir, c - 28);
+                ctx.lineTo(c + 19 * dir, c - 50);
+                ctx.lineTo(c + 10 * dir, c - 32);
+                ctx.closePath();
+                ctx.fillStyle = '#ffafcc';
+                ctx.fill();
             }
-        }
+
+            ctx.beginPath();
+            ctx.ellipse(c, c + 6, 40, 44, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#5c617d';
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#edf2f4';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.ellipse(c, c + 20, 24, 24, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#8d99ae';
+            ctx.fill();
+
+            for (const ex of [c - 14, c + 14]) {
+                ctx.beginPath();
+                ctx.arc(ex, c - 6, 9, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffe14d';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(ex, c - 6, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#111111';
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#ffffff';
+            for (const fx of [c - 7, c + 7]) {
+                ctx.beginPath();
+                ctx.moveTo(fx - 4, c + 8);
+                ctx.lineTo(fx + 4, c + 8);
+                ctx.lineTo(fx, c + 17);
+                ctx.closePath();
+                ctx.fill();
+            }
+        });
 
         // Civilian: Bee
         makeTex('civ-bee', (g) => {
