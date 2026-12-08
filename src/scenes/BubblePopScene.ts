@@ -370,7 +370,14 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.y = cy + Math.sin(ang) * spanY * r;
                 } else if (this.currentFormation === 'wave') {
                     bubble.x = minX + (maxX - minX) * frac;
-                    bubble.y = cy + Math.sin(frac * Math.PI * 3) * spanY * 0.75;
+                    if (this.bubbleStyle === 'wave') {
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.42);
+                        const waterCy = (minWaterY + maxY) / 2;
+                        const waterSpanY = Math.max(20, (maxY - minWaterY) * 0.42);
+                        bubble.y = waterCy + Math.sin(frac * Math.PI * 3) * waterSpanY;
+                    } else {
+                        bubble.y = cy + Math.sin(frac * Math.PI * 3) * spanY * 0.75;
+                    }
                 } else if (this.currentFormation === 'diamond') {
                     const ang = (idx / totalToPlace) * Math.PI * 2;
                     const d = Math.abs(Math.cos(ang)) + Math.abs(Math.sin(ang));
@@ -782,10 +789,15 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
-                        // Rolling Waves (2-2): sweep inward with rolling ocean crest rise & fall
+                        // Rolling Waves (2-2): sweep inward with rolling ocean crest inside the water zone
                         const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.42);
                         bubble.x -= rollSpeed * dt;
-                        bubble.y += Math.sin(time * 0.0035 + bubble.x * 0.012) * rollSpeed * 0.55 * dt;
+                        bubble.y = Phaser.Math.Clamp(
+                            bubble.y + Math.sin(time * 0.0035 + bubble.x * 0.012) * rollSpeed * 0.55 * dt,
+                            minWaterY,
+                            maxY
+                        );
                         bubble.setAngle(Math.sin(time * 0.0035 + bubble.x * 0.012) * 14);
                         b.vx = -rollSpeed;
                         b.vy = 0;
@@ -801,6 +813,9 @@ export default class BubblePopScene extends Phaser.Scene {
 
                     if (!b.hasSpawnedWrapTwin && (exitingLeft || exitingRight || exitingTop || exitingBottom)) {
                         b.hasSpawnedWrapTwin = true;
+                        const minWrapY = (this.currentWorldId === 2 && this.currentLevelNumber === 2)
+                            ? Math.max(minY, this.gameHeight * 0.42)
+                            : minY;
                         const twinX = exitingLeft
                             ? maxX - Math.random() * wallHalf * 0.6
                             : exitingRight
@@ -809,8 +824,8 @@ export default class BubblePopScene extends Phaser.Scene {
                         const twinY = exitingTop
                             ? maxY - Math.random() * wallHalf * 0.6
                             : exitingBottom
-                                ? minY + Math.random() * wallHalf * 0.6
-                                : Phaser.Math.Clamp(bubble.y, minY, maxY);
+                                ? minWrapY + Math.random() * wallHalf * 0.6
+                                : Phaser.Math.Clamp(bubble.y, minWrapY, maxY);
                         const twin = this.createBubble(twinX, twinY, b.bubbleColor, Boolean(b.isCivilian));
                         const tb = twin as any;
                         twin.x = twinX;
@@ -1973,7 +1988,7 @@ export default class BubblePopScene extends Phaser.Scene {
         g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
         g.fillRect(0, 0, w, h);
 
-        const seaTop = h * (0.58 + (levelNumber % 3) * 0.04);
+        const seaTop = this.bubbleStyle === 'wave' ? h * 0.38 : h * (0.58 + (levelNumber % 3) * 0.04);
         const seaColors = [0x023e8a, 0x005f73, 0x0a9396, 0x03045e];
         g.fillStyle(seaColors[levelNumber % seaColors.length], 0.78);
         g.fillRect(0, seaTop, w, h - seaTop);
