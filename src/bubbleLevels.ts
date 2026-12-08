@@ -374,6 +374,7 @@ function buildBubbleLevels(): BubbleLevel[] {
         sizeScale = Number((sizeScale * 1.15).toFixed(2));
       }
       if (worldId === 3 && r === 12) {
+        bubbleCount = 30;
         starMaxMisses = [5, 10];
       }
       const colors = getBubbleThemeColors(names[r - 1], worldId);

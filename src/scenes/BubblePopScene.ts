@@ -3132,9 +3132,7 @@ export default class BubblePopScene extends Phaser.Scene {
         if (!isCivilian || this.civilianStyle === 'smiley') {
             bubble.setTint(tint);
         }
-        bubble.setInteractive({
-            cursor: 'pointer'
-        });
+        this.setBubbleHitArea(bubble);
 
         // Note: Don't add to this.bubbles set here - only add when bubble becomes active
 
@@ -3309,9 +3307,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Reset interactive state - remove all existing listeners and add new one
         bubble.removeAllListeners();
-        bubble.setInteractive({
-            cursor: 'pointer'
-        });
+        this.setBubbleHitArea(bubble);
 
         // Add click handler based on current mode
         if (!this.dragToKillEnabled) {
@@ -3401,11 +3397,35 @@ export default class BubblePopScene extends Phaser.Scene {
         });
     }
 
+    private setBubbleHitArea(bubble: Sprite) {
+        if ((bubble as any).isCivilian && this.civilianStyle === 'bat') {
+            bubble.setInteractive({
+                cursor: 'pointer',
+                hitArea: new Phaser.Geom.Ellipse(128, 124, 212, 106),
+                hitAreaCallback: Phaser.Geom.Ellipse.Contains,
+            });
+        } else {
+            bubble.setInteractive({
+                cursor: 'pointer',
+            });
+        }
+    }
+
     private getBubbleAtPosition(x: number, y: number): Sprite | null {
         for (const bubble of this.bubbles) {
-            const bounds = bubble.getBounds();
-            if (bounds.contains(x, y)) {
-                return bubble;
+            if ((bubble as any).isCivilian && this.civilianStyle === 'bat') {
+                const dx = x - bubble.x;
+                const dy = y - bubble.y;
+                const rx = Math.max(8, bubble.displayWidth * 0.41);
+                const ry = Math.max(8, bubble.displayHeight * 0.21);
+                if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
+                    return bubble;
+                }
+            } else {
+                const bounds = bubble.getBounds();
+                if (bounds.contains(x, y)) {
+                    return bubble;
+                }
             }
         }
         return null;
