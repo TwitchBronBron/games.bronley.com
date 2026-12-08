@@ -864,12 +864,13 @@ export default class BubblePopScene extends Phaser.Scene {
                             maxBombY
                         );
                         const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
-                        bubble.setScale(perspScale);
+                        const pulseBoost = t > 0.4 ? 1 + 0.1 * Math.abs(Math.sin(Math.pow(t, 2.2) * 75)) : 1;
+                        bubble.setScale(perspScale * pulseBoost);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += (85 + t * 160) * dt;
-                        if (t > 0.5) {
-                            const flashOn = Math.sin(t * t * 44) > 0;
-                            bubble.setTint(flashOn ? 0xff3b00 : 0xffe066);
+                        if (t > 0.38) {
+                            const phaseFlash = Math.sin(Math.pow(t, 2.2) * 75);
+                            bubble.setTint(phaseFlash > 0.25 ? 0xff2e00 : phaseFlash < -0.25 ? 0xffffff : 0xffe066);
                         } else {
                             bubble.setTint(b.bubbleColor);
                         }
@@ -1009,12 +1010,13 @@ export default class BubblePopScene extends Phaser.Scene {
                             maxBombY
                         );
                         const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
-                        bubble.setScale(perspScale);
+                        const pulseBoost = t > 0.4 ? 1 + 0.1 * Math.abs(Math.sin(Math.pow(t, 2.2) * 75)) : 1;
+                        bubble.setScale(perspScale * pulseBoost);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += (85 + t * 160) * dt;
-                        if (t > 0.5) {
-                            const flashOn = Math.sin(t * t * 44) > 0;
-                            bubble.setTint(flashOn ? 0xff3b00 : 0xffe066);
+                        if (t > 0.38) {
+                            const phaseFlash = Math.sin(Math.pow(t, 2.2) * 75);
+                            bubble.setTint(phaseFlash > 0.25 ? 0xff2e00 : phaseFlash < -0.25 ? 0xffffff : 0xffe066);
                         } else {
                             bubble.setTint(b.bubbleColor);
                         }
