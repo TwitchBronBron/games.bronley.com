@@ -793,7 +793,40 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = nvy;
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
-                    if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
+                        // Broadside (2-8): cannonballs fire from the ship's broadside in 3D perspective arc toward us!
+                        if (b.broadsideT === undefined) {
+                            const dpr = this.getRenderDpr();
+                            const portIdx = Math.floor(Math.random() * 4);
+                            b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
+                            b.broadsideOriginY = this.gameHeight * 0.58;
+                            b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideT = Math.random() * 0.72;
+                            b.broadsideDuration = 3.2 + Math.random() * 1.4;
+                            void dpr;
+                        }
+                        b.broadsideT += dt / (b.broadsideDuration as number);
+                        if (b.broadsideT >= 1) {
+                            b.broadsideT = 0;
+                            const portIdx = Math.floor(Math.random() * 4);
+                            b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
+                            b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                        }
+                        const t = b.broadsideT as number;
+                        const arcLift = Math.sin(t * Math.PI) * this.gameHeight * 0.16;
+                        bubble.x = (b.broadsideOriginX as number) + ((b.broadsideTargetX as number) - (b.broadsideOriginX as number)) * t;
+                        bubble.y = Phaser.Math.Clamp(
+                            (b.broadsideOriginY as number) + ((b.broadsideTargetY as number) - (b.broadsideOriginY as number)) * t - arcLift,
+                            minY,
+                            maxY
+                        );
+                        const perspScale = (0.28 + 1.02 * t) * (b.baseScale as number);
+                        bubble.setScale(perspScale);
+                        bubble.setDepth(1 + t * 2.5);
+                        bubble.angle += 90 * dt;
+                    } else if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
                         // Rolling Waves (2-2): sweep inward with rolling ocean crest inside the water zone
                         const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
                         const minWaterY = Math.max(minY, this.gameHeight * 0.42);
@@ -871,7 +904,40 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = nvy;
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
-                    if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
+                        // Broadside (2-8): cannonballs fire from the ship's broadside in 3D perspective arc toward us!
+                        if (b.broadsideT === undefined) {
+                            const dpr = this.getRenderDpr();
+                            const portIdx = Math.floor(Math.random() * 4);
+                            b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
+                            b.broadsideOriginY = this.gameHeight * 0.58;
+                            b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideT = Math.random() * 0.72;
+                            b.broadsideDuration = 3.2 + Math.random() * 1.4;
+                            void dpr;
+                        }
+                        b.broadsideT += dt / (b.broadsideDuration as number);
+                        if (b.broadsideT >= 1) {
+                            b.broadsideT = 0;
+                            const portIdx = Math.floor(Math.random() * 4);
+                            b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
+                            b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                        }
+                        const t = b.broadsideT as number;
+                        const arcLift = Math.sin(t * Math.PI) * this.gameHeight * 0.16;
+                        bubble.x = (b.broadsideOriginX as number) + ((b.broadsideTargetX as number) - (b.broadsideOriginX as number)) * t;
+                        bubble.y = Phaser.Math.Clamp(
+                            (b.broadsideOriginY as number) + ((b.broadsideTargetY as number) - (b.broadsideOriginY as number)) * t - arcLift,
+                            minY,
+                            maxY
+                        );
+                        const perspScale = (0.28 + 1.02 * t) * (b.baseScale as number);
+                        bubble.setScale(perspScale);
+                        bubble.setDepth(1 + t * 2.5);
+                        bubble.angle += 90 * dt;
+                    } else if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
                         // Rolling Waves (2-2): sweep inward with rolling ocean crest rise & fall
                         const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
                         bubble.x -= rollSpeed * dt;
@@ -2473,7 +2539,11 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         };
 
-        if (this.bubbleStyle === 'cannonball') {
+        if (this.bubbleStyle === 'cannonball' && levelNumber === 8) {
+            // 2-8 Broadside: one large centered galleon facing broadside toward the player
+            const shipScale = Math.max(1.05, Math.min(1.45, w / 340));
+            drawPirateShip(w * 0.5, seaTop + 8, 1, 0xffffff, 0x111111, shipScale);
+        } else if (this.bubbleStyle === 'cannonball') {
             const shipScale = Math.max(0.62, Math.min(1.0, w / 460));
             const leftX = w * 0.22;
             const rightX = w * 0.78;
