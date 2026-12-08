@@ -638,7 +638,7 @@ export default class BubblePopScene extends Phaser.Scene {
         const dt = Math.min(delta, 50) / 1000;
         const topMargin = this.getTopMargin();
         const half = this.bubbleSize / 2;
-        const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : half;
+        const wallHalf = this.getVisualHalf();
         const minX = wallHalf;
         const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
         const minY = topMargin + wallHalf;
@@ -862,7 +862,8 @@ export default class BubblePopScene extends Phaser.Scene {
             );
             const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isBlossom1_2 ? 0.98 : isSun1_8 ? 0.86 : 0.92);
             const minDistSq = minDist * minDist;
-            const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : this.bubbleSize / 2;
+            const half = this.bubbleSize / 2;
+        const wallHalf = this.getVisualHalf();
             const topMargin = this.getTopMargin();
             const minX = wallHalf;
             const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
@@ -927,7 +928,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private getFlowerSpiralCenters(): { x: number; y: number }[] {
         const topMargin = this.getTopMargin();
         const half = this.bubbleSize / 2;
-        const wallHalf = this.bubbleStyle === 'petal' ? this.bubbleSize * 0.28 : half;
+        const wallHalf = this.getVisualHalf();
         const minX = wallHalf;
         const maxX = Math.max(wallHalf + 1, this.gameWidth - wallHalf);
         const minY = topMargin + wallHalf;
@@ -2798,21 +2799,40 @@ export default class BubblePopScene extends Phaser.Scene {
             g.lineBetween(c + 28, c - 16, c, c + 88);
         });
 
-        // Blue Watercolor Raindrop (white base for bluish watercolor tints)
-        makeTex('style-raindrop', (g) => {
-            const pts: { x: number; y: number }[] = [];
-            pts.push({ x: c, y: c - 98 });
-            for (let deg = -20; deg <= 200; deg += 10) {
-                const rad = Phaser.Math.DegToRad(deg);
-                pts.push({ x: c + Math.cos(rad) * 66, y: c + 28 + Math.sin(rad) * 66 });
+        // Sharp 512x512 Canvas 2D Raindrop (white base for bluish watercolor tints)
+        if (!this.textures.exists('style-raindrop')) {
+            const rSize = size * 2;
+            const rc = rSize / 2;
+            const tex = this.textures.createCanvas('style-raindrop', rSize, rSize);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, rSize, rSize);
+                ctx.beginPath();
+                ctx.moveTo(rc, rc - 196);
+                ctx.bezierCurveTo(rc + 40, rc - 110, rc + 136, rc - 24, rc + 136, rc + 56);
+                ctx.arc(rc, rc + 56, 136, 0, Math.PI, false);
+                ctx.bezierCurveTo(rc - 136, rc - 24, rc - 40, rc - 110, rc, rc - 196);
+                ctx.closePath();
+
+                const grad = ctx.createRadialGradient(rc - 42, rc + 20, 12, rc, rc + 30, 180);
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.75, '#f1f5f9');
+                grad.addColorStop(1, '#dbeafe');
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                ctx.lineWidth = 12;
+                ctx.strokeStyle = 'rgba(11, 57, 84, 0.42)';
+                ctx.stroke();
+
+                // Crisp glossy highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                ctx.ellipse(rc - 46, rc + 32, 20, 42, 0.25, 0, Math.PI * 2);
+                ctx.fill();
+                tex.refresh();
             }
-            g.fillStyle(0xffffff, 0.94);
-            g.lineStyle(7, 0x0b3954, 0.35);
-            g.fillPoints(pts, true);
-            g.strokePoints(pts, true);
-            g.fillStyle(0xffffff, 0.55);
-            g.fillEllipse(c - 22, c + 16, 22, 38);
-        });
+        }
 
         // Autumn Leaf (white base for red/orange/gold tints)
         makeTex('style-leaf', (g) => {
@@ -3565,35 +3585,109 @@ export default class BubblePopScene extends Phaser.Scene {
         });
     }
 
-    private setBubbleHitArea(bubble: Sprite) {
-        if ((bubble as any).isCivilian && this.civilianStyle === 'bat') {
-            bubble.setInteractive({
-                cursor: 'pointer',
-                hitArea: new Phaser.Geom.Ellipse(128, 124, 212, 106),
-                hitAreaCallback: Phaser.Geom.Ellipse.Contains,
-            });
-        } else {
-            bubble.setInteractive({
-                cursor: 'pointer',
-            });
+    private getVisualHalf(): number {
+        switch (this.bubbleStyle) {
+            case 'petal':
+                return this.bubbleSize * 0.28;
+            case 'raindrop':
+                return this.bubbleSize * 0.32;
+            case 'dandelion':
+            case 'firefly':
+            case 'leaf':
+                return this.bubbleSize * 0.35;
+            case 'star':
+            case 'snowflake':
+            case 'pearl':
+            case 'cannonball':
+            case 'gem':
+            case 'treasure':
+            case 'sun':
+            case 'flower':
+            case 'pinwheel':
+                return this.bubbleSize * 0.38;
+            default:
+                return this.bubbleSize * 0.44;
         }
+    }
+
+    private getHitboxSpec(bubble: Sprite): { cx: number; cy: number; w: number; h: number } {
+        const key = bubble.texture?.key ?? 'bubble';
+        switch (key) {
+            case 'civ-bat':
+                return { cx: 128, cy: 124, w: 212, h: 106 };
+            case 'civ-ufo':
+                return { cx: 128, cy: 130, w: 184, h: 96 };
+            case 'civ-bee':
+            case 'civ-bird':
+            case 'civ-butterfly':
+            case 'civ-dragonfly':
+            case 'civ-seagull':
+                return { cx: 128, cy: 124, w: 176, h: 132 };
+            case 'civ-shark':
+                return { cx: 128, cy: 138, w: 168, h: 144 };
+            case 'civ-ladybug':
+            case 'civ-owl':
+            case 'civ-penguin':
+            case 'civ-squirrel':
+            case 'civ-crab':
+            case 'civ-jellyfish':
+            case 'civ-monster':
+                return { cx: 128, cy: 128, w: 156, h: 164 };
+            case 'style-petal':
+                return { cx: 128, cy: 124, w: 156, h: 176 };
+            case 'style-raindrop':
+                return { cx: 128, cy: 136, w: 136, h: 186 };
+            case 'style-dandelion':
+                return { cx: 128, cy: 118, w: 152, h: 184 };
+            case 'style-firefly':
+                return { cx: 128, cy: 124, w: 170, h: 146 };
+            case 'style-leaf':
+                return { cx: 128, cy: 128, w: 156, h: 188 };
+            case 'style-cannonball':
+                return { cx: 128, cy: 134, w: 176, h: 176 };
+            case 'style-pearl':
+            case 'style-treasure':
+                return { cx: 128, cy: 128, w: 196, h: 196 };
+            case 'style-star':
+            case 'style-snowflake':
+                return { cx: 128, cy: 128, w: 204, h: 204 };
+            case 'style-gem':
+                return { cx: 128, cy: 128, w: 184, h: 166 };
+            case 'style-sun':
+            case 'style-flower':
+            case 'style-pinwheel':
+                return { cx: 128, cy: 128, w: 212, h: 212 };
+            default:
+                return { cx: 128, cy: 128, w: 236, h: 236 };
+        }
+    }
+
+    private setBubbleHitArea(bubble: Sprite) {
+        const spec = this.getHitboxSpec(bubble);
+        const texScale = (bubble.width || 256) / 256;
+        bubble.setInteractive({
+            cursor: 'pointer',
+            hitArea: new Phaser.Geom.Ellipse(
+                spec.cx * texScale,
+                spec.cy * texScale,
+                spec.w * texScale,
+                spec.h * texScale
+            ),
+            hitAreaCallback: Phaser.Geom.Ellipse.Contains,
+        });
     }
 
     private getBubbleAtPosition(x: number, y: number): Sprite | null {
         for (const bubble of this.bubbles) {
-            if ((bubble as any).isCivilian && this.civilianStyle === 'bat') {
-                const dx = x - bubble.x;
-                const dy = y - bubble.y;
-                const rx = Math.max(8, bubble.displayWidth * 0.41);
-                const ry = Math.max(8, bubble.displayHeight * 0.21);
-                if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
-                    return bubble;
-                }
-            } else {
-                const bounds = bubble.getBounds();
-                if (bounds.contains(x, y)) {
-                    return bubble;
-                }
+            const spec = this.getHitboxSpec(bubble);
+            const ox = ((spec.cx - 128) / 256) * bubble.displayWidth;
+            const oy = ((spec.cy - 128) / 256) * bubble.displayHeight;
+            const dx = x - (bubble.x + ox);
+            const dy = y - (bubble.y + oy);
+            const rx = Math.max(8, (spec.w / 2 / 256) * bubble.displayWidth);
+            const ry = Math.max(8, (spec.h / 2 / 256) * bubble.displayHeight);
+            if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
+                return bubble;
             }
         }
         return null;
