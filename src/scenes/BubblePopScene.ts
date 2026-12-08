@@ -648,6 +648,9 @@ export default class BubblePopScene extends Phaser.Scene {
         const minY = topMargin + wallHalf;
         const maxY = Math.max(minY + 1, this.gameHeight - wallHalf);
 
+        const wrapToAdd: Sprite[] = [];
+        const wrapToRemove: Sprite[] = [];
+
         this.bubbles.forEach((bubble) => {
             const b = bubble as any;
             const phase = (b.animPhase as number) ?? 0;
@@ -780,10 +783,54 @@ export default class BubblePopScene extends Phaser.Scene {
                     }
                     bubble.x += b.vx * dt;
                     bubble.y += b.vy * dt;
-                    if (bubble.x < -half) bubble.x = this.gameWidth + half;
-                    else if (bubble.x > this.gameWidth + half) bubble.x = -half;
-                    if (bubble.y < topMargin - half) bubble.y = this.gameHeight + half;
-                    else if (bubble.y > this.gameHeight + half) bubble.y = topMargin - half;
+
+                    const exitingLeft = bubble.x < wallHalf && b.vx < 0;
+                    const exitingRight = bubble.x > this.gameWidth - wallHalf && b.vx > 0;
+                    const exitingTop = bubble.y < topMargin + wallHalf && b.vy < 0;
+                    const exitingBottom = bubble.y > this.gameHeight - wallHalf && b.vy > 0;
+
+                    if (!b.hasSpawnedWrapTwin && (exitingLeft || exitingRight || exitingTop || exitingBottom)) {
+                        b.hasSpawnedWrapTwin = true;
+                        const twinX = exitingLeft
+                            ? maxX - Math.random() * wallHalf * 0.6
+                            : exitingRight
+                                ? minX + Math.random() * wallHalf * 0.6
+                                : Phaser.Math.Clamp(bubble.x, minX, maxX);
+                        const twinY = exitingTop
+                            ? maxY - Math.random() * wallHalf * 0.6
+                            : exitingBottom
+                                ? minY + Math.random() * wallHalf * 0.6
+                                : Phaser.Math.Clamp(bubble.y, minY, maxY);
+                        const twin = this.createBubble(twinX, twinY, b.bubbleColor, Boolean(b.isCivilian));
+                        const tb = twin as any;
+                        twin.x = twinX;
+                        twin.y = twinY;
+                        this.resetBubbleInteractivity(twin);
+                        this.assignBubbleVelocity(twin);
+                        tb.vx = b.vx;
+                        tb.vy = b.vy;
+                        const targetScale = twin.scaleX;
+                        twin.setAlpha(0);
+                        twin.setScale(targetScale * 0.35);
+                        this.tweens.add({
+                            targets: twin,
+                            alpha: 1,
+                            scaleX: targetScale,
+                            scaleY: targetScale,
+                            duration: 240,
+                            ease: 'Back.easeOut',
+                        });
+                        wrapToAdd.push(twin);
+                    }
+
+                    if (
+                        bubble.x < -half ||
+                        bubble.x > this.gameWidth + half ||
+                        bubble.y < topMargin - half ||
+                        bubble.y > this.gameHeight + half
+                    ) {
+                        wrapToRemove.push(bubble);
+                    }
                 } else {
                     if (this.bubbleStyle === 'petal' && !b.isCivilian && b.spawnTime && time - b.spawnTime > 900) {
                         const turn = Math.sin(time * 0.0022 + phase * 3.1) * 1.45 * dt;
@@ -859,6 +906,19 @@ export default class BubblePopScene extends Phaser.Scene {
                 face.setVisible(bubble.visible);
             }
         });
+
+        for (const twin of wrapToAdd) {
+            this.bubbles.add(twin);
+        }
+        for (const exited of wrapToRemove) {
+            this.bubbles.delete(exited);
+            const face = this.civilianFaces.get(exited);
+            if (face) {
+                face.destroy();
+                this.civilianFaces.delete(exited);
+            }
+            exited.destroy();
+        }
 
         // Collision separation so petals and gravity items don't overlap/bunch up
         if ((this.bubbleStyle === 'petal' || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
