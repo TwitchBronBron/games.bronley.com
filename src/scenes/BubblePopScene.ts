@@ -370,7 +370,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.y = cy + Math.sin(ang) * spanY * r;
                 } else if (this.currentFormation === 'wave') {
                     bubble.x = minX + (maxX - minX) * frac;
-                    if (this.bubbleStyle === 'wave') {
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 2) {
                         const minWaterY = Math.max(minY, this.gameHeight * 0.42);
                         const waterCy = (minWaterY + maxY) / 2;
                         const waterSpanY = Math.max(20, (maxY - minWaterY) * 0.42);
@@ -798,7 +798,6 @@ export default class BubblePopScene extends Phaser.Scene {
                             minWaterY,
                             maxY
                         );
-                        bubble.setAngle(Math.sin(time * 0.0035 + bubble.x * 0.012) * 14);
                         b.vx = -rollSpeed;
                         b.vy = 0;
                     } else {
@@ -1988,51 +1987,157 @@ export default class BubblePopScene extends Phaser.Scene {
         g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
         g.fillRect(0, 0, w, h);
 
-        const seaTop = this.bubbleStyle === 'wave' ? h * 0.38 : h * (0.58 + (levelNumber % 3) * 0.04);
+        const seaTop = (levelNumber === 2) ? h * 0.38 : h * (0.58 + (levelNumber % 3) * 0.04);
         const seaColors = [0x023e8a, 0x005f73, 0x0a9396, 0x03045e];
         g.fillStyle(seaColors[levelNumber % seaColors.length], 0.78);
         g.fillRect(0, seaTop, w, h - seaTop);
 
-        const drawPirateShip = (sx: number, sy: number, dir: number, sailHex: number, flagHex: number) => {
-            g.fillStyle(0x5c3a21, 0.94);
+        const drawPirateShip = (sx: number, sy: number, dir: number, sailHex: number, flagHex: number, sc = 1) => {
+            const p = (dx: number, dy: number) => ({ x: sx + dx * dir * sc, y: sy + dy * sc });
+
+            // Rigging ropes connecting mast tops & bowsprit
+            g.lineStyle(1.8 * sc, 0x3d2412, 0.75);
+            const bowTip = p(94, -44);
+            const foreTop = p(36, -124);
+            const mainTop = p(-2, -152);
+            const mizzenTop = p(-42, -116);
+            g.lineBetween(bowTip.x, bowTip.y, foreTop.x, foreTop.y);
+            g.lineBetween(foreTop.x, foreTop.y, mainTop.x, mainTop.y);
+            g.lineBetween(mainTop.x, mainTop.y, mizzenTop.x, mizzenTop.y);
+
+            // Bowsprit spear at the front
+            g.lineStyle(4 * sc, 0x3d2412, 1);
+            const bowBase = p(56, -24);
+            g.lineBetween(bowBase.x, bowBase.y, bowTip.x, bowTip.y);
+
+            // Front triangular jib sail
+            g.fillStyle(sailHex, 0.9);
+            g.fillPoints([p(56, -34), p(84, -42), p(38, -96)], true);
+
+            // 3 Tall Masts (Mizzen, Main, Fore) with multiple stacked square sails & crow's nest
+            const masts = [
+                { mx: -42, topY: -116, sails: [{ y: -88, w: 30, h: 24 }, { y: -56, w: 34, h: 22 }] },
+                { mx: -2, topY: -152, sails: [{ y: -124, w: 38, h: 26 }, { y: -88, w: 48, h: 28 }, { y: -52, w: 52, h: 26 }] },
+                { mx: 36, topY: -124, sails: [{ y: -96, w: 34, h: 24 }, { y: -62, w: 40, h: 24 }] },
+            ];
+            for (const m of masts) {
+                const mx = sx + m.mx * dir * sc;
+                g.fillStyle(0x3d2412, 1);
+                g.fillRect(mx - 2.5 * sc, sy + m.topY * sc, 5 * sc, -m.topY * sc);
+                for (const s of m.sails) {
+                    const top = sy + s.y * sc;
+                    const sh = s.h * sc;
+                    const sw = s.w * sc;
+                    const billow = 7 * dir * sc;
+                    g.fillStyle(sailHex, 0.95);
+                    g.fillPoints([
+                        { x: mx - sw * 0.48, y: top },
+                        { x: mx + sw * 0.52, y: top },
+                        { x: mx + sw * 0.52 + billow, y: top + sh },
+                        { x: mx - sw * 0.48 + billow, y: top + sh },
+                    ], true);
+                    g.lineStyle(2 * sc, 0x3d2412, 0.8);
+                    g.lineBetween(mx - sw * 0.54, top, mx + sw * 0.54, top);
+                }
+            }
+
+            // Crow's nest on tall mainmast
+            const mainX = sx - 2 * dir * sc;
+            g.fillStyle(0x4a2c18, 1);
+            g.fillRect(mainX - 10 * sc, sy - 134 * sc, 20 * sc, 7 * sc);
+
+            // Jolly Roger pirate flag on mainmast + pennants on fore & mizzen
+            g.fillStyle(flagHex, 0.98);
+            g.fillRect(mainX, sy - 154 * sc, 26 * dir * sc, 16 * sc);
+            g.fillStyle(0xffffff, 0.98);
+            g.fillCircle(mainX + 13 * dir * sc, sy - 146 * sc, 4 * sc); // skull
+            g.fillStyle(0xe63946, 0.95);
+            g.fillTriangle(
+                sx + 36 * dir * sc, sy - 126 * sc,
+                sx + 54 * dir * sc, sy - 121 * sc,
+                sx + 36 * dir * sc, sy - 116 * sc
+            );
+            g.fillTriangle(
+                sx - 42 * dir * sc, sy - 118 * sc,
+                sx - 26 * dir * sc, sy - 113 * sc,
+                sx - 42 * dir * sc, sy - 108 * sc
+            );
+
+            // Multi-story wooden galleon hull: main hull + raised stern quarterdeck & forecastle
+            g.fillStyle(0x5c3a21, 0.98);
             g.fillPoints([
-                { x: sx - 56, y: sy - 12 }, { x: sx + 56, y: sy - 12 },
-                { x: sx + 36, y: sy + 16 }, { x: sx - 36, y: sy + 16 },
+                p(-64, -22), p(68, -22), p(46, 18), p(-48, 18),
             ], true);
-            g.fillStyle(0x3d2412, 1);
-            g.fillRect(sx - 3, sy - 86, 6, 76);
-            g.fillStyle(sailHex, 0.92);
+            // Raised stern captain's quarters (2nd & 3rd story)
+            g.fillStyle(0x4a2c18, 1);
             g.fillPoints([
-                { x: sx + 2 * dir, y: sy - 80 },
-                { x: sx + 44 * dir, y: sy - 48 },
-                { x: sx + 2 * dir, y: sy - 18 },
+                p(-68, -42), p(-24, -42), p(-20, -20), p(-64, -20),
             ], true);
-            g.fillStyle(flagHex, 0.95);
-            g.fillRect(sx - 2, sy - 98, 22 * dir, 13);
+            // Raised bow forecastle
+            g.fillPoints([
+                p(36, -32), p(72, -32), p(68, -20), p(34, -20),
+            ], true);
+
+            // Golden trim stripe & glowing captain's cabin windows
+            g.lineStyle(3 * sc, 0xffd166, 0.9);
+            g.lineBetween(sx - 60 * dir * sc, sy - 18 * sc, sx + 64 * dir * sc, sy - 18 * sc);
+            g.fillStyle(0xffe066, 0.95);
+            for (const wx of [-54, -42, -30]) {
+                g.fillRect(sx + wx * dir * sc - 3 * sc, sy - 34 * sc, 6 * sc, 8 * sc);
+            }
+
+            // Multiple cannons protruding from gunports along the hull
+            for (const cx of [-16, 4, 24, 44]) {
+                const gun = p(cx, -8);
+                g.fillStyle(0x1f2937, 1);
+                g.fillCircle(gun.x, gun.y, 4.5 * sc);
+                g.fillRect(gun.x, gun.y - 2.5 * sc, 10 * dir * sc, 5 * sc);
+                g.lineStyle(1.5 * sc, 0xffd166, 0.9);
+                g.strokeCircle(gun.x, gun.y, 4.5 * sc);
+            }
         };
 
         if (this.bubbleStyle === 'cannonball') {
-            const leftX = w * 0.2;
-            const rightX = w * 0.8;
+            const shipScale = Math.max(0.62, Math.min(1.0, w / 460));
+            const leftX = w * 0.22;
+            const rightX = w * 0.78;
             const sy = seaTop + 6;
-            drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111);
-            drawPirateShip(rightX, sy, -1, 0xffd166, 0x9b2226);
-            for (const fx of [leftX + 44, rightX - 44]) {
-                g.fillStyle(0xffffff, 0.65);
-                g.fillCircle(fx, sy - 14, 16);
-                g.fillStyle(0xff9f1c, 0.9);
-                g.fillCircle(fx, sy - 12, 9);
+            drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111, shipScale);
+            drawPirateShip(rightX, sy, -1, 0xfff3bf, 0x9b2226, shipScale);
+
+            // Muzzle flashes & smoke puffs from multiple cannons on both ships
+            for (const fx of [leftX + 52 * shipScale, rightX - 52 * shipScale]) {
+                g.fillStyle(0xffffff, 0.68);
+                g.fillCircle(fx, sy - 12 * shipScale, 15 * shipScale);
+                g.fillCircle(fx + (fx < w / 2 ? 14 : -14) * shipScale, sy - 18 * shipScale, 11 * shipScale);
+                g.fillStyle(0xff9f1c, 0.92);
+                g.fillCircle(fx, sy - 10 * shipScale, 8 * shipScale);
+                g.fillStyle(0xffe14d, 1);
+                g.fillCircle(fx, sy - 10 * shipScale, 4.5 * shipScale);
             }
-            const midX = w * 0.5;
-            g.lineStyle(3, 0xffffff, 0.4);
+
+            // Smooth curved parabolic cannonball arcs flying between the galleons
+            const startX = leftX + 46 * shipScale;
+            const endX = rightX - 46 * shipScale;
+            const baseY = sy - 12 * shipScale;
+            const arcH = 95 * shipScale;
+            g.lineStyle(2.5, 0xffffff, 0.35);
             g.beginPath();
-            g.moveTo(leftX + 44, sy - 14);
-            g.lineTo(midX, sy - 95);
-            g.lineTo(rightX - 36, sy - 28);
+            for (let i = 0; i <= 20; i++) {
+                const tArc = i / 20;
+                const ax = startX + (endX - startX) * tArc;
+                const ay = baseY - Math.sin(tArc * Math.PI) * arcH;
+                if (i === 0) g.moveTo(ax, ay);
+                else g.lineTo(ax, ay);
+            }
             g.strokePath();
+            g.fillStyle(0x1f2937, 0.95);
+            g.fillCircle(startX + (endX - startX) * 0.35, baseY - Math.sin(0.35 * Math.PI) * arcH, 6 * shipScale);
+            g.fillCircle(startX + (endX - startX) * 0.68, baseY - Math.sin(0.68 * Math.PI) * arcH, 6 * shipScale);
         } else {
-            const shipX = levelNumber % 2 === 1 ? w * 0.24 : w * 0.76;
-            drawPirateShip(shipX, seaTop + 6, levelNumber % 2 === 1 ? 1 : -1, 0xffffff, 0x111111);
+            const shipScale = Math.max(0.75, Math.min(1.1, w / 420));
+            const shipX = levelNumber % 2 === 1 ? w * 0.28 : w * 0.72;
+            drawPirateShip(shipX, seaTop + 6, levelNumber % 2 === 1 ? 1 : -1, 0xffffff, 0x111111, shipScale);
             if (levelNumber % 3 === 0) {
                 const ix = w - shipX;
                 g.fillStyle(0xe9c46a, 0.95);

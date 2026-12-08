@@ -270,7 +270,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'flower', civilianStyle: 'butterfly' };
   }
   if (t.includes('rolling waves')) {
-    return { bubbleStyle: 'wave', civilianStyle: 'seagull' };
+    return { bubbleStyle: 'bubble', civilianStyle: 'seagull' };
   }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam')) {
     return { bubbleStyle: 'pearl', civilianStyle: 'jellyfish' };
