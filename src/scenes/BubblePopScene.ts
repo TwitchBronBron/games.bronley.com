@@ -78,6 +78,7 @@ export default class BubblePopScene extends Phaser.Scene {
     private cannonArc: { startX: number; endX: number; baseY: number; arcH: number; scale: number } | null = null;
     private cannonBattlePhase: 'fly_right' | 'wait_right' | 'fly_left' | 'wait_left' = 'fly_right';
     private cannonBattleTimer = 0;
+    private bgAmbientItems: { obj: Phaser.GameObjects.GameObject; update: (time: number, dt: number) => void }[] = [];
 
     preload() {
         this.load.image('bubble', 'assets/images/bubble.png');
@@ -1044,6 +1045,10 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         }
 
+        for (const item of this.bgAmbientItems) {
+            item.update(time, dt);
+        }
+
         // Collision separation so petals and gravity items don't overlap/bunch up
         if ((this.bubbleStyle === 'petal' || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
             const activeItems = Array.from(this.bubbles).filter(
@@ -1138,6 +1143,10 @@ export default class BubblePopScene extends Phaser.Scene {
         this.bgCannonball?.destroy();
         this.bgCannonball = null;
         this.cannonArc = null;
+        for (const item of this.bgAmbientItems) {
+            item.obj.destroy();
+        }
+        this.bgAmbientItems = [];
         const dpr = this.getRenderDpr();
         const w = this.gameWidth / dpr;
         const h = this.gameHeight / dpr;
@@ -1146,6 +1155,7 @@ export default class BubblePopScene extends Phaser.Scene {
         if (worldId === 1) {
             this.drawWorld1Background(g, w, h, levelNumber);
             this.backgroundGraphics = g;
+            this.addAmbientAnimations(worldId, levelNumber, dpr, w, h);
             return;
         }
         const t = (levelNumber - 1) / 19; // 0..1 progression across the world
@@ -1510,6 +1520,175 @@ export default class BubblePopScene extends Phaser.Scene {
         }
 
         this.backgroundGraphics = g;
+        this.addAmbientAnimations(worldId, levelNumber, dpr, w, h);
+    }
+
+    private addAmbientAnimations(worldId: number, levelNumber: number, dpr: number, w: number, h: number) {
+        const spawnBird = (startX: number, y: number, speed: number, phaseOffset: number, tint = 0x1d3557) => {
+            const bird = this.add.graphics().setDepth(-4).setScale(dpr);
+            bird.setPosition(startX * dpr, y * dpr);
+            let bx = startX;
+            this.bgAmbientItems.push({
+                obj: bird,
+                update: (time, dt) => {
+                    bx += speed * dt;
+                    if (speed > 0 && bx > w + 30) bx = -30;
+                    if (speed < 0 && bx < -30) bx = w + 30;
+                    const flap = Math.sin(time * 0.008 + phaseOffset) * 4;
+                    bird.setPosition(bx * dpr, (y + Math.sin(time * 0.002 + phaseOffset) * 4) * dpr);
+                    bird.clear();
+                    bird.lineStyle(2.2, tint, 0.55);
+                    bird.beginPath();
+                    bird.moveTo(-9, flap);
+                    bird.lineTo(-4.5, -2.5 - flap * 0.3);
+                    bird.lineTo(0, 0);
+                    bird.lineTo(4.5, -2.5 - flap * 0.3);
+                    bird.lineTo(9, flap);
+                    bird.strokePath();
+                },
+            });
+        };
+
+        const spawnWaterGlint = (gx: number, gy: number, gw: number, gh: number, phase: number, tint = 0xffffff) => {
+            const glint = this.add.ellipse(gx * dpr, gy * dpr, gw * dpr, gh * dpr, tint, 0.32).setDepth(-4);
+            this.bgAmbientItems.push({
+                obj: glint,
+                update: (time) => {
+                    glint.x = (gx + Math.sin(time * 0.0012 + phase) * 10) * dpr;
+                    glint.setAlpha(0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 0.0028 + phase)));
+                },
+            });
+        };
+
+        const spawnDriftParticle = (px: number, py: number, r: number, vx: number, vy: number, color: number, alpha: number, phase: number) => {
+            const dot = this.add.circle(px * dpr, py * dpr, r * dpr, color, alpha).setDepth(-4);
+            let x = px;
+            let y = py;
+            this.bgAmbientItems.push({
+                obj: dot,
+                update: (time, dt) => {
+                    x += (vx + Math.sin(time * 0.002 + phase) * 14) * dt;
+                    y += vy * dt;
+                    if (y > h + 16) y = -16;
+                    if (x > w + 16) x = -16;
+                    if (x < -16) x = w + 16;
+                    dot.setPosition(x * dpr, y * dpr);
+                },
+            });
+        };
+
+        if (worldId === 1) {
+            if ([1, 3, 4, 6, 7, 14].includes(levelNumber)) {
+                spawnBird(w * 0.2, h * 0.18, 16, 0);
+                spawnBird(w * 0.65, h * 0.24, 13, 2.1);
+            }
+            if (levelNumber === 2) {
+                const bunny = this.add.graphics().setDepth(-4).setScale(dpr);
+                bunny.fillStyle(0xffffff, 0.95);
+                bunny.fillEllipse(0, 0, 22, 16);
+                bunny.fillCircle(10, -8, 8);
+                bunny.fillEllipse(8, -20, 5, 14);
+                bunny.fillEllipse(13, -19, 5, 14);
+                bunny.fillStyle(0xffafcc, 0.9);
+                bunny.fillEllipse(8, -20, 2.5, 9);
+                let bx = w * 0.22;
+                this.bgAmbientItems.push({
+                    obj: bunny,
+                    update: (time, dt) => {
+                        bx += 22 * dt;
+                        if (bx > w + 24) bx = -24;
+                        const hop = Math.abs(Math.sin(time * 0.006)) * 14;
+                        bunny.setPosition(bx * dpr, (h * 0.88 - hop) * dpr);
+                    },
+                });
+            }
+            if ([6, 8, 19].includes(levelNumber)) {
+                const gy = levelNumber === 6 ? h * 0.91 : levelNumber === 8 ? h * 0.78 : h * 0.87;
+                const tint = levelNumber === 8 ? 0xffd166 : 0xffffff;
+                spawnWaterGlint(w * 0.42, gy, 34, 4, 0, tint);
+                spawnWaterGlint(w * 0.58, gy + 10, 26, 3.5, 1.8, tint);
+            }
+            if (levelNumber === 9 || levelNumber === 10) {
+                for (let i = 0; i < 6; i++) {
+                    const fx = w * (0.12 + i * 0.15);
+                    const fy = h * (0.76 + (i % 3) * 0.06);
+                    const dot = this.add.circle(fx * dpr, fy * dpr, 3 * dpr, 0xffe14d, 0.65).setDepth(-4);
+                    this.bgAmbientItems.push({
+                        obj: dot,
+                        update: (time) => {
+                            dot.setPosition(
+                                (fx + Math.sin(time * 0.0018 + i) * 14) * dpr,
+                                (fy + Math.cos(time * 0.0022 + i * 2) * 8) * dpr
+                            );
+                            dot.setAlpha(0.2 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.005 + i * 1.7)));
+                        },
+                    });
+                }
+            }
+            if (levelNumber >= 11 && levelNumber <= 13) {
+                const leafPalette = [0xe63946, 0xf77f00, 0xfcbf49];
+                for (let i = 0; i < 6; i++) {
+                    spawnDriftParticle(w * ((i * 0.18 + 0.1) % 1), h * ((i * 0.17) % 1), 3.2, 6, 18 + (i % 3) * 5, leafPalette[i % 3], 0.45, i * 1.3);
+                }
+            }
+            if (levelNumber >= 16 && levelNumber <= 19) {
+                for (let i = 0; i < 8; i++) {
+                    spawnDriftParticle(w * ((i * 0.14 + 0.05) % 1), h * ((i * 0.13) % 1), 2.5, 4, 16 + (i % 3) * 4, 0xffffff, 0.5, i);
+                }
+            }
+        } else if (worldId === 2) {
+            spawnBird(w * 0.28, h * 0.16, 18, 0.4, 0xffffff);
+            spawnBird(w * 0.7, h * 0.22, -15, 2.5, 0xffffff);
+            const seaY = levelNumber === 2 ? h * 0.52 : h * 0.72;
+            spawnWaterGlint(w * 0.32, seaY, 36, 4.5, 0.3);
+            spawnWaterGlint(w * 0.64, seaY + 18, 42, 4.5, 2.1);
+        } else if (worldId === 3) {
+            if ([1, 6, 14].includes(levelNumber)) {
+                spawnBird(w * 0.22, h * 0.18, 22, 0.2);
+                spawnBird(w * 0.68, h * 0.24, 19, 1.9);
+            }
+            if (levelNumber === 2 || levelNumber === 15) {
+                const hubs = levelNumber === 2
+                    ? [{ x: w * 0.22, y: h * 0.74 - 64 }, { x: w * 0.52, y: h * 0.72 - 54 }, { x: w * 0.80, y: h * 0.71 - 74 }]
+                    : [{ x: w * 0.25, y: h * 0.74 - 70 }, { x: w * 0.75, y: h * 0.74 - 64 }];
+                for (let i = 0; i < hubs.length; i++) {
+                    const rotor = this.add.graphics().setDepth(-4).setScale(dpr).setPosition(hubs[i].x * dpr, hubs[i].y * dpr);
+                    rotor.lineStyle(3, 0xffffff, 0.85);
+                    for (let b = 0; b < 3; b++) {
+                        const a = (b * Math.PI * 2) / 3;
+                        rotor.lineBetween(0, 0, Math.cos(a) * 24, Math.sin(a) * 24);
+                    }
+                    this.bgAmbientItems.push({
+                        obj: rotor,
+                        update: (_t, dt) => {
+                            rotor.angle += (65 + i * 12) * dt;
+                        },
+                    });
+                }
+            }
+            if (levelNumber === 17) {
+                for (let i = 0; i < 4; i++) {
+                    spawnDriftParticle(w * 0.68 + (i % 3) * 6, h * (0.74 + i * 0.06), 2.8, 0, 48, 0xffffff, 0.55, i);
+                }
+            }
+            if (levelNumber === 18) {
+                for (let i = 0; i < 8; i++) {
+                    spawnDriftParticle(w * ((i * 0.14 + 0.05) % 1), h * ((i * 0.13) % 1), 2.5, 22, 26, 0xffffff, 0.55, i);
+                }
+            }
+        } else {
+            for (let i = 0; i < 8; i++) {
+                const sx = w * ((i * 0.17 + 0.08) % 0.92);
+                const sy = h * ((i * 0.19 + 0.06) % 0.78);
+                const star = this.add.circle(sx * dpr, sy * dpr, 2.2 * dpr, 0xffffff, 0.7).setDepth(-4);
+                this.bgAmbientItems.push({
+                    obj: star,
+                    update: (time) => {
+                        star.setAlpha(0.2 + 0.75 * (0.5 + 0.5 * Math.sin(time * 0.004 + i * 1.9)));
+                    },
+                });
+            }
+        }
     }
 
     private drawWorld1Background(g: Phaser.GameObjects.Graphics, w: number, h: number, levelNumber: number) {
