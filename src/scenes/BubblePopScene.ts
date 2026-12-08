@@ -3085,24 +3085,107 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillRoundedRect(c - 88, c + 32, 176, 32, 16);
         });
 
-        // Civilian: Bat (dark body with crisp bright lavender outline for high contrast)
-        makeTex('civ-bat', (g) => {
-            g.fillStyle(0x2b193d, 1);
-            g.lineStyle(6, 0xf3d9fa, 0.95);
-            g.fillTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
-            g.strokeTriangle(c - 20, c, c - 116, c - 52, c - 92, c + 36);
-            g.fillTriangle(c + 20, c, c + 116, c - 52, c + 92, c + 36);
-            g.strokeTriangle(c + 20, c, c + 116, c - 52, c + 92, c + 36);
-            g.fillCircle(c, c + 4, 44);
-            g.strokeCircle(c, c + 4, 44);
-            g.fillTriangle(c - 32, c - 20, c - 20, c - 60, c - 4, c - 28);
-            g.strokeTriangle(c - 32, c - 20, c - 20, c - 60, c - 4, c - 28);
-            g.fillTriangle(c + 32, c - 20, c + 20, c - 60, c + 4, c - 28);
-            g.strokeTriangle(c + 32, c - 20, c + 20, c - 60, c + 4, c - 28);
-            g.fillStyle(0xffe14d, 1);
-            g.fillCircle(c - 14, c - 4, 10);
-            g.fillCircle(c + 14, c - 4, 10);
-        });
+        // Civilian: Bat (scalloped textured wings, warm slate-charcoal coat, bright rim for high contrast)
+        if (!this.textures.exists('civ-bat')) {
+            const tex = this.textures.createCanvas('civ-bat', size, size);
+            if (tex) {
+                const ctx = tex.getContext();
+                ctx.clearRect(0, 0, size, size);
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+
+                // Scalloped bat wings (left & right)
+                const drawWing = (dir: number) => {
+                    ctx.beginPath();
+                    ctx.moveTo(c + 18 * dir, c - 8);
+                    ctx.quadraticCurveTo(c + 72 * dir, c - 56, c + 116 * dir, c - 42);
+                    ctx.quadraticCurveTo(c + 104 * dir, c - 4, c + 94 * dir, c + 30);
+                    ctx.quadraticCurveTo(c + 74 * dir, c + 12, c + 60 * dir, c + 34);
+                    ctx.quadraticCurveTo(c + 40 * dir, c + 14, c + 24 * dir, c + 30);
+                    ctx.closePath();
+                    ctx.fillStyle = '#4a4e69';
+                    ctx.fill();
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = '#edf2f4';
+                    ctx.stroke();
+
+                    // Wing finger ribs for texture
+                    ctx.strokeStyle = '#9a8c98';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(c + 24 * dir, c - 4);
+                    ctx.lineTo(c + 110 * dir, c - 38);
+                    ctx.moveTo(c + 24 * dir, c);
+                    ctx.lineTo(c + 92 * dir, c + 26);
+                    ctx.moveTo(c + 24 * dir, c + 6);
+                    ctx.lineTo(c + 58 * dir, c + 30);
+                    ctx.stroke();
+                };
+                drawWing(-1);
+                drawWing(1);
+
+                // Pointed ears
+                for (const dir of [-1, 1]) {
+                    ctx.beginPath();
+                    ctx.moveTo(c + 30 * dir, c - 22);
+                    ctx.lineTo(c + 20 * dir, c - 62);
+                    ctx.lineTo(c + 4 * dir, c - 30);
+                    ctx.closePath();
+                    ctx.fillStyle = '#5c617d';
+                    ctx.fill();
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = '#edf2f4';
+                    ctx.stroke();
+
+                    // Inner pink ear
+                    ctx.beginPath();
+                    ctx.moveTo(c + 24 * dir, c - 28);
+                    ctx.lineTo(c + 19 * dir, c - 50);
+                    ctx.lineTo(c + 10 * dir, c - 32);
+                    ctx.closePath();
+                    ctx.fillStyle = '#ffafcc';
+                    ctx.fill();
+                }
+
+                // Round furry body & lighter chest fur
+                ctx.beginPath();
+                ctx.ellipse(c, c + 6, 40, 44, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#5c617d';
+                ctx.fill();
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#edf2f4';
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.ellipse(c, c + 20, 24, 24, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#8d99ae';
+                ctx.fill();
+
+                // Bright golden eyes with pupils
+                for (const ex of [c - 14, c + 14]) {
+                    ctx.beginPath();
+                    ctx.arc(ex, c - 6, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffe14d';
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(ex, c - 6, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#111111';
+                    ctx.fill();
+                }
+
+                // Cute tiny fangs
+                ctx.fillStyle = '#ffffff';
+                for (const fx of [c - 7, c + 7]) {
+                    ctx.beginPath();
+                    ctx.moveTo(fx - 4, c + 8);
+                    ctx.lineTo(fx + 4, c + 8);
+                    ctx.lineTo(fx, c + 17);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                tex.refresh();
+            }
+        }
 
         // Civilian: Bee
         makeTex('civ-bee', (g) => {
