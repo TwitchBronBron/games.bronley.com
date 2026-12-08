@@ -834,10 +834,10 @@ export default class BubblePopScene extends Phaser.Scene {
                 bubble.setAlpha(0.52 + 0.48 * (0.5 + 0.5 * Math.sin(time * 0.0028 + phase)));
             }
 
-            if (b.isCivilian && this.civilianStyle === 'bee' && b.baseScale) {
-                const buzz = 0.88 + 0.14 * Math.abs(Math.sin(time * 0.025 + phase));
+            if (b.isCivilian && (this.civilianStyle === 'bee' || this.civilianStyle === 'butterfly' || this.civilianStyle === 'dragonfly' || this.civilianStyle === 'bird' || this.civilianStyle === 'seagull') && b.baseScale) {
+                const buzz = 0.88 + 0.14 * Math.abs(Math.sin(time * 0.02 + phase));
                 bubble.setScale(b.baseScale, b.baseScale * buzz);
-                bubble.setAngle(Math.sin(time * 0.008 + phase) * 12);
+                bubble.setAngle(Math.sin(time * 0.007 + phase) * 10);
             }
 
             if (this.currentModifier === 'peekaboo') {
@@ -3111,6 +3111,175 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c - 44, c + 12, 10);
             g.fillCircle(c, c + 16, 10);
             g.fillCircle(c + 44, c + 12, 10);
+        });
+
+        // Civilian: Butterfly
+        makeTex('civ-butterfly', (g) => {
+            g.lineStyle(5, 0x2b2d42, 0.75);
+            g.fillStyle(0xff85c0, 0.96);
+            g.fillEllipse(c - 44, c - 22, 82, 74);
+            g.strokeEllipse(c - 44, c - 22, 82, 74);
+            g.fillEllipse(c + 44, c - 22, 82, 74);
+            g.strokeEllipse(c + 44, c - 22, 82, 74);
+            g.fillStyle(0xffd166, 0.96);
+            g.fillEllipse(c - 36, c + 28, 62, 58);
+            g.strokeEllipse(c - 36, c + 28, 62, 58);
+            g.fillEllipse(c + 36, c + 28, 62, 58);
+            g.strokeEllipse(c + 36, c + 28, 62, 58);
+            g.fillStyle(0x2b2d42, 1);
+            g.fillEllipse(c, c + 4, 22, 92);
+            g.lineStyle(4, 0x2b2d42, 1);
+            g.lineBetween(c - 4, c - 36, c - 20, c - 64);
+            g.lineBetween(c + 4, c - 36, c + 20, c - 64);
+        });
+
+        // Civilian: Ladybug
+        makeTex('civ-ladybug', (g) => {
+            g.fillStyle(0xe63946, 1);
+            g.lineStyle(6, 0x111111, 0.85);
+            g.fillCircle(c, c + 10, 74);
+            g.strokeCircle(c, c + 10, 74);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c, c - 54, 34);
+            g.lineStyle(5, 0x111111, 1);
+            g.lineBetween(c, c - 36, c, c + 84);
+            for (const sp of [
+                { x: -30, y: -4 }, { x: 30, y: -4 },
+                { x: -36, y: 36 }, { x: 36, y: 36 },
+            ]) {
+                g.fillCircle(c + sp.x, c + sp.y, 13);
+            }
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c - 12, c - 62, 7);
+            g.fillCircle(c + 12, c - 62, 7);
+        });
+
+        // Civilian: Songbird
+        makeTex('civ-bird', (g) => {
+            g.fillStyle(0x4ea8de, 1);
+            g.lineStyle(5, 0x1d3557, 0.85);
+            g.fillEllipse(c - 6, c + 12, 118, 86);
+            g.strokeEllipse(c - 6, c + 12, 118, 86);
+            g.fillCircle(c + 42, c - 26, 34);
+            g.strokeCircle(c + 42, c - 26, 34);
+            g.fillStyle(0x0077b6, 1);
+            g.fillEllipse(c - 16, c + 14, 62, 36);
+            g.fillTriangle(c - 56, c + 12, c - 96, c - 14, c - 86, c + 24);
+            g.fillStyle(0xff9f1c, 1);
+            g.fillTriangle(c + 72, c - 30, c + 102, c - 20, c + 72, c - 12);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c + 50, c - 32, 9);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c + 52, c - 32, 4.5);
+        });
+
+        // Civilian: Dragonfly
+        makeTex('civ-dragonfly', (g) => {
+            g.fillStyle(0xcaf0f8, 0.88);
+            g.lineStyle(4, 0x0077b6, 0.65);
+            g.fillEllipse(c - 48, c - 24, 92, 34);
+            g.strokeEllipse(c - 48, c - 24, 92, 34);
+            g.fillEllipse(c + 48, c - 24, 92, 34);
+            g.strokeEllipse(c + 48, c - 24, 92, 34);
+            g.fillEllipse(c - 42, c + 14, 78, 28);
+            g.strokeEllipse(c - 42, c + 14, 78, 28);
+            g.fillEllipse(c + 42, c + 14, 78, 28);
+            g.strokeEllipse(c + 42, c + 14, 78, 28);
+            g.fillStyle(0x06d6a0, 1);
+            g.fillEllipse(c, c + 18, 22, 128);
+            g.fillCircle(c, c - 44, 22);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 10, c - 48, 6);
+            g.fillCircle(c + 10, c - 48, 6);
+        });
+
+        // Civilian: Owl
+        makeTex('civ-owl', (g) => {
+            g.fillStyle(0x8d5524, 1);
+            g.lineStyle(5, 0x3d220e, 0.85);
+            g.fillEllipse(c, c + 10, 128, 146);
+            g.strokeEllipse(c, c + 10, 128, 146);
+            g.fillTriangle(c - 52, c - 36, c - 64, c - 78, c - 24, c - 52);
+            g.fillTriangle(c + 52, c - 36, c + 64, c - 78, c + 24, c - 52);
+            g.fillStyle(0xf3d5b5, 1);
+            g.fillEllipse(c, c + 30, 82, 86);
+            g.fillStyle(0xffffff, 1);
+            g.fillCircle(c - 24, c - 20, 22);
+            g.fillCircle(c + 24, c - 20, 22);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 22, c - 20, 10);
+            g.fillCircle(c + 22, c - 20, 10);
+            g.fillStyle(0xff9f1c, 1);
+            g.fillTriangle(c - 10, c - 6, c + 10, c - 6, c, c + 12);
+        });
+
+        // Civilian: Squirrel
+        makeTex('civ-squirrel', (g) => {
+            g.fillStyle(0xbc6c25, 1);
+            g.lineStyle(5, 0x5c3a21, 0.8);
+            g.fillEllipse(c - 44, c - 8, 72, 118);
+            g.strokeEllipse(c - 44, c - 8, 72, 118);
+            g.fillStyle(0xd48c46, 1);
+            g.fillEllipse(c + 14, c + 22, 82, 88);
+            g.strokeEllipse(c + 14, c + 22, 82, 88);
+            g.fillCircle(c + 34, c - 26, 36);
+            g.strokeCircle(c + 34, c - 26, 36);
+            g.fillTriangle(c + 16, c - 54, c + 26, c - 82, c + 38, c - 54);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c + 46, c - 32, 7);
+            g.fillStyle(0x3d220e, 1);
+            g.fillCircle(c + 68, c - 22, 6);
+        });
+
+        // Civilian: Penguin
+        makeTex('civ-penguin', (g) => {
+            g.fillStyle(0x1d3557, 1);
+            g.lineStyle(5, 0xffffff, 0.85);
+            g.fillEllipse(c, c + 8, 124, 152);
+            g.strokeEllipse(c, c + 8, 124, 152);
+            g.fillStyle(0xffffff, 1);
+            g.fillEllipse(c, c + 22, 82, 106);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 20, c - 32, 8);
+            g.fillCircle(c + 20, c - 32, 8);
+            g.fillStyle(0xff9f1c, 1);
+            g.fillTriangle(c - 14, c - 18, c + 14, c - 18, c, c);
+            g.fillEllipse(c - 24, c + 80, 32, 16);
+            g.fillEllipse(c + 24, c + 80, 32, 16);
+        });
+
+        // Civilian: Seagull
+        makeTex('civ-seagull', (g) => {
+            g.fillStyle(0xffffff, 1);
+            g.lineStyle(5, 0x495057, 0.85);
+            g.fillTriangle(c - 18, c, c - 104, c - 46, c - 76, c + 26);
+            g.strokeTriangle(c - 18, c, c - 104, c - 46, c - 76, c + 26);
+            g.fillTriangle(c + 18, c, c + 104, c - 46, c + 76, c + 26);
+            g.strokeTriangle(c + 18, c, c + 104, c - 46, c + 76, c + 26);
+            g.fillEllipse(c, c + 8, 66, 92);
+            g.strokeEllipse(c, c + 8, 66, 92);
+            g.fillStyle(0xffd43b, 1);
+            g.fillTriangle(c - 10, c - 30, c + 10, c - 30, c, c - 56);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 12, c - 16, 6);
+            g.fillCircle(c + 12, c - 16, 6);
+        });
+
+        // Civilian: Jellyfish
+        makeTex('civ-jellyfish', (g) => {
+            g.lineStyle(8, 0xff85c0, 0.9);
+            for (const tx of [-38, -14, 14, 38]) {
+                g.lineBetween(c + tx, c + 4, c + tx + (tx > 0 ? 12 : -12), c + 86);
+            }
+            g.fillStyle(0xff85c0, 0.95);
+            g.lineStyle(5, 0xffffff, 0.85);
+            g.fillEllipse(c, c - 24, 128, 86);
+            g.strokeEllipse(c, c - 24, 128, 86);
+            g.fillStyle(0xffffff, 0.6);
+            g.fillCircle(c - 26, c - 36, 16);
+            g.fillStyle(0x111111, 1);
+            g.fillCircle(c - 18, c - 16, 6);
+            g.fillCircle(c + 18, c - 16, 6);
         });
     }
 

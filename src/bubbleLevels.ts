@@ -39,7 +39,23 @@ export type BubbleStyle =
   | 'dandelion'
   | 'pinwheel';
 
-export type CivilianStyle = 'smiley' | 'bat' | 'bee' | 'crab' | 'ufo' | 'monster' | 'shark';
+export type CivilianStyle =
+  | 'smiley'
+  | 'bat'
+  | 'bee'
+  | 'butterfly'
+  | 'ladybug'
+  | 'bird'
+  | 'dragonfly'
+  | 'owl'
+  | 'squirrel'
+  | 'penguin'
+  | 'seagull'
+  | 'crab'
+  | 'jellyfish'
+  | 'ufo'
+  | 'monster'
+  | 'shark';
 
 export interface BubbleLevel {
   id: number;
@@ -199,25 +215,28 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'dandelion', civilianStyle: 'bee' };
   }
   if (t.includes('petal')) {
-    return { bubbleStyle: 'petal', civilianStyle: 'bee' };
+    return { bubbleStyle: 'petal', civilianStyle: 'butterfly' };
   }
   if (t.includes('breeze boss') || t.includes('orchard wind')) {
-    return { bubbleStyle: 'pinwheel', civilianStyle: 'bee' };
+    return { bubbleStyle: 'pinwheel', civilianStyle: 'bird' };
+  }
+  if (t.includes('blizzard') || t.includes('snow') || t.includes('frost') || t.includes('winter') || t.includes('frozen pond')) {
+    return { bubbleStyle: 'snowflake', civilianStyle: 'penguin' };
   }
   if (t.includes('raindrop') || t.includes('thunder') || t.includes('shower') || t.includes('gale')) {
-    return { bubbleStyle: 'raindrop', civilianStyle: 'smiley' };
+    return { bubbleStyle: 'raindrop', civilianStyle: 'seagull' };
   }
   if (t.includes('bud')) {
-    return { bubbleStyle: 'flower', civilianStyle: 'bee' };
+    return { bubbleStyle: 'flower', civilianStyle: 'ladybug' };
   }
-  if (t.includes('autumn') || t.includes('woods') || t.includes('leaf')) {
-    return { bubbleStyle: 'leaf', civilianStyle: 'smiley' };
+  if (t.includes('woods')) {
+    return { bubbleStyle: 'leaf', civilianStyle: 'owl' };
   }
-  if (t.includes('snow') || t.includes('frost') || t.includes('winter')) {
-    return { bubbleStyle: 'snowflake', civilianStyle: 'smiley' };
+  if (t.includes('autumn') || t.includes('leaf')) {
+    return { bubbleStyle: 'leaf', civilianStyle: 'squirrel' };
   }
   if (t.includes('cannon') || t.includes('broadside') || t.includes('powder')) {
-    return { bubbleStyle: 'cannonball', civilianStyle: 'monster' };
+    return { bubbleStyle: 'cannonball', civilianStyle: 'seagull' };
   }
   if (t.includes('jewel') || t.includes('ruby')) {
     return { bubbleStyle: 'gem', civilianStyle: 'shark' };
@@ -243,14 +262,29 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   if (t.includes('star') || t.includes('sparkle') || t.includes('comet') || t.includes('photon')) {
     return { bubbleStyle: 'star', civilianStyle: 'ufo' };
   }
-  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower') || t.includes('spring')) {
-    return { bubbleStyle: 'flower', civilianStyle: 'bee' };
+  if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower') || t.includes('spring') || t.includes('zephyr')) {
+    return { bubbleStyle: 'flower', civilianStyle: 'butterfly' };
   }
-  if (t.includes('coral') || t.includes('pearl') || t.includes('lagoon') || t.includes('shell') || t.includes('deep blue') || t.includes('whale')) {
+  if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam')) {
+    return { bubbleStyle: 'pearl', civilianStyle: 'jellyfish' };
+  }
+  if (t.includes('pearl') || t.includes('shell') || t.includes('deep blue') || t.includes('whale') || t.includes('tide')) {
     return { bubbleStyle: 'pearl', civilianStyle: 'crab' };
   }
-  if (t.includes('storm') || t.includes('hurricane') || t.includes('typhoon') || t.includes('tempest') || t.includes('squall') || t.includes('tornado')) {
+  if (t.includes('monsoon')) {
+    return { bubbleStyle: 'raindrop', civilianStyle: 'dragonfly' };
+  }
+  if (t.includes('cyclone') || t.includes('typhoon') || t.includes('squall') || t.includes('hurricane')) {
+    return { bubbleStyle: 'raindrop', civilianStyle: 'seagull' };
+  }
+  if (t.includes('tempest')) {
     return { bubbleStyle: 'raindrop', civilianStyle: 'bat' };
+  }
+  if (t.includes('storm') || t.includes('tornado')) {
+    return { bubbleStyle: 'raindrop', civilianStyle: 'owl' };
+  }
+  if (t.includes('spin') || t.includes('updraft') || t.includes('dust') || t.includes('wind master')) {
+    return { bubbleStyle: 'pinwheel', civilianStyle: 'bird' };
   }
   if (t.includes('flash') || t.includes('laser') || t.includes('plasma') || t.includes('bolt') || t.includes('overdrive')) {
     return { bubbleStyle: 'fireball', civilianStyle: 'ufo' };
