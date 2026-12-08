@@ -332,6 +332,7 @@ export default function App() {
       render: {
         antialias: true,
         roundPixels: false,
+        mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
       },
       scale: {
         width: Math.round(window.innerWidth * dpr),

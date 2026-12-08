@@ -2758,7 +2758,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Sun rays orb (100% opaque fill & crisp opaque border to prevent alpha-halo blur)
         makeTex('style-sun', (g) => {
-            g.lineStyle(4.5, 0x9ca3af, 1);
+            g.lineStyle(6, 0x9ca3af, 1);
             g.fillStyle(0xffffff, 1);
             for (let i = 0; i < 8; i++) {
                 const a = (i * Math.PI) / 4;
