@@ -856,14 +856,13 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         });
 
-        // Collision separation so petals, 1-8 suns, 1-15 raindrops, and gravity items don't overlap/bunch up
+        // Collision separation so petals, 1-8 suns, and gravity items don't overlap/bunch up
         const isSun1_8 = this.currentWorldId === 1 && this.currentLevelNumber === 8;
-        const isStorm1_15 = this.currentWorldId === 1 && this.currentLevelNumber === 15;
-        if ((this.bubbleStyle === 'petal' || isSun1_8 || isStorm1_15 || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
+        if ((this.bubbleStyle === 'petal' || isSun1_8 || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
             const activeItems = Array.from(this.bubbles).filter(
                 (p) => p.visible && p.input?.enabled && !(p as any).isCivilian
             );
-            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isSun1_8 ? 0.86 : isStorm1_15 ? 0.88 : 0.92);
+            const minDist = this.bubbleSize * (this.bubbleStyle === 'petal' ? 0.56 : isSun1_8 ? 0.86 : 0.92);
             const minDistSq = minDist * minDist;
             const half = this.bubbleSize / 2;
             const topMargin = this.getTopMargin();
@@ -896,16 +895,7 @@ export default class BubblePopScene extends Phaser.Scene {
                             b.y = Phaser.Math.Clamp(b.y + ny * overlap, minY, maxY);
                         }
 
-                        if (isStorm1_15) {
-                            const cx = (minX + maxX) / 2;
-                            const cy = (minY + maxY) / 2;
-                            const maxRx = Math.max(40, (maxX - minX) * 0.5);
-                            const maxRy = Math.max(40, (maxY - minY) * 0.5);
-                            ba.cycloneAng = Math.atan2(a.y - cy, a.x - cx);
-                            ba.cycloneBaseRad = Math.max(0.46, Math.min(1.04, Math.hypot((a.x - cx) / maxRx, (a.y - cy) / maxRy)));
-                            bb.cycloneAng = Math.atan2(b.y - cy, b.x - cx);
-                            bb.cycloneBaseRad = Math.max(0.46, Math.min(1.04, Math.hypot((b.x - cx) / maxRx, (b.y - cy) / maxRy)));
-                        } else if (this.bubbleStyle === 'petal' || isSun1_8) {
+                        if (this.bubbleStyle === 'petal' || isSun1_8) {
                             const rvx = (bb.vx ?? 0) - (ba.vx ?? 0);
                             const rvy = (bb.vy ?? 0) - (ba.vy ?? 0);
                             const relDot = rvx * nx + rvy * ny;
