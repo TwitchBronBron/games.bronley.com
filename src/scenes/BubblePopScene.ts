@@ -240,7 +240,9 @@ export default class BubblePopScene extends Phaser.Scene {
                 [this.bubbleBucket[i], this.bubbleBucket[j]] = [this.bubbleBucket[j], this.bubbleBucket[i]];
             }
         } else if (this.currentModifier === 'civilians' && this.TOTAL_BUBBLES > 0) {
-            const civCount = Math.min(8, Math.max(4, Math.round(this.TOTAL_BUBBLES * 0.28)));
+            const civCount = (this.currentWorldId === 2 && this.currentLevelNumber === 9)
+                ? 9
+                : Math.min(8, Math.max(4, Math.round(this.TOTAL_BUBBLES * 0.28)));
             for (let i = 0; i < this.TOTAL_BUBBLES; i++) {
                 const bubble = this.createBubble(0, 0);
                 bubble.setVisible(false);
@@ -322,7 +324,7 @@ export default class BubblePopScene extends Phaser.Scene {
         let bubblesWeCanAdd = (this.currentWorldId === 2 && this.currentLevelNumber === 8)
             ? Math.min(Math.max(0, 3 - bubblesStillVisible.length), this.bubbleBucket.length)
             : (this.currentWorldId === 2 && this.currentLevelNumber === 9)
-                ? Math.min(Math.max(0, 7 - bubblesStillVisible.length), this.bubbleBucket.length)
+                ? Math.min(Math.max(0, 9 - bubblesStillVisible.length), this.bubbleBucket.length)
                 : Math.min(spotsToFill, this.bubbleBucket.length);
 
         // In infinite mode, if we're running low on bucket bubbles, create more
@@ -611,19 +613,40 @@ export default class BubblePopScene extends Phaser.Scene {
                     this.bubbles.add(bubble);
                     this.assignBubbleVelocity(bubble);
 
-                    // Set up interactivity immediately, before fade-in animation
+                    // Set up interactivity immediately
                     this.resetBubbleInteractivity(bubble);
 
-                    // Start with alpha 0 for fade-in animation
-                    bubble.setAlpha(0);
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
+                        // Shark Fin (2-9): enter smoothly from the left/right water edges, never from thin air
+                        const half = this.bubbleSize / 2;
+                        const minY = this.getTopMargin() + half;
+                        const maxY = Math.max(minY + 1, this.gameHeight - half);
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
+                        const bv = (bubble as any).vx ?? 0;
+                        bubble.x = bv >= 0 ? -half : this.gameWidth + half;
+                        bubble.y = randomInt(Math.round(minWaterY), Math.round(maxY));
+                        bubble.setAlpha(1);
+                    } else if (this.currentWorldId === 2 && this.currentLevelNumber === 8) {
+                        const portIdx = Math.floor(Math.random() * 4);
+                        const b = bubble as any;
+                        b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
+                        b.broadsideOriginY = this.gameHeight * 0.58;
+                        b.broadsideT = 0;
+                        bubble.x = b.broadsideOriginX;
+                        bubble.y = b.broadsideOriginY;
+                        bubble.setAlpha(1);
+                    } else {
+                        // Start with alpha 0 for fade-in animation
+                        bubble.setAlpha(0);
 
-                    // Animate the bubble fading in
-                    this.tweens.add({
-                        targets: bubble,
-                        alpha: 1,
-                        ease: 'Cubic.easeInOut',
-                        duration: 1500
-                    });
+                        // Animate the bubble fading in
+                        this.tweens.add({
+                            targets: bubble,
+                            alpha: 1,
+                            ease: 'Cubic.easeInOut',
+                            duration: 1500
+                        });
+                    }
                 } else {
                     bubble.setVisible(false);
                     bubble.x = -1000;
