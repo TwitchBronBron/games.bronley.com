@@ -1622,18 +1622,53 @@ export default class BubblePopScene extends Phaser.Scene {
                 break;
             }
             case 13: {
-                g.fillGradientStyle(0x6b2d5c, 0x6b2d5c, 0xf77f00, 0xf77f00, 1);
+                // Harvest Sunset: warm twilight-to-amber sky, terraced harvest hills, barn & silo, pumpkins
+                g.fillGradientStyle(0x3c1e4a, 0x3c1e4a, 0xff7f3f, 0xff7f3f, 1);
                 g.fillRect(0, 0, w, h);
-                g.fillStyle(0xfcbf49, 0.92);
-                g.fillCircle(w * 0.5, h * 0.64, Math.min(w, h) * 0.13);
-                g.fillStyle(0xbc6c25, 0.92);
-                g.fillRect(0, h * 0.72, w, h * 0.28);
-                g.fillStyle(0x7f1d1d, 0.95);
-                g.fillRect(w * 0.12, h * 0.62, 68, 48);
-                g.fillTriangle(w * 0.10, h * 0.62, w * 0.12 + 34, h * 0.52, w * 0.12 + 76, h * 0.62);
-                g.fillStyle(0xe9c46a, 0.96);
-                g.fillCircle(w * 0.72, h * 0.84, 22);
-                g.fillCircle(w * 0.84, h * 0.86, 24);
+                g.fillStyle(0xffbe0b, 0.32);
+                g.fillEllipse(w * 0.62, h * 0.62, w * 0.9, h * 0.34);
+                g.fillStyle(0xffd166, 0.95);
+                g.fillCircle(w * 0.62, h * 0.58, Math.min(w, h) * 0.12);
+
+                // Rolling harvest hills
+                g.fillStyle(0xd9923b, 0.92);
+                g.fillCircle(w * 0.24, h * 1.0, Math.max(w, h) * 0.44);
+                g.fillStyle(0x9c4a1a, 0.96);
+                g.fillCircle(w * 0.76, h * 1.03, Math.max(w, h) * 0.46);
+
+                // Silo & classic red barn with white trim and X-door
+                const bx = w * 0.18;
+                const by = h * 0.69;
+                // Silo
+                g.fillStyle(0xadb5bd, 0.95);
+                g.fillRect(bx - 42, by - 28, 22, 74);
+                g.fillStyle(0x6c757d, 1);
+                g.fillCircle(bx - 31, by - 28, 11);
+                // Barn body & roof
+                g.fillStyle(0x9b2226, 1);
+                g.fillRect(bx - 16, by, 72, 48);
+                g.fillStyle(0x5c1414, 1);
+                g.fillTriangle(bx - 22, by, bx + 20, by - 28, bx + 62, by);
+                g.lineStyle(3, 0xffffff, 0.9);
+                g.strokeRect(bx + 6, by + 16, 28, 32);
+                g.lineBetween(bx + 6, by + 16, bx + 34, by + 48);
+                g.lineBetween(bx + 34, by + 16, bx + 6, by + 48);
+                g.fillStyle(0xffe066, 0.95);
+                g.fillRect(bx + 14, by - 14, 12, 10);
+
+                // Autumn tree & pumpkins on right hill
+                drawFullTree(w * 0.84, h * 0.68, 0.95, 0xe63946);
+                for (const p of [
+                    { x: w * 0.66, y: h * 0.86, s: 1.0 },
+                    { x: w * 0.75, y: h * 0.88, s: 0.82 },
+                ]) {
+                    g.fillStyle(0xf77f00, 1);
+                    g.fillEllipse(p.x - 6 * p.s, p.y, 18 * p.s, 20 * p.s);
+                    g.fillEllipse(p.x + 6 * p.s, p.y, 18 * p.s, 20 * p.s);
+                    g.fillEllipse(p.x, p.y, 14 * p.s, 21 * p.s);
+                    g.fillStyle(0x2d6a4f, 1);
+                    g.fillRect(p.x - 2 * p.s, p.y - 14 * p.s, 4 * p.s, 6 * p.s);
+                }
                 break;
             }
             case 14: {
