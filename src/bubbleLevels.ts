@@ -366,7 +366,16 @@ function buildBubbleLevels(): BubbleLevel[] {
         moveSpeed = Math.round(moveSpeed * 1.35);
       }
 
+      // Global 10% slowdown across all levels for smoother playability
+      moveSpeed = Math.round(moveSpeed * 0.9);
+
       const styles = getStylesForLevel(names[r - 1], worldId);
+      if (styles.bubbleStyle === 'raindrop') {
+        sizeScale = Number((sizeScale * 1.15).toFixed(2));
+      }
+      if (worldId === 3 && r === 12) {
+        starMaxMisses = [5, 10];
+      }
       const colors = getBubbleThemeColors(names[r - 1], worldId);
       const isCoinMatch = styles.bubbleStyle === 'treasure';
       const effectiveModifier: BubbleModifier = isCoinMatch ? 'colormatch' : modifier;
