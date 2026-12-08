@@ -82,6 +82,7 @@ const STYLE_OBJECTIVES: Record<string, { icon: string; label: string }> = {
   dandelion: { icon: '🌬️', label: 'Dandelion Puffs' },
   pinwheel: { icon: '🌀', label: 'Pinwheels' },
   wave: { icon: '🌊', label: 'Waves' },
+  floatie: { icon: '🛟', label: 'Floaties' },
 };
 
 const MODIFIER_LABELS: Record<string, string> = {

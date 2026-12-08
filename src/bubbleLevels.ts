@@ -38,7 +38,8 @@ export type BubbleStyle =
   | 'firefly'
   | 'dandelion'
   | 'pinwheel'
-  | 'wave';
+  | 'wave'
+  | 'floatie';
 
 export type CivilianStyle =
   | 'smiley'
@@ -185,6 +186,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('rolling waves')) {
     return [0x0077b6, 0x00b4d8, 0x48cae4, 0x90e0ef];
   }
+  if (t.includes('shark')) {
+    return [0xff5964, 0xffe14d, 0x06d6a0, 0xff85c0];
+  }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
     return [0x06d6a0, 0xff5964, 0xffd166, 0x1d3557];
   }
@@ -252,7 +256,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: t.includes('sea monster') ? 'gem' : 'pearl', civilianStyle: 'monster' };
   }
   if (t.includes('shark')) {
-    return { bubbleStyle: 'bubble', civilianStyle: 'shark' };
+    return { bubbleStyle: 'floatie', civilianStyle: 'shark' };
   }
   if (t.includes('ghost ship')) {
     return { bubbleStyle: 'pearl', civilianStyle: 'monster' };
@@ -417,6 +421,9 @@ function buildBubbleLevels(): BubbleLevel[] {
       if (worldId === 2 && r === 5) {
         bubbleCount = 16;
         sizeScale = Number((sizeScale * 1.12).toFixed(2));
+      }
+      if (worldId === 2 && r === 8) {
+        bubbleCount = 16;
       }
       if (worldId === 3 && r === 12) {
         bubbleCount = 30;

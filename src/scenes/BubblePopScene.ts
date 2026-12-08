@@ -319,7 +319,9 @@ export default class BubblePopScene extends Phaser.Scene {
 
         // Fill empty spots with bubbles from the bucket
         const spotsToFill = maxVisibleBubbles - bubblesStillVisible.length;
-        let bubblesWeCanAdd = Math.min(spotsToFill, this.bubbleBucket.length);
+        let bubblesWeCanAdd = (this.currentWorldId === 2 && this.currentLevelNumber === 8)
+            ? Math.min(Math.max(0, 3 - bubblesStillVisible.length), this.bubbleBucket.length)
+            : Math.min(spotsToFill, this.bubbleBucket.length);
 
         // In infinite mode, if we're running low on bucket bubbles, create more
         if (this.TOTAL_BUBBLES === -1 && this.bubbleBucket.length < spotsToFill) {
@@ -415,8 +417,11 @@ export default class BubblePopScene extends Phaser.Scene {
                     bubble.x = minX + baseFracX * availW + stagger + jitterX;
                     bubble.y = (this.currentModifier === 'gravity' ? wrapTop : minY) + (row + 0.5) * cellH + jitterY;
                 } else {
+                    const startMinY = (this.currentWorldId === 2 && this.currentLevelNumber === 9)
+                        ? Math.max(minY, this.gameHeight * 0.38)
+                        : minY;
                     bubble.x = randomInt(Math.round(minX), Math.round(maxX));
-                    bubble.y = randomInt(Math.round(minY), Math.round(maxY));
+                    bubble.y = randomInt(Math.round(startMinY), Math.round(maxY));
                 }
 
                 bubble.x = Phaser.Math.Clamp(bubble.x, minX, maxX);
@@ -635,6 +640,36 @@ export default class BubblePopScene extends Phaser.Scene {
         return true;
     }
 
+    private triggerBroadsideHitMiss(hx: number, hy: number) {
+        this.missedTaps++;
+        this.updateProgressCounter();
+
+        try {
+            playExplosionSound(this);
+        } catch (e) {
+            console.warn('Explosion sound failed:', e);
+        }
+
+        this.cameras.main.shake(180, 0.008);
+        const flash = this.add.rectangle(this.gameWidth / 2, this.gameHeight / 2, this.gameWidth, this.gameHeight, 0xff3b00, 0.28).setDepth(30);
+        this.tweens.add({
+            targets: flash,
+            alpha: 0,
+            duration: 280,
+            onComplete: () => flash.destroy(),
+        });
+
+        const blast = this.add.circle(hx, hy, this.bubbleSize * 0.5, 0xffd43b, 0.85).setDepth(31);
+        this.tweens.add({
+            targets: blast,
+            scaleX: 2.6,
+            scaleY: 2.6,
+            alpha: 0,
+            duration: 320,
+            onComplete: () => blast.destroy(),
+        });
+    }
+
     finalize() {
         if (this.isFinalized) return;
         this.isFinalized = true;
@@ -794,20 +829,19 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
-                        // Broadside (2-8): cannonballs fire from the ship's broadside in 3D perspective arc toward us!
+                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, you lose!
                         if (b.broadsideT === undefined) {
-                            const dpr = this.getRenderDpr();
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
                             b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
-                            b.broadsideT = Math.random() * 0.72;
-                            b.broadsideDuration = 3.2 + Math.random() * 1.4;
-                            void dpr;
+                            b.broadsideT = Math.random() * 0.35;
+                            b.broadsideDuration = 5.4 + Math.random() * 1.4;
                         }
                         b.broadsideT += dt / (b.broadsideDuration as number);
                         if (b.broadsideT >= 1) {
+                            this.triggerBroadsideHitMiss(bubble.x, bubble.y);
                             b.broadsideT = 0;
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
@@ -826,6 +860,35 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += 90 * dt;
+                    } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
+                        // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.38);
+                        if (b.isCivilian) {
+                            bubble.x += b.vx * dt;
+                            bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
+                            bubble.setFlipX(b.vx < 0);
+                        } else {
+                            bubble.x += b.vx * 0.55 * dt;
+                            bubble.y += (b.vy * 0.35 + Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr()) * dt;
+                        }
+                        if (bubble.x < minX) {
+                            bubble.x = minX;
+                            b.vx = Math.abs(b.vx);
+                        } else if (bubble.x > maxX) {
+                            bubble.x = maxX;
+                            b.vx = -Math.abs(b.vx);
+                        }
+                        if (bubble.y < minWaterY) {
+                            bubble.y = minWaterY;
+                            b.vy = Math.abs(b.vy);
+                        } else if (bubble.y > maxY) {
+                            bubble.y = maxY;
+                            b.vy = -Math.abs(b.vy);
+                        }
+                        const depthT = (bubble.y - minWaterY) / Math.max(1, maxY - minWaterY);
+                        const persp = 0.72 + depthT * 0.46;
+                        bubble.setScale((b.baseScale as number) * persp);
+                        bubble.setDepth(1 + depthT * 2.5);
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
                         // Rolling Waves (2-2): sweep inward with rolling ocean crest inside the water zone
                         const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
@@ -905,20 +968,19 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
-                        // Broadside (2-8): cannonballs fire from the ship's broadside in 3D perspective arc toward us!
+                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, you lose!
                         if (b.broadsideT === undefined) {
-                            const dpr = this.getRenderDpr();
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
                             b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
-                            b.broadsideT = Math.random() * 0.72;
-                            b.broadsideDuration = 3.2 + Math.random() * 1.4;
-                            void dpr;
+                            b.broadsideT = Math.random() * 0.35;
+                            b.broadsideDuration = 5.4 + Math.random() * 1.4;
                         }
                         b.broadsideT += dt / (b.broadsideDuration as number);
                         if (b.broadsideT >= 1) {
+                            this.triggerBroadsideHitMiss(bubble.x, bubble.y);
                             b.broadsideT = 0;
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
@@ -937,6 +999,35 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += 90 * dt;
+                    } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
+                        // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
+                        const minWaterY = Math.max(minY, this.gameHeight * 0.38);
+                        if (b.isCivilian) {
+                            bubble.x += b.vx * dt;
+                            bubble.y += Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr() * dt;
+                            bubble.setFlipX(b.vx < 0);
+                        } else {
+                            bubble.x += b.vx * 0.55 * dt;
+                            bubble.y += (b.vy * 0.35 + Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr()) * dt;
+                        }
+                        if (bubble.x < minX) {
+                            bubble.x = minX;
+                            b.vx = Math.abs(b.vx);
+                        } else if (bubble.x > maxX) {
+                            bubble.x = maxX;
+                            b.vx = -Math.abs(b.vx);
+                        }
+                        if (bubble.y < minWaterY) {
+                            bubble.y = minWaterY;
+                            b.vy = Math.abs(b.vy);
+                        } else if (bubble.y > maxY) {
+                            bubble.y = maxY;
+                            b.vy = -Math.abs(b.vy);
+                        }
+                        const depthT = (bubble.y - minWaterY) / Math.max(1, maxY - minWaterY);
+                        const persp = 0.72 + depthT * 0.46;
+                        bubble.setScale((b.baseScale as number) * persp);
+                        bubble.setDepth(1 + depthT * 2.5);
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
                         // Rolling Waves (2-2): sweep inward with rolling ocean crest rise & fall
                         const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
@@ -2429,7 +2520,7 @@ export default class BubblePopScene extends Phaser.Scene {
         g.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1);
         g.fillRect(0, 0, w, h);
 
-        const seaTop = (levelNumber === 2) ? h * 0.38 : h * (0.58 + (levelNumber % 3) * 0.04);
+        const seaTop = (levelNumber === 2 || levelNumber === 9) ? h * 0.34 : h * (0.58 + (levelNumber % 3) * 0.04);
         const seaColors = [0x023e8a, 0x005f73, 0x0a9396, 0x03045e];
         g.fillStyle(seaColors[levelNumber % seaColors.length], 0.78);
         g.fillRect(0, seaTop, w, h - seaTop);
@@ -3757,6 +3848,50 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 46, c - 10, 4);
         });
 
+        // Beach/Pool Floatie (512x512 crisp striped inflatable swim ring with center cutout)
+        makeHiResCanvas('style-floatie', (ctx) => {
+            // Outer donut body (white base for bright tinting)
+            ctx.beginPath();
+            ctx.arc(c, c, 98, 0, Math.PI * 2);
+            ctx.arc(c, c, 38, 0, Math.PI * 2, true);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            // Crisp alternating white accent stripes around the ring
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(c, c, 98, 0, Math.PI * 2);
+            ctx.arc(c, c, 38, 0, Math.PI * 2, true);
+            ctx.clip();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            for (let i = 0; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(c, c);
+                const a0 = i * (Math.PI / 2) - 0.25;
+                ctx.arc(c, c, 110, a0, a0 + 0.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Outer & inner crisp rims
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = 'rgba(11, 57, 84, 0.42)';
+            ctx.beginPath();
+            ctx.arc(c, c, 98, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(c, c, 38, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Glossy curved highlight
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(c, c, 74, -Math.PI * 0.85, -Math.PI * 0.25);
+            ctx.stroke();
+        });
+
         // Curling Ocean Wave (512x512 crisp wave with white seafoam crest)
         makeHiResCanvas('style-wave', (ctx) => {
             ctx.beginPath();
@@ -4527,6 +4662,7 @@ export default class BubblePopScene extends Phaser.Scene {
             case 'style-sun':
             case 'style-flower':
             case 'style-pinwheel':
+            case 'style-floatie':
                 return { cx: 128, cy: 128, w: 212, h: 212 };
             default:
                 return { cx: 128, cy: 128, w: 236, h: 236 };
