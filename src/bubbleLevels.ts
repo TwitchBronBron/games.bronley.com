@@ -37,7 +37,8 @@ export type BubbleStyle =
   | 'snowflake'
   | 'firefly'
   | 'dandelion'
-  | 'pinwheel';
+  | 'pinwheel'
+  | 'wave';
 
 export type CivilianStyle =
   | 'smiley'
@@ -181,6 +182,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('jewel') || t.includes('ruby')) {
     return [0xff2e63, 0x06d6a0, 0xffe119, 0x9b5de5];
   }
+  if (t.includes('rolling waves')) {
+    return [0x0077b6, 0x00b4d8, 0x48cae4, 0x90e0ef];
+  }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
     return [0x06d6a0, 0xff5964, 0xffd166, 0x1d3557];
   }
@@ -264,6 +268,9 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
   }
   if (t.includes('buttercup') || t.includes('feather') || t.includes('rainbow') || t.includes('giggle') || t.includes('flower') || t.includes('spring') || t.includes('zephyr')) {
     return { bubbleStyle: 'flower', civilianStyle: 'butterfly' };
+  }
+  if (t.includes('rolling waves')) {
+    return { bubbleStyle: 'wave', civilianStyle: 'seagull' };
   }
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam')) {
     return { bubbleStyle: 'pearl', civilianStyle: 'jellyfish' };

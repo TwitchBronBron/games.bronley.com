@@ -781,8 +781,18 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = nvy;
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
-                    bubble.x += b.vx * dt;
-                    bubble.y += b.vy * dt;
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
+                        // Rolling Waves (2-2): sweep inward with rolling ocean crest rise & fall
+                        const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
+                        bubble.x -= rollSpeed * dt;
+                        bubble.y += Math.sin(time * 0.0035 + bubble.x * 0.012) * rollSpeed * 0.55 * dt;
+                        bubble.setAngle(Math.sin(time * 0.0035 + bubble.x * 0.012) * 14);
+                        b.vx = -rollSpeed;
+                        b.vy = 0;
+                    } else {
+                        bubble.x += b.vx * dt;
+                        bubble.y += b.vy * dt;
+                    }
 
                     const exitingLeft = bubble.x < wallHalf && b.vx < 0;
                     const exitingRight = bubble.x > this.gameWidth - wallHalf && b.vx > 0;
@@ -842,8 +852,18 @@ export default class BubblePopScene extends Phaser.Scene {
                         b.vy = nvy;
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
-                    bubble.x += b.vx * dt;
-                    bubble.y += b.vy * dt;
+                    if (this.currentWorldId === 2 && this.currentLevelNumber === 2 && !b.isCivilian) {
+                        // Rolling Waves (2-2): sweep inward with rolling ocean crest rise & fall
+                        const rollSpeed = Math.max(55 * this.getRenderDpr(), this.moveSpeed * 0.95);
+                        bubble.x -= rollSpeed * dt;
+                        bubble.y += Math.sin(time * 0.0035 + bubble.x * 0.012) * rollSpeed * 0.55 * dt;
+                        bubble.setAngle(Math.sin(time * 0.0035 + bubble.x * 0.012) * 14);
+                        b.vx = -rollSpeed;
+                        b.vy = 0;
+                    } else {
+                        bubble.x += b.vx * dt;
+                        bubble.y += b.vy * dt;
+                    }
                     if (bubble.x < minX) {
                         bubble.x = minX;
                         b.vx = Math.abs(b.vx);
@@ -918,6 +938,19 @@ export default class BubblePopScene extends Phaser.Scene {
                 this.civilianFaces.delete(exited);
             }
             exited.destroy();
+        }
+
+        for (const obs of this.obstacles) {
+            const o = obs as any;
+            if (o.driftSpeed) {
+                o.x += o.driftSpeed * dt;
+                const margin = (o.wrapMargin as number) ?? 200;
+                if (o.driftSpeed > 0 && o.x > this.gameWidth + margin) {
+                    o.x = -margin;
+                } else if (o.driftSpeed < 0 && o.x < -margin) {
+                    o.x = this.gameWidth + margin;
+                }
+            }
         }
 
         // Collision separation so petals and gravity items don't overlap/bunch up
@@ -2395,19 +2428,29 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private createObstacles(worldId: number) {
+        const dpr = this.getRenderDpr();
         const topMargin = this.getTopMargin();
         const w = this.gameWidth;
         const h = this.gameHeight;
-        const availH = Math.max(200, h - topMargin);
-        const unit = Math.max(38, Math.min(68, Math.round(Math.min(w, h) * 0.095)));
+        const availH = Math.max(200 * dpr, h - topMargin);
+        const unit = Math.max(46 * dpr, Math.min(82 * dpr, Math.round(Math.min(w, h) * 0.11)));
+        const isBreezeBoss = worldId === 1 && this.currentLevelNumber === 20;
 
         // Build fluffy multi-puff cartoon clouds that drift across the sky
-        const cloudConfigs = [
-            { x: w * 0.25, y: topMargin + availH * 0.26, scale: 1.0, drift: 42 },
-            { x: w * 0.74, y: topMargin + availH * 0.42, scale: 0.85, drift: -38 },
-        ];
-        if (w > 500) {
-            cloudConfigs.push({ x: w * 0.48, y: topMargin + availH * 0.62, scale: 0.95, drift: 30 });
+        const cloudConfigs = isBreezeBoss
+            ? [
+                { x: w * 0.12, y: topMargin + availH * 0.18, scale: 1.25, drift: 48 * dpr },
+                { x: w * 0.78, y: topMargin + availH * 0.30, scale: 1.40, drift: -58 * dpr },
+                { x: w * 0.36, y: topMargin + availH * 0.45, scale: 1.18, drift: 64 * dpr },
+                { x: w * 0.85, y: topMargin + availH * 0.58, scale: 1.35, drift: -46 * dpr },
+                { x: w * 0.22, y: topMargin + availH * 0.72, scale: 1.22, drift: 52 * dpr },
+            ]
+            : [
+                { x: w * 0.25, y: topMargin + availH * 0.26, scale: 1.0, drift: 42 * dpr },
+                { x: w * 0.74, y: topMargin + availH * 0.42, scale: 0.85, drift: -38 * dpr },
+            ];
+        if (!isBreezeBoss && w > 500 * dpr) {
+            cloudConfigs.push({ x: w * 0.48, y: topMargin + availH * 0.62, scale: 0.95, drift: 30 * dpr });
         }
 
         const cloudTint = worldId === 3 ? 0x5c677d : worldId === 4 ? 0x3c096c : 0xffffff;
@@ -2434,21 +2477,31 @@ export default class BubblePopScene extends Phaser.Scene {
             container.setSize(unit * 2.6, unit * 1.3);
             container.setInteractive();
 
-            this.tweens.add({
-                targets: container,
-                x: cfg.x + cfg.drift,
-                duration: 3400 + i * 500,
-                yoyo: true,
-                repeat: -1,
-                ease: 'Sine.easeInOut',
-            });
+            if (isBreezeBoss) {
+                (container as any).driftSpeed = cfg.drift;
+                (container as any).wrapMargin = unit * 1.8 * cfg.scale;
+            } else {
+                this.tweens.add({
+                    targets: container,
+                    x: cfg.x + cfg.drift,
+                    duration: 3400 + i * 500,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut',
+                });
+            }
 
             this.obstacles.push(container);
         }
 
         // Foreground scenery along the bottom edge (hills, coral, rocks, or ringed planet)
         const sceneG = this.add.graphics().setDepth(5);
-        if (worldId === 1) {
+        if (isBreezeBoss) {
+            // Snowbanks along bottom edge matching 1-20 northern lights scene
+            sceneG.fillStyle(0xb8d4e3, 0.92);
+            sceneG.fillCircle(w * 0.16, h + unit * 0.35, unit * 1.8);
+            sceneG.fillCircle(w * 0.84, h + unit * 0.25, unit * 2.0);
+        } else if (worldId === 1) {
             // Rolling green meadow hills & bushes at the bottom
             sceneG.fillStyle(0x2eb82e, 0.95);
             sceneG.fillCircle(w * 0.14, h + unit * 0.3, unit * 1.9);
@@ -3124,6 +3177,31 @@ export default class BubblePopScene extends Phaser.Scene {
             g.fillCircle(c + 44, c - 10, 8);
             g.fillStyle(0x111111, 1);
             g.fillCircle(c + 46, c - 10, 4);
+        });
+
+        // Curling Ocean Wave (512x512 crisp wave with white seafoam crest)
+        makeHiResCanvas('style-wave', (ctx) => {
+            ctx.beginPath();
+            ctx.moveTo(c - 92, c + 64);
+            ctx.quadraticCurveTo(c - 86, c - 44, c - 10, c - 76);
+            ctx.bezierCurveTo(c + 42, c - 96, c + 88, c - 56, c + 62, c - 14);
+            ctx.bezierCurveTo(c + 34, c - 42, c + 2, c - 16, c + 16, c + 24);
+            ctx.quadraticCurveTo(c + 34, c + 56, c + 92, c + 64);
+            ctx.closePath();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = '#023e8a';
+            ctx.stroke();
+
+            // Crisp white foam highlight along the curling crest
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(c - 58, c - 26);
+            ctx.quadraticCurveTo(c + 4, c - 82, c + 58, c - 40);
+            ctx.stroke();
         });
 
         // Pinwheel (4-blade spinning breeze toy)
