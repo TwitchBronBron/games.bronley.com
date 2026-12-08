@@ -834,13 +834,14 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
-                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, you lose!
+                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, lose stars!
+                        const maxBombY = Math.max(minY + 40, this.gameHeight * 0.72);
                         if (b.broadsideT === undefined) {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
-                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxBombY - minY);
                             b.broadsideT = Math.random() * 0.35;
                             b.broadsideDuration = 5.4 + Math.random() * 1.4;
                         }
@@ -851,7 +852,8 @@ export default class BubblePopScene extends Phaser.Scene {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
-                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxBombY - minY);
+                            bubble.setTint(b.bubbleColor);
                         }
                         const t = b.broadsideT as number;
                         const arcLift = Math.sin(t * Math.PI) * this.gameHeight * 0.16;
@@ -859,12 +861,18 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.y = Phaser.Math.Clamp(
                             (b.broadsideOriginY as number) + ((b.broadsideTargetY as number) - (b.broadsideOriginY as number)) * t - arcLift,
                             minY,
-                            maxY
+                            maxBombY
                         );
                         const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += (85 + t * 160) * dt;
+                        if (t > 0.5) {
+                            const flashOn = Math.sin(t * t * 44) > 0;
+                            bubble.setTint(flashOn ? 0xff3b00 : 0xffe066);
+                        } else {
+                            bubble.setTint(b.bubbleColor);
+                        }
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
                         const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
@@ -971,13 +979,14 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.angle += Math.sin(time * 0.003 + phase) * 55 * dt;
                     }
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
-                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, you lose!
+                        // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, lose stars!
+                        const maxBombY = Math.max(minY + 40, this.gameHeight * 0.72);
                         if (b.broadsideT === undefined) {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
-                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxBombY - minY);
                             b.broadsideT = Math.random() * 0.35;
                             b.broadsideDuration = 5.4 + Math.random() * 1.4;
                         }
@@ -988,7 +997,8 @@ export default class BubblePopScene extends Phaser.Scene {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
-                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxY - minY);
+                            b.broadsideTargetY = minY + Math.random() * Math.max(1, maxBombY - minY);
+                            bubble.setTint(b.bubbleColor);
                         }
                         const t = b.broadsideT as number;
                         const arcLift = Math.sin(t * Math.PI) * this.gameHeight * 0.16;
@@ -996,12 +1006,18 @@ export default class BubblePopScene extends Phaser.Scene {
                         bubble.y = Phaser.Math.Clamp(
                             (b.broadsideOriginY as number) + ((b.broadsideTargetY as number) - (b.broadsideOriginY as number)) * t - arcLift,
                             minY,
-                            maxY
+                            maxBombY
                         );
                         const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
                         bubble.angle += (85 + t * 160) * dt;
+                        if (t > 0.5) {
+                            const flashOn = Math.sin(t * t * 44) > 0;
+                            bubble.setTint(flashOn ? 0xff3b00 : 0xffe066);
+                        } else {
+                            bubble.setTint(b.bubbleColor);
+                        }
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
                         const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
