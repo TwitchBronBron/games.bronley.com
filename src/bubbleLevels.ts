@@ -425,6 +425,10 @@ function buildBubbleLevels(): BubbleLevel[] {
       if (worldId === 2 && r === 8) {
         bubbleCount = 16;
       }
+      if (worldId === 2 && r === 9) {
+        bubbleCount = 16;
+        sizeScale = 1.28;
+      }
       if (worldId === 3 && r === 12) {
         bubbleCount = 30;
         starMaxMisses = [5, 10];

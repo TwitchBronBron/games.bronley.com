@@ -321,7 +321,9 @@ export default class BubblePopScene extends Phaser.Scene {
         const spotsToFill = maxVisibleBubbles - bubblesStillVisible.length;
         let bubblesWeCanAdd = (this.currentWorldId === 2 && this.currentLevelNumber === 8)
             ? Math.min(Math.max(0, 3 - bubblesStillVisible.length), this.bubbleBucket.length)
-            : Math.min(spotsToFill, this.bubbleBucket.length);
+            : (this.currentWorldId === 2 && this.currentLevelNumber === 9)
+                ? Math.min(Math.max(0, 7 - bubblesStillVisible.length), this.bubbleBucket.length)
+                : Math.min(spotsToFill, this.bubbleBucket.length);
 
         // In infinite mode, if we're running low on bucket bubbles, create more
         if (this.TOTAL_BUBBLES === -1 && this.bubbleBucket.length < spotsToFill) {
@@ -874,12 +876,10 @@ export default class BubblePopScene extends Phaser.Scene {
                             bubble.x += b.vx * 0.55 * dt;
                             bubble.y += (b.vy * 0.35 + Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr()) * dt;
                         }
-                        if (bubble.x < minX) {
-                            bubble.x = minX;
-                            b.vx = Math.abs(b.vx);
-                        } else if (bubble.x > maxX) {
-                            bubble.x = maxX;
-                            b.vx = -Math.abs(b.vx);
+                        if (bubble.x < -half && b.vx < 0) {
+                            bubble.x = this.gameWidth + half;
+                        } else if (bubble.x > this.gameWidth + half && b.vx > 0) {
+                            bubble.x = -half;
                         }
                         if (bubble.y < minWaterY) {
                             bubble.y = minWaterY;
@@ -1013,12 +1013,10 @@ export default class BubblePopScene extends Phaser.Scene {
                             bubble.x += b.vx * 0.55 * dt;
                             bubble.y += (b.vy * 0.35 + Math.sin(time * 0.003 + phase) * 14 * this.getRenderDpr()) * dt;
                         }
-                        if (bubble.x < minX) {
-                            bubble.x = minX;
-                            b.vx = Math.abs(b.vx);
-                        } else if (bubble.x > maxX) {
-                            bubble.x = maxX;
-                            b.vx = -Math.abs(b.vx);
+                        if (bubble.x < -half && b.vx < 0) {
+                            bubble.x = this.gameWidth + half;
+                        } else if (bubble.x > this.gameWidth + half && b.vx > 0) {
+                            bubble.x = -half;
                         }
                         if (bubble.y < minWaterY) {
                             bubble.y = minWaterY;
