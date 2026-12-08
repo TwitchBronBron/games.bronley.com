@@ -423,7 +423,7 @@ function buildBubbleLevels(): BubbleLevel[] {
         sizeScale = Number((sizeScale * 1.12).toFixed(2));
       }
       if (worldId === 2 && r === 8) {
-        bubbleCount = 16;
+        bubbleCount = 20;
       }
       if (worldId === 2 && r === 9) {
         bubbleCount = 16;

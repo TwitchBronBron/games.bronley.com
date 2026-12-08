@@ -632,9 +632,17 @@ export default class BubblePopScene extends Phaser.Scene {
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 8) {
                         const portIdx = Math.floor(Math.random() * 4);
                         const b = bubble as any;
+                        const half = this.bubbleSize / 2;
+                        const minX = half;
+                        const maxX = Math.max(half + 1, this.gameWidth - half);
+                        const minY = this.getTopMargin() + half;
+                        const maxBombY = Math.max(minY + 40, this.gameHeight * 0.72);
                         b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                         b.broadsideOriginY = this.gameHeight * 0.58;
+                        b.broadsideTargetX = minX + Math.random() * Math.max(1, maxX - minX);
+                        b.broadsideTargetY = minY + Math.random() * Math.max(1, maxBombY - minY);
                         b.broadsideT = 0;
+                        b.broadsideDuration = 5.4 + Math.random() * 1.4;
                         bubble.x = b.broadsideOriginX;
                         bubble.y = b.broadsideOriginY;
                         bubble.setAlpha(1);
@@ -862,7 +870,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
                         // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, lose stars!
                         const maxBombY = Math.max(minY + 40, this.gameHeight * 0.72);
-                        if (b.broadsideT === undefined) {
+                        if (b.broadsideT === undefined || b.broadsideDuration === undefined || b.broadsideTargetX === undefined || b.broadsideTargetY === undefined) {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
@@ -1008,7 +1016,7 @@ export default class BubblePopScene extends Phaser.Scene {
                     if (this.currentWorldId === 2 && this.currentLevelNumber === 8 && !b.isCivilian) {
                         // Broadside (2-8): max 3 cannonballs at a time firing in 3D perspective arc; if one hits, lose stars!
                         const maxBombY = Math.max(minY + 40, this.gameHeight * 0.72);
-                        if (b.broadsideT === undefined) {
+                        if (b.broadsideT === undefined || b.broadsideDuration === undefined || b.broadsideTargetX === undefined || b.broadsideTargetY === undefined) {
                             const portIdx = Math.floor(Math.random() * 4);
                             b.broadsideOriginX = this.gameWidth * (0.36 + portIdx * 0.09);
                             b.broadsideOriginY = this.gameHeight * 0.58;
