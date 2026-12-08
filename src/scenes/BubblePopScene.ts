@@ -974,7 +974,7 @@ export default class BubblePopScene extends Phaser.Scene {
         if (this.bgCannonball && this.cannonArc) {
             const { startX, endX, baseY, arcH, scale } = this.cannonArc;
             const flyDur = 2.1;
-            const waitDur = 4.0;
+            const waitDur = 3.0;
             this.cannonBattleTimer += dt;
 
             const spawnImpactExplosion = (ix: number, iy: number) => {
