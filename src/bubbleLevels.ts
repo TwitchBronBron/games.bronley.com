@@ -328,7 +328,7 @@ const WORLD_MODIFIERS: Record<number, BubbleModifier[]> = {
   1: [
     'giant', 'pulse', 'normal', 'civilians', 'gravity',
     'normal', 'obstacles', 'zigzag', 'civilians', 'zigzag',
-    'gravity', 'zigzag', 'pulse', 'wrap', 'zigzag',
+    'gravity', 'zigzag', 'pulse', 'normal', 'zigzag',
     'gravity', 'zigzag', 'wrap', 'pulse', 'obstacles',
   ],
   // World 2: Pirate Seas — waves, cannonballs, swords, treasure, sea monsters & sharks
