@@ -13,7 +13,7 @@ import {
     setSwipeToPopSetting,
 } from '../gameBridge';
 import { getBubbleLevel, type BubbleFormation, type BubbleModifier, type BubbleStyle, type CivilianStyle } from '../bubbleLevels';
-import { createColorFactory, preloadSound, randomInt, playSound } from '../util';
+import { createColorFactory, preloadSound, randomInt, playSound, playExplosionSound } from '../util';
 type GameObject = Phaser.GameObjects.GameObject;
 type Sprite = Phaser.GameObjects.Sprite;
 type Pointer = Phaser.Input.Pointer;
@@ -74,6 +74,10 @@ export default class BubblePopScene extends Phaser.Scene {
     private civilianFaces = new Map<Sprite, Phaser.GameObjects.Graphics>();
     private missedTaps = 0;
     private handledBubbleTapThisDown = false;
+    private bgCannonball: Phaser.GameObjects.Arc | null = null;
+    private cannonArc: { startX: number; endX: number; baseY: number; arcH: number; scale: number } | null = null;
+    private cannonBattlePhase: 'fly_right' | 'wait_right' | 'fly_left' | 'wait_left' = 'fly_right';
+    private cannonBattleTimer = 0;
 
     preload() {
         this.load.image('bubble', 'assets/images/bubble.png');
@@ -967,6 +971,79 @@ export default class BubblePopScene extends Phaser.Scene {
             }
         }
 
+        if (this.bgCannonball && this.cannonArc) {
+            const { startX, endX, baseY, arcH, scale } = this.cannonArc;
+            const flyDur = 1.05;
+            const waitDur = 0.75;
+            this.cannonBattleTimer += dt;
+
+            const spawnImpactExplosion = (ix: number, iy: number) => {
+                const dpr = this.getRenderDpr();
+                const boom = this.add.circle(ix, iy, 16 * scale * dpr, 0xff5400, 0.92).setDepth(-4);
+                boom.setStrokeStyle(4 * dpr, 0xffe066, 0.95);
+                this.tweens.add({
+                    targets: boom,
+                    scaleX: 2.5,
+                    scaleY: 2.5,
+                    alpha: 0,
+                    duration: 320,
+                    ease: 'Cubic.easeOut',
+                    onComplete: () => boom.destroy(),
+                });
+                const smoke = this.add.circle(ix, iy - 8 * scale * dpr, 12 * scale * dpr, 0xffffff, 0.7).setDepth(-4);
+                this.tweens.add({
+                    targets: smoke,
+                    y: iy - 34 * scale * dpr,
+                    scaleX: 2.0,
+                    scaleY: 2.0,
+                    alpha: 0,
+                    duration: 520,
+                    ease: 'Sine.easeOut',
+                    onComplete: () => smoke.destroy(),
+                });
+            };
+
+            if (this.cannonBattlePhase === 'fly_right') {
+                const tArc = Math.min(1, this.cannonBattleTimer / flyDur);
+                this.bgCannonball.setVisible(true);
+                this.bgCannonball.setPosition(
+                    startX + (endX - startX) * tArc,
+                    baseY - Math.sin(tArc * Math.PI) * arcH
+                );
+                if (this.cannonBattleTimer >= flyDur) {
+                    this.bgCannonball.setVisible(false);
+                    spawnImpactExplosion(endX, baseY);
+                    this.cannonBattlePhase = 'wait_right';
+                    this.cannonBattleTimer = 0;
+                }
+            } else if (this.cannonBattlePhase === 'wait_right') {
+                this.bgCannonball.setVisible(false);
+                if (this.cannonBattleTimer >= waitDur) {
+                    this.cannonBattlePhase = 'fly_left';
+                    this.cannonBattleTimer = 0;
+                }
+            } else if (this.cannonBattlePhase === 'fly_left') {
+                const tArc = Math.min(1, this.cannonBattleTimer / flyDur);
+                this.bgCannonball.setVisible(true);
+                this.bgCannonball.setPosition(
+                    endX + (startX - endX) * tArc,
+                    baseY - Math.sin(tArc * Math.PI) * arcH
+                );
+                if (this.cannonBattleTimer >= flyDur) {
+                    this.bgCannonball.setVisible(false);
+                    spawnImpactExplosion(startX, baseY);
+                    this.cannonBattlePhase = 'wait_left';
+                    this.cannonBattleTimer = 0;
+                }
+            } else {
+                this.bgCannonball.setVisible(false);
+                if (this.cannonBattleTimer >= waitDur) {
+                    this.cannonBattlePhase = 'fly_right';
+                    this.cannonBattleTimer = 0;
+                }
+            }
+        }
+
         // Collision separation so petals and gravity items don't overlap/bunch up
         if ((this.bubbleStyle === 'petal' || this.currentModifier === 'gravity') && this.moveSpeed > 0) {
             const activeItems = Array.from(this.bubbles).filter(
@@ -1058,6 +1135,9 @@ export default class BubblePopScene extends Phaser.Scene {
 
     private drawWorldBackground(worldId: number, levelNumber: number) {
         this.backgroundGraphics?.destroy();
+        this.bgCannonball?.destroy();
+        this.bgCannonball = null;
+        this.cannonArc = null;
         const dpr = this.getRenderDpr();
         const w = this.gameWidth / dpr;
         const h = this.gameHeight / dpr;
@@ -2116,24 +2196,29 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillCircle(fx, sy - 10 * shipScale, 4.5 * shipScale);
             }
 
-            // Smooth curved parabolic cannonball arcs flying between the galleons
-            const startX = leftX + 46 * shipScale;
-            const endX = rightX - 46 * shipScale;
+            // Animated background cannonball duel (no static arc line)
+            const startX = leftX + 42 * shipScale;
+            const endX = rightX - 42 * shipScale;
             const baseY = sy - 12 * shipScale;
             const arcH = 95 * shipScale;
-            g.lineStyle(2.5, 0xffffff, 0.35);
-            g.beginPath();
-            for (let i = 0; i <= 20; i++) {
-                const tArc = i / 20;
-                const ax = startX + (endX - startX) * tArc;
-                const ay = baseY - Math.sin(tArc * Math.PI) * arcH;
-                if (i === 0) g.moveTo(ax, ay);
-                else g.lineTo(ax, ay);
-            }
-            g.strokePath();
-            g.fillStyle(0x1f2937, 0.95);
-            g.fillCircle(startX + (endX - startX) * 0.35, baseY - Math.sin(0.35 * Math.PI) * arcH, 6 * shipScale);
-            g.fillCircle(startX + (endX - startX) * 0.68, baseY - Math.sin(0.68 * Math.PI) * arcH, 6 * shipScale);
+            const dpr = this.getRenderDpr();
+            this.cannonArc = {
+                startX: startX * dpr,
+                endX: endX * dpr,
+                baseY: baseY * dpr,
+                arcH: arcH * dpr,
+                scale: shipScale,
+            };
+            this.cannonBattlePhase = 'fly_right';
+            this.cannonBattleTimer = 0;
+            this.bgCannonball = this.add.circle(
+                startX * dpr,
+                baseY * dpr,
+                7 * shipScale * dpr,
+                0x1f2937,
+                0.96
+            ).setDepth(-4);
+            this.bgCannonball.setStrokeStyle(2 * dpr, 0xff9f1c, 0.9);
         } else {
             const shipScale = Math.max(0.75, Math.min(1.1, w / 420));
             const shipX = levelNumber % 2 === 1 ? w * 0.28 : w * 0.72;
@@ -2781,32 +2866,46 @@ export default class BubblePopScene extends Phaser.Scene {
         const bubbleX = col * this.bubbleSize + this.bubbleSize / 2;
         const bubbleY = row * this.bubbleSize + this.bubbleSize / 2 + topMargin;
 
-        const v = 50;
+        const v = 50 * this.getRenderDpr();
         const isExplosive = this.bubbleStyle === 'cannonball' || this.bubbleStyle === 'fireball';
-        // One-shot splatter burst (35 sparks matches the 100ms multi-frame burst)
+        // One-shot splatter burst
         const particleManager = this.add.particles(bubble.x, bubble.y, 'spark', {
-            speed: isExplosive ? 2600 : 2000,
-            quantity: 5,
-            gravityY: isExplosive ? 8000 : 13000,
-            scale: { min: 0.05, max: isExplosive ? 0.14 : 0.1 },
+            speed: isExplosive ? 3200 : 2000,
+            quantity: isExplosive ? 8 : 5,
+            gravityY: isExplosive ? 6500 : 13000,
+            scale: { min: isExplosive ? 0.08 : 0.05, max: isExplosive ? 0.22 : 0.1 },
             x: { min: -v, max: v },
             y: { min: -v, max: v },
-            tint: isExplosive ? [0xff2e00, 0xff5900, 0xffd43b, 0xe6194b] : undefined,
+            tint: isExplosive ? [0xff2e00, 0xff5900, 0xffd43b, 0xffffff] : undefined,
             emitting: false
         });
-        particleManager.explode(isExplosive ? 45 : 35);
+        particleManager.explode(isExplosive ? 75 : 35);
 
         if (isExplosive) {
-            const blast = this.add.circle(bubble.x, bubble.y, this.bubbleSize * 0.35, 0xff3b00, 0.75).setDepth(4);
+            const flash = this.add.circle(bubble.x, bubble.y, this.bubbleSize * 0.3, 0xfff3bf, 0.95).setDepth(6);
+            this.tweens.add({
+                targets: flash,
+                scaleX: 2.4,
+                scaleY: 2.4,
+                alpha: 0,
+                duration: 180,
+                ease: 'Cubic.easeOut',
+                onComplete: () => flash.destroy(),
+            });
+
+            const blast = this.add.circle(bubble.x, bubble.y, this.bubbleSize * 0.42, 0xff4d00, 0.85).setDepth(5);
+            blast.setStrokeStyle(6 * this.getRenderDpr(), 0xffd43b, 0.95);
             this.tweens.add({
                 targets: blast,
-                scaleX: 2.2,
-                scaleY: 2.2,
+                scaleX: 3.1,
+                scaleY: 3.1,
                 alpha: 0,
-                duration: 220,
+                duration: 300,
                 ease: 'Cubic.easeOut',
                 onComplete: () => blast.destroy(),
             });
+
+            this.cameras.main.shake(110, 0.004);
         }
 
         // Track particle manager for cleanup
@@ -2819,7 +2918,11 @@ export default class BubblePopScene extends Phaser.Scene {
         });
 
         try {
-            playSound(this, 'pop');
+            if (isExplosive) {
+                playExplosionSound(this);
+            } else {
+                playSound(this, 'pop');
+            }
         } catch (e) {
             console.warn('Pop sound failed:', e);
         }
