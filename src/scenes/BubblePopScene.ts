@@ -861,10 +861,10 @@ export default class BubblePopScene extends Phaser.Scene {
                             minY,
                             maxY
                         );
-                        const perspScale = (0.28 + 1.02 * t) * (b.baseScale as number);
+                        const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
-                        bubble.angle += 90 * dt;
+                        bubble.angle += (85 + t * 160) * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
                         const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
@@ -998,10 +998,10 @@ export default class BubblePopScene extends Phaser.Scene {
                             minY,
                             maxY
                         );
-                        const perspScale = (0.28 + 1.02 * t) * (b.baseScale as number);
+                        const perspScale = (0.24 + 0.52 * t + 1.65 * Math.pow(t, 2.6)) * (b.baseScale as number);
                         bubble.setScale(perspScale);
                         bubble.setDepth(1 + t * 2.5);
-                        bubble.angle += 90 * dt;
+                        bubble.angle += (85 + t * 160) * dt;
                     } else if (this.currentWorldId === 2 && this.currentLevelNumber === 9) {
                         // Shark Fin (2-9): floaties bob & sharks patrol horizontally in water with Y-depth perspective
                         const minWaterY = Math.max(minY, this.gameHeight * 0.44 + half);
