@@ -480,7 +480,7 @@ export default class BubblePopScene extends Phaser.Scene {
      * Returns a multiplier for font sizes and UI elements
      */
     private getRenderDpr(): number {
-        return Math.min(window.devicePixelRatio || 1, 2);
+        return Math.min(window.devicePixelRatio || 1, 3);
     }
 
     private getUIScaleFactor(): number {
@@ -2756,10 +2756,10 @@ export default class BubblePopScene extends Phaser.Scene {
             });
         };
 
-        // Sun rays orb
+        // Sun rays orb (100% opaque fill & crisp opaque border to prevent alpha-halo blur)
         makeTex('style-sun', (g) => {
-            g.lineStyle(6, 0x000000, 0.28);
-            g.fillStyle(0xffffff, 0.96);
+            g.lineStyle(4.5, 0x9ca3af, 1);
+            g.fillStyle(0xffffff, 1);
             for (let i = 0; i < 8; i++) {
                 const a = (i * Math.PI) / 4;
                 const x1 = c + Math.cos(a) * 116;
@@ -2773,8 +2773,8 @@ export default class BubblePopScene extends Phaser.Scene {
             }
             g.fillCircle(c, c, 76);
             g.strokeCircle(c, c, 76);
-            g.fillStyle(0xffffff, 0.5);
-            g.fillCircle(c - 20, c - 20, 28);
+            g.fillStyle(0xffffff, 0.55);
+            g.fillCircle(c - 20, c - 20, 26);
         });
 
         // Clean crescent moon using Canvas destination-out cutout

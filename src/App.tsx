@@ -324,7 +324,7 @@ export default function App() {
         ? (param as SceneName)
         : SceneName.TitleScene;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: gameContainer,
