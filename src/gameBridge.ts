@@ -17,6 +17,14 @@ import {
   saveBubbleLevelResult,
   type BubbleLevelProgress,
 } from './bubbleLevels';
+import {
+  calculateOrderStars,
+  getOrderLevel,
+  loadOrderProgress,
+  ORDER_LEVELS,
+  saveOrderLevelResult,
+  type OrderLevelProgress,
+} from './orderLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -39,8 +47,16 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes';
+  variant: 'bubbles' | 'shapes' | 'order';
   image: string;
+}
+
+export interface OrderLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export type ShapeScreen = 'worlds' | 'levels' | 'play';
@@ -101,6 +117,13 @@ const [bubbleProgress, setBubbleProgress] = createSignal<Record<number, BubbleLe
 const [bubbleReadyOpen, setBubbleReadyOpen] = createSignal(false);
 const [bubbleLevelResult, setBubbleLevelResult] = createSignal<BubbleLevelResult | null>(null);
 const [pauseMenuOpen, setPauseMenuOpen] = createSignal(false);
+
+// Memory Order state
+const [orderScreen, setOrderScreen] = createSignal<'levels' | 'play'>('levels');
+const [selectedOrderLevelId, setSelectedOrderLevelId] = createSignal<number>(1);
+const [orderProgress, setOrderProgress] = createSignal<Record<number, OrderLevelProgress>>(loadOrderProgress());
+const [orderLevelResult, setOrderLevelResult] = createSignal<OrderLevelResult | null>(null);
+const [orderPlayKey, setOrderPlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -345,6 +368,47 @@ export function backToShapeWorlds(fromPopState = false) {
   }
 }
 
+export function startOrderLevel(levelId: number, fromPopState = false) {
+  const level = getOrderLevel(levelId);
+  setSelectedOrderLevelId(level.id);
+  setPauseMenuOpen(false);
+  setOrderLevelResult(null);
+  setOrderPlayKey((k) => k + 1);
+  setOrderScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.MemoryOrderScene, orderScreen: 'play', levelId: level.id },
+      { game: SceneName.MemoryOrderScene, level: level.id }
+    );
+  }
+}
+
+export function completeOrderLevel(misses: number) {
+  const level = getOrderLevel(selectedOrderLevelId());
+  const stars = calculateOrderStars(misses);
+  const { progress, isNewBest } = saveOrderLevelResult(level.id, stars, misses);
+  setOrderProgress(progress);
+  setOrderLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < ORDER_LEVELS.length,
+  });
+}
+
+export function backToOrderLevels(fromPopState = false) {
+  setOrderLevelResult(null);
+  setOrderScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.MemoryOrderScene, orderScreen: 'levels' },
+      { game: SceneName.MemoryOrderScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -375,6 +439,18 @@ export function restoreFromUrl(search: string) {
       openShapeWorld(worldParam, true);
     } else {
       backToShapeWorlds(true);
+    }
+    return;
+  }
+
+  if (game === SceneName.MemoryOrderScene) {
+    if (activeScene() !== SceneName.MemoryOrderScene) {
+      launchScene(SceneName.MemoryOrderScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= ORDER_LEVELS.length) {
+      startOrderLevel(levelParam, true);
+    } else {
+      backToOrderLevels(true);
     }
     return;
   }
@@ -421,6 +497,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setShapeReadyOpen(false);
     setShapeLevelResult(null);
     setBubbleLevelResult(null);
+    setOrderLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -430,6 +507,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setShapeScreen('worlds');
     } else if (scene === SceneName.BubblePopScene) {
       setBubbleScreen('worlds');
+    } else if (scene === SceneName.MemoryOrderScene) {
+      setOrderScreen('levels');
     }
     setActiveScene(scene);
 
@@ -463,10 +542,13 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setBubbleSettingsOpen(false);
     setShapeReadyOpen(false);
     setShapeLevelResult(null);
+    setOrderLevelResult(null);
     if (scene === SceneName.ShapeRepairScene) {
       setShapeScreen('worlds');
     } else if (scene === SceneName.BubblePopScene) {
       setBubbleScreen('worlds');
+    } else if (scene === SceneName.MemoryOrderScene) {
+      setOrderScreen('levels');
     }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
@@ -516,6 +598,11 @@ export {
   shapeTimerMs,
   shapeTimerRunning,
   shapeLevelResult,
+  orderScreen,
+  selectedOrderLevelId,
+  orderProgress,
+  orderLevelResult,
+  orderPlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,

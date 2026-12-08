@@ -20,12 +20,14 @@ import {
   launchScene,
   openBubbleWorld,
   openShapeWorld,
+  orderScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
   selectedBubbleLevelId,
   selectedBubbleWorldId,
   selectedLevelId,
+  selectedOrderLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -37,7 +39,9 @@ import {
   shapeScreen,
   shapeTimerMs,
   startBubbleLevel,
+  startOrderLevel,
   startShapeLevel,
+  backToOrderLevels,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -45,7 +49,11 @@ import {
 } from './gameBridge';
 import { getShapeLevel, getWorldLevels, SHAPE_LEVELS, SHAPE_WORLDS } from './shapeLevels';
 import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } from './bubbleLevels';
+import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
+import { MemoryOrderTileArt } from './components/OrderItemArt';
+import { MemoryOrderView } from './components/MemoryOrderView';
 import BubblePopScene from './scenes/BubblePopScene';
+import MemoryOrderScene from './scenes/MemoryOrderScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import './App.css';
@@ -53,6 +61,7 @@ import './App.css';
 const VALID_GAMES = new Set<string>([
   SceneName.BubblePopScene,
   SceneName.ShapeRepairScene,
+  SceneName.MemoryOrderScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -351,6 +360,7 @@ export default function App() {
     game.scene.add(SceneName.TitleScene, TitleScene);
     game.scene.add(SceneName.ShapeRepairScene, ShapeRepairScene);
     game.scene.add(SceneName.BubblePopScene, BubblePopScene);
+    game.scene.add(SceneName.MemoryOrderScene, MemoryOrderScene);
 
     phaserGame = game;
     registerGame(game);
@@ -436,6 +446,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Shapes</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--order"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.MemoryOrderScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'order',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <MemoryOrderTileArt />
+              </div>
+              <span class="game-card__label">Memory Order</span>
+            </button>
           </section>
 
           <button
@@ -477,7 +508,8 @@ export default function App() {
         {(() => {
           const isPlaying = () =>
             (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
-            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play');
+            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
+            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -584,17 +616,25 @@ export default function App() {
         when={
           devMode() &&
           ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
-            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play'))
+            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
+            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play'))
         }
       >
         {(() => {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
-          const currentId = () => (isBubble() ? selectedBubbleLevelId() : selectedLevelId());
-          const maxId = () => (isBubble() ? BUBBLE_LEVELS.length : SHAPE_LEVELS.length);
+          const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
+          const currentId = () =>
+            isBubble() ? selectedBubbleLevelId() : isOrder() ? selectedOrderLevelId() : selectedLevelId();
+          const maxId = () =>
+            isBubble() ? BUBBLE_LEVELS.length : isOrder() ? ORDER_LEVELS.length : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
               return `${l.worldId}-${l.levelNumber} · ${l.title}`;
+            }
+            if (isOrder()) {
+              const l = getOrderLevel(currentId());
+              return `${l.levelNumber} · ${l.title}`;
             }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
@@ -603,6 +643,7 @@ export default function App() {
             const next = Math.max(1, Math.min(maxId(), currentId() + delta));
             if (next === currentId()) return;
             if (isBubble()) startBubbleLevel(next);
+            else if (isOrder()) startOrderLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -635,10 +676,12 @@ export default function App() {
       <Show when={pauseMenuOpen()}>
         {(() => {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
+          const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
           const sWorld = () => SHAPE_WORLDS.find((w) => w.id === sLevel().worldId) ?? SHAPE_WORLDS[0];
+          const oLevel = () => getOrderLevel(selectedOrderLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -653,12 +696,16 @@ export default function App() {
                   <div class="side-nav-world">
                     {isBubble()
                       ? `${bWorld().emoji} ${bWorld().name}`
-                      : `${sWorld().emoji} ${sWorld().name}`}
+                      : isOrder()
+                        ? `🧠 Memory Order`
+                        : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
                       ? `${bLevel().worldId}-${bLevel().levelNumber} · ${bLevel().title}`
-                      : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                      : isOrder()
+                        ? `Level ${oLevel().levelNumber} · ${oLevel().title}`
+                        : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -666,13 +713,25 @@ export default function App() {
                   <Show
                     when={isBubble()}
                     fallback={
-                      <div class="side-nav-obj-text side-nav-obj-text--full">
-                        <StarGoalRow
-                          threeStar={sLevel().starTimes[0]}
-                          twoStar={sLevel().starTimes[1]}
-                          compact
-                        />
-                      </div>
+                      <Show
+                        when={isOrder()}
+                        fallback={
+                          <div class="side-nav-obj-text side-nav-obj-text--full">
+                            <StarGoalRow
+                              threeStar={sLevel().starTimes[0]}
+                              twoStar={sLevel().starTimes[1]}
+                              compact
+                            />
+                          </div>
+                        }
+                      >
+                        <div class="side-nav-obj-text side-nav-obj-text--full">
+                          <span>{oLevel().categoryLabel}</span>
+                          <span class="side-nav-obj-sub">
+                            {oLevel().sequence.length} items in order
+                          </span>
+                        </div>
+                      </Show>
                     }
                   >
                     <Show when={bLevel().targetColor != null}>
@@ -726,6 +785,8 @@ export default function App() {
                     onClick={() => {
                       if (isBubble()) {
                         startBubbleLevel(selectedBubbleLevelId());
+                      } else if (isOrder()) {
+                        startOrderLevel(selectedOrderLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -740,6 +801,8 @@ export default function App() {
                       setPauseMenuOpen(false);
                       if (isBubble()) {
                         backToBubbleLevels();
+                      } else if (isOrder()) {
+                        backToOrderLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1270,6 +1333,10 @@ export default function App() {
         </div>
       </Show>
 
+      <Show when={activeScene() === SceneName.MemoryOrderScene}>
+        <MemoryOrderView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1282,7 +1349,12 @@ export default function App() {
             }}
             aria-hidden="true"
           >
-            <img src={tile().info.image} alt="" draggable={false} />
+            <Show
+              when={tile().info.variant === 'order'}
+              fallback={<img src={tile().info.image} alt="" draggable={false} />}
+            >
+              <MemoryOrderTileArt />
+            </Show>
           </div>
         )}
       </Show>
