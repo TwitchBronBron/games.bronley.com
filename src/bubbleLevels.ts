@@ -168,6 +168,9 @@ function getBubbleThemeColors(title: string, worldId: number): number[] {
   if (t.includes('coral') || t.includes('lagoon') || t.includes('seafoam') || t.includes('tide')) {
     return [0x06d6a0, 0xff5964, 0xffd166, 0x1d3557];
   }
+  if (t.includes('set sail') || t.includes('pearl') || t.includes('monster') || t.includes('kraken') || t.includes('serpent') || t.includes('ghost ship')) {
+    return [0xffffff, 0xfff3bf, 0xffd6e0, 0xe0fbfc];
+  }
   if (t.includes('deep blue') || t.includes('whale') || t.includes('tsunami')) {
     return [0x0b1d51, 0x1d3557, 0x06d6a0, 0xffffff];
   }
