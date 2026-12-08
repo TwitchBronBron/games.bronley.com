@@ -555,24 +555,27 @@ export default class BubblePopScene extends Phaser.Scene {
         // Create a unique key for this position
         const positionKey = `${x},${y}`;
 
+        const isBroadside = this.currentWorldId === 2 && this.currentLevelNumber === 8;
+        const refillKey = isBroadside ? `broadside_${Date.now()}_${Math.random()}` : positionKey;
+
         // Don't schedule multiple refills for the same position
-        if (this.pendingRefills.has(positionKey)) {
+        if (this.pendingRefills.has(refillKey)) {
             return;
         }
 
         // Only schedule refill if we have bubbles in the bucket or we're in infinite mode
         if (this.bubbleBucket.length > 0 || this.TOTAL_BUBBLES === -1) {
-            this.pendingRefills.add(positionKey);
+            this.pendingRefills.add(refillKey);
 
-            // Schedule the refill after the configured delay
-            this.time.delayedCall(this.REFILL_DELAY, () => {
+            // Schedule the refill after the configured delay (snappier on 2-8 Broadside)
+            this.time.delayedCall(isBroadside ? 250 : this.REFILL_DELAY, () => {
                 // Don't create bubbles if we're resetting
                 if (this.isResetting) {
-                    this.pendingRefills.delete(positionKey);
+                    this.pendingRefills.delete(refillKey);
                     return;
                 }
 
-                this.pendingRefills.delete(positionKey);
+                this.pendingRefills.delete(refillKey);
 
                 // In infinite mode, create a new bubble if bucket is empty
                 let bubble: Sprite;
@@ -585,8 +588,8 @@ export default class BubblePopScene extends Phaser.Scene {
                     return; // No bubble available and not infinite mode
                 }
 
-                // Double-check that the spot is still empty
-                if (this.isPositionEmpty(x, y)) {
+                // Only gate stationary grid refills on isPositionEmpty; moving levels should never drop bucket items
+                if (this.moveSpeed > 0 || this.isPositionEmpty(x, y)) {
                     // FIRST: Stop any existing animations on this bubble
                     this.tweens.killTweensOf(bubble);
                     if ((bubble as any).floatTween) {
