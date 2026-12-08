@@ -249,7 +249,7 @@ function getStylesForLevel(title: string, worldId: number): { bubbleStyle: Bubbl
     return { bubbleStyle: 'treasure', civilianStyle: 'crab' };
   }
   if (t.includes('monster') || t.includes('kraken') || t.includes('serpent')) {
-    return { bubbleStyle: 'pearl', civilianStyle: 'monster' };
+    return { bubbleStyle: t.includes('sea monster') ? 'gem' : 'pearl', civilianStyle: 'monster' };
   }
   if (t.includes('shark')) {
     return { bubbleStyle: 'bubble', civilianStyle: 'shark' };

@@ -2273,35 +2273,63 @@ export default class BubblePopScene extends Phaser.Scene {
             }
 
             if (levelNumber === 6) {
-                // 2-6 Sea Monster: sunken decrepit tilted pirate ship wreck on seafloor
+                // 2-6 Sea Monster: clean tilted sunken pirate galleon wreck on the sandy seafloor
                 const wx = w * 0.48;
-                const wy = h * 0.82;
-                // Broken tilted wooden hull
-                g.fillStyle(0x3d2412, 0.95);
-                g.fillPoints([
-                    { x: wx - 88, y: wy - 10 },
-                    { x: wx + 76, y: wy - 36 },
-                    { x: wx + 56, y: wy + 18 },
-                    { x: wx - 64, y: wy + 28 },
-                ], true);
-                // Dark breach hole in hull
-                g.fillStyle(0x101828, 0.92);
-                g.fillEllipse(wx - 12, wy + 2, 34, 18);
-                // Snapped tilted masts & tattered sail
-                g.fillStyle(0x2b1708, 1);
-                g.fillRect(wx - 24, wy - 96, 7, 86);
-                g.fillRect(wx + 24, wy - 76, 6, 48);
-                g.fillStyle(0xcbd5e1, 0.55);
-                g.fillPoints([
-                    { x: wx - 17, y: wy - 90 },
-                    { x: wx + 22, y: wy - 64 },
-                    { x: wx - 17, y: wy - 44 },
-                ], true);
-                // Giant green sea monster tentacles rising behind the wreck
-                g.fillStyle(0x06d6a0, 0.78);
-                for (const tx of [-54, -28, 42, 68]) {
-                    g.fillEllipse(wx + tx, wy - 42, 16, 62);
+                const wy = h * 0.84;
+                const rot = -0.18; // tilted wreck angle
+                const cos = Math.cos(rot);
+                const sin = Math.sin(rot);
+                const wp = (dx: number, dy: number) => ({
+                    x: wx + dx * cos - dy * sin,
+                    y: wy + dx * sin + dy * cos,
+                });
+
+                // Broken masts & tattered sail
+                g.lineStyle(5, 0x2b1708, 0.95);
+                const m1b = wp(-10, -18);
+                const m1t = wp(-10, -108);
+                const m2b = wp(32, -18);
+                const m2t = wp(32, -78);
+                g.lineBetween(m1b.x, m1b.y, m1t.x, m1t.y);
+                g.lineBetween(m2b.x, m2b.y, m2t.x, m2t.y);
+
+                // Tattered pale sail & dark pirate flag
+                g.fillStyle(0xe2e8f0, 0.55);
+                g.fillPoints([wp(-8, -98), wp(28, -76), wp(-8, -46)], true);
+                g.fillStyle(0x111111, 0.85);
+                const fl1 = wp(-10, -108);
+                const fl2 = wp(12, -104);
+                const fl3 = wp(-10, -94);
+                g.fillTriangle(fl1.x, fl1.y, fl2.x, fl2.y, fl3.x, fl3.y);
+
+                // Bowsprit
+                const bs1 = wp(58, -18);
+                const bs2 = wp(94, -34);
+                g.lineStyle(4, 0x3d2412, 0.95);
+                g.lineBetween(bs1.x, bs1.y, bs2.x, bs2.y);
+
+                // Tilted wooden hull + raised stern quarterdeck
+                g.fillStyle(0x4a2c18, 0.96);
+                g.fillPoints([wp(-66, -20), wp(66, -20), wp(46, 18), wp(-48, 18)], true);
+                g.fillStyle(0x3b2212, 0.98);
+                g.fillPoints([wp(-68, -38), wp(-24, -38), wp(-20, -18), wp(-64, -18)], true);
+
+                // Golden trim & dark portholes
+                const tr1 = wp(-62, -15);
+                const tr2 = wp(62, -15);
+                g.lineStyle(2.5, 0xd4a373, 0.8);
+                g.lineBetween(tr1.x, tr1.y, tr2.x, tr2.y);
+                g.fillStyle(0x101828, 0.85);
+                for (const px of [-24, 0, 24]) {
+                    const ph = wp(px, -4);
+                    g.fillCircle(ph.x, ph.y, 4.5);
                 }
+
+                // Sunken wooden treasure chest beside the wreck
+                g.fillStyle(0x6c3f1d, 0.96);
+                g.fillRect(wx + 58, wy + 4, 28, 18);
+                g.fillStyle(0xffd166, 0.95);
+                g.fillRect(wx + 60, wy + 2, 24, 5);
             } else {
                 // 2-7 Coral Reef: vibrant branching coral, brain coral & sea anemones
                 const drawBranchCoral = (cx: number, cy: number, color: number, s: number) => {
