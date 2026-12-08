@@ -973,8 +973,8 @@ export default class BubblePopScene extends Phaser.Scene {
 
         if (this.bgCannonball && this.cannonArc) {
             const { startX, endX, baseY, arcH, scale } = this.cannonArc;
-            const flyDur = 1.05;
-            const waitDur = 0.75;
+            const flyDur = 2.1;
+            const waitDur = 4.0;
             this.cannonBattleTimer += dt;
 
             const spawnImpactExplosion = (ix: number, iy: number) => {
@@ -2185,18 +2185,7 @@ export default class BubblePopScene extends Phaser.Scene {
             drawPirateShip(leftX, sy, 1, 0xffffff, 0x111111, shipScale);
             drawPirateShip(rightX, sy, -1, 0xfff3bf, 0x9b2226, shipScale);
 
-            // Muzzle flashes & smoke puffs from multiple cannons on both ships
-            for (const fx of [leftX + 52 * shipScale, rightX - 52 * shipScale]) {
-                g.fillStyle(0xffffff, 0.68);
-                g.fillCircle(fx, sy - 12 * shipScale, 15 * shipScale);
-                g.fillCircle(fx + (fx < w / 2 ? 14 : -14) * shipScale, sy - 18 * shipScale, 11 * shipScale);
-                g.fillStyle(0xff9f1c, 0.92);
-                g.fillCircle(fx, sy - 10 * shipScale, 8 * shipScale);
-                g.fillStyle(0xffe14d, 1);
-                g.fillCircle(fx, sy - 10 * shipScale, 4.5 * shipScale);
-            }
-
-            // Animated background cannonball duel (no static arc line)
+            // Animated background cannonball duel (no static arc line or static muzzle circles)
             const startX = leftX + 42 * shipScale;
             const endX = rightX - 42 * shipScale;
             const baseY = sy - 12 * shipScale;
