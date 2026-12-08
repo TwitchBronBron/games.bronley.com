@@ -200,7 +200,17 @@ function GameSpriteCanvas(props: {
     };
   });
 
-  return <canvas ref={canvasRef} class={props.class} width={props.size} height={props.size} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      class={props.class}
+      width={props.size}
+      height={props.size}
+      style={{
+        filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 8px rgba(255, 255, 255, 0.4))',
+      }}
+    />
+  );
 }
 
 function TintedBubbleCanvas(props: { color: number; size: number; class?: string }) {

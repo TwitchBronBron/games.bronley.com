@@ -396,9 +396,9 @@ export default class BubblePopScene extends Phaser.Scene {
                     const cellH = this.currentModifier === 'gravity'
                         ? wrapSpan / Math.max(1, totalRows)
                         : availH / Math.max(1, totalRows);
-                    const baseFracX = cols > 1 ? col / (cols - 1) : 0.5;
-                    const stagger = (row % 2 === 1 ? 0.08 : -0.08) * availW;
-                    const jitterX = (Math.random() - 0.5) * cellW * 0.2;
+                    const baseFracX = cols > 1 ? 0.08 + (col / (cols - 1)) * 0.84 : 0.5;
+                    const stagger = (row % 2 === 1 ? 0.05 : -0.05) * availW;
+                    const jitterX = (Math.random() - 0.5) * cellW * 0.16;
                     const jitterY = (Math.random() - 0.5) * cellH * 0.22;
                     bubble.x = minX + baseFracX * availW + stagger + jitterX;
                     bubble.y = (this.currentModifier === 'gravity' ? wrapTop : minY) + (row + 0.5) * cellH + jitterY;
@@ -2495,8 +2495,8 @@ export default class BubblePopScene extends Phaser.Scene {
                 const rad = Phaser.Math.DegToRad(deg);
                 pts.push({ x: c + Math.cos(rad) * 66, y: c + 28 + Math.sin(rad) * 66 });
             }
-            g.fillStyle(0xffffff, 0.92);
-            g.lineStyle(6, 0xffffff, 0.6);
+            g.fillStyle(0xffffff, 0.94);
+            g.lineStyle(7, 0x0b3954, 0.35);
             g.fillPoints(pts, true);
             g.strokePoints(pts, true);
             g.fillStyle(0xffffff, 0.55);
