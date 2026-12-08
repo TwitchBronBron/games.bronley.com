@@ -324,6 +324,7 @@ export default function App() {
         ? (param as SceneName)
         : SceneName.TitleScene;
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: gameContainer,
@@ -333,9 +334,10 @@ export default function App() {
         roundPixels: false,
       },
       scale: {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        mode: Phaser.Scale.RESIZE,
+        width: Math.round(window.innerWidth * dpr),
+        height: Math.round(window.innerHeight * dpr),
+        mode: Phaser.Scale.NONE,
+        zoom: 1 / dpr,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
       physics: {
@@ -358,10 +360,15 @@ export default function App() {
     const onPopState = () => {
       handleBrowserBack();
     };
+    const onWindowResize = () => {
+      game.scale.resize(Math.round(window.innerWidth * dpr), Math.round(window.innerHeight * dpr));
+    };
     window.addEventListener('popstate', onPopState);
+    window.addEventListener('resize', onWindowResize);
 
     onCleanup(() => {
       window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('resize', onWindowResize);
       game.destroy(true);
     });
   });

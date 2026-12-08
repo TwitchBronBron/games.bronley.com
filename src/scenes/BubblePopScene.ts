@@ -92,7 +92,7 @@ export default class BubblePopScene extends Phaser.Scene {
 
         const level = getBubbleLevel(selectedBubbleLevelId());
         this.TOTAL_BUBBLES = level.bubbleCount;
-        this.moveSpeed = level.moveSpeed;
+        this.moveSpeed = level.moveSpeed * this.getRenderDpr();
         this.sizeScale = level.sizeScale;
         this.currentModifier = level.modifier;
         this.currentFormation = level.formation;
@@ -479,14 +479,18 @@ export default class BubblePopScene extends Phaser.Scene {
      * Calculate a responsive scale factor based on screen size
      * Returns a multiplier for font sizes and UI elements
      */
+    private getRenderDpr(): number {
+        return Math.min(window.devicePixelRatio || 1, 2);
+    }
+
     private getUIScaleFactor(): number {
+        const dpr = this.getRenderDpr();
         // Base scale on the smaller dimension to ensure UI fits on both portrait and landscape
         const minDimension = Math.min(this.gameWidth, this.gameHeight);
 
-        // Use 600px as our baseline - scale proportionally from there
-        // This ensures buttons are readable on mobile while not being huge on desktop
-        const baseSize = 600;
-        const scaleFactor = Math.max(0.7, Math.min(2.0, minDimension / baseSize));
+        // Use 600px * dpr as our baseline - scale proportionally from there
+        const baseSize = 600 * dpr;
+        const scaleFactor = dpr * Math.max(0.7, Math.min(2.0, minDimension / baseSize));
 
         return scaleFactor;
     }
@@ -947,9 +951,10 @@ export default class BubblePopScene extends Phaser.Scene {
 
     private drawWorldBackground(worldId: number, levelNumber: number) {
         this.backgroundGraphics?.destroy();
-        const w = this.gameWidth;
-        const h = this.gameHeight;
-        const g = this.add.graphics().setDepth(-5);
+        const dpr = this.getRenderDpr();
+        const w = this.gameWidth / dpr;
+        const h = this.gameHeight / dpr;
+        const g = this.add.graphics().setDepth(-5).setScale(dpr);
 
         if (worldId === 1) {
             this.drawWorld1Background(g, w, h, levelNumber);
@@ -1294,10 +1299,11 @@ export default class BubblePopScene extends Phaser.Scene {
 
             // One big flower stem & center when petals are flying off it
             if (this.currentFormation === 'spiral' && (this.bubbleStyle === 'petal' || this.bubbleStyle === 'flower')) {
-                const topMargin = this.getTopMargin();
+                const dpr = this.getRenderDpr();
+                const topMargin = this.getTopMargin() / dpr;
                 const cx = w / 2;
                 const cy = topMargin + Math.max(200, h - topMargin) / 2;
-                const flowerRadius = Math.max(42, this.bubbleSize * 0.5);
+                const flowerRadius = Math.max(42, (this.bubbleSize / dpr) * 0.5);
                 g.lineStyle(16, 0x2eb82e, 0.95);
                 g.lineBetween(cx, cy, cx, h);
                 g.fillStyle(0x2eb82e, 0.95);
@@ -1451,10 +1457,11 @@ export default class BubblePopScene extends Phaser.Scene {
                 g.fillCircle(w * 0.25, h * 1.04, Math.max(w, h) * 0.42);
                 g.fillStyle(0x2ed573, 0.9);
                 g.fillCircle(w * 0.78, h * 1.06, Math.max(w, h) * 0.45);
-                const topMargin = this.getTopMargin();
+                const dpr = this.getRenderDpr();
+                const topMargin = this.getTopMargin() / dpr;
                 const cx = w / 2;
                 const cy = topMargin + Math.max(200, h - topMargin) / 2;
-                const flowerRadius = Math.max(42, this.bubbleSize * 0.5);
+                const flowerRadius = Math.max(42, (this.bubbleSize / dpr) * 0.5);
                 g.lineStyle(16, 0x2eb82e, 0.95);
                 g.lineBetween(cx, cy, cx, h);
                 g.fillStyle(0x2eb82e, 0.95);
@@ -3477,9 +3484,10 @@ export default class BubblePopScene extends Phaser.Scene {
     }
 
     private computeSizing() {
+        const dpr = this.getRenderDpr();
         const effectiveWidth = Math.min(this.scale.gameSize.width, this.scale.gameSize.height * 1.4);
-        const baseSize = Math.max(64, Math.min(200, Math.round(effectiveWidth / 4.9)));
-        this.bubbleSize = Math.max(48, Math.round(baseSize * this.sizeScale));
+        const baseSize = Math.max(64 * dpr, Math.min(200 * dpr, Math.round(effectiveWidth / 4.9)));
+        this.bubbleSize = Math.max(48 * dpr, Math.round(baseSize * this.sizeScale));
 
         const bubble = this.createBubble(0, 0);
         this.bubbleWidth = bubble.displayWidth;
@@ -4091,12 +4099,12 @@ export default class BubblePopScene extends Phaser.Scene {
      */
     private getTopMargin(): number {
         const scaleFactor = this.getUIScaleFactor();
-        const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+        const safeTop = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) * this.getRenderDpr();
 
         // Base margin on button size plus minimal padding and iOS safe area
         const buttonHeight = Math.round(60 * scaleFactor) + Math.round(12 * scaleFactor * 2);
 
-        return Math.max(60, buttonHeight - 10) + safeTop;
+        return Math.max(60 * this.getRenderDpr(), buttonHeight - 10 * this.getRenderDpr()) + safeTop;
     }
 
     /**
