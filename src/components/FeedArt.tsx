@@ -1,9 +1,10 @@
+import type { FeedHabitatKind } from '../feedLevels';
 import { OrderItemArt } from './OrderItemArt';
 
 export type AnimalMood = 'idle' | 'open' | 'happy' | 'yuck';
 
 function AnimalMouth(props: { cx?: number; cy: number; mood: AnimalMood; dark?: boolean }) {
-  const cx = () => props.cx ?? 70;
+  const cx = () => props.cx ?? 90;
   const cy = () => props.cy;
   const stroke = () => (props.dark ? '#fef2f2' : '#1e293b');
   if (props.mood === 'open') {
@@ -55,61 +56,114 @@ function AnimalEyes(props: { y?: number; mood: AnimalMood; spread?: number; dark
   if (props.mood === 'happy') {
     return (
       <g>
-        <path d={`M${70 - sp() - 7} ${y()} Q${70 - sp()} ${y() - 9} ${70 - sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
-        <path d={`M${70 + sp() - 7} ${y()} Q${70 + sp()} ${y() - 9} ${70 + sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
+        <path d={`M${90 - sp() - 7} ${y()} Q${90 - sp()} ${y() - 9} ${90 - sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
+        <path d={`M${90 + sp() - 7} ${y()} Q${90 + sp()} ${y() - 9} ${90 + sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
       </g>
     );
   }
   if (props.mood === 'yuck') {
     return (
       <g>
-        <path d={`M${70 - sp() - 6} ${y() - 5} L${70 - sp() + 6} ${y() + 5} M${70 - sp() + 6} ${y() - 5} L${70 - sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
-        <path d={`M${70 + sp() - 6} ${y() - 5} L${70 + sp() + 6} ${y() + 5} M${70 + sp() + 6} ${y() - 5} L${70 + sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
+        <path d={`M${90 - sp() - 6} ${y() - 5} L${90 - sp() + 6} ${y() + 5} M${90 - sp() + 6} ${y() - 5} L${90 - sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
+        <path d={`M${90 + sp() - 6} ${y() - 5} L${90 + sp() + 6} ${y() + 5} M${90 + sp() + 6} ${y() - 5} L${90 + sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
       </g>
     );
   }
   return (
     <g>
-      <circle cx={70 - sp()} cy={y()} r="6.5" fill={col()} />
-      <circle cx={70 + sp()} cy={y()} r="6.5" fill={col()} />
-      <circle cx={70 - sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
-      <circle cx={70 + sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
+      <circle cx={90 - sp()} cy={y()} r="6.5" fill={col()} />
+      <circle cx={90 + sp()} cy={y()} r="6.5" fill={col()} />
+      <circle cx={90 - sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
+      <circle cx={90 + sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
+    </g>
+  );
+}
+
+function SimpleBody(props: {
+  bodyColor: string;
+  stroke: string;
+  bellyColor?: string;
+  pawColor?: string;
+  tailPath?: string;
+  spots?: boolean;
+  wings?: boolean;
+}) {
+  const paw = () => props.pawColor ?? props.bodyColor;
+  return (
+    <g>
+      {props.tailPath && (
+        <path d={props.tailPath} fill="none" stroke={props.stroke} stroke-width="10" stroke-linecap="round" />
+      )}
+      {props.tailPath && (
+        <path d={props.tailPath} fill="none" stroke={props.bodyColor} stroke-width="5.5" stroke-linecap="round" />
+      )}
+      <ellipse cx="90" cy="198" rx="48" ry="10" fill="rgba(0,0,0,0.22)" />
+      <ellipse cx="64" cy="190" rx="16" ry="11" fill={paw()} stroke={props.stroke} stroke-width="3" />
+      <ellipse cx="116" cy="190" rx="16" ry="11" fill={paw()} stroke={props.stroke} stroke-width="3" />
+      <ellipse cx="90" cy="146" rx="44" ry="48" fill={props.bodyColor} stroke={props.stroke} stroke-width="3.5" />
+      {props.bellyColor && (
+        <ellipse cx="90" cy="150" rx="28" ry="34" fill={props.bellyColor} />
+      )}
+      {props.spots && (
+        <>
+          <circle cx="62" cy="142" r="8" fill="#1e293b" />
+          <circle cx="118" cy="156" r="10" fill="#1e293b" />
+        </>
+      )}
+      {props.wings ? (
+        <>
+          <ellipse cx="44" cy="144" rx="14" ry="30" transform="rotate(18 44 144)" fill={props.bodyColor} stroke={props.stroke} stroke-width="3" />
+          <ellipse cx="136" cy="144" rx="14" ry="30" transform="rotate(-18 136 144)" fill={props.bodyColor} stroke={props.stroke} stroke-width="3" />
+        </>
+      ) : (
+        <>
+          <ellipse cx="48" cy="142" rx="12" ry="24" transform="rotate(24 48 142)" fill={paw()} stroke={props.stroke} stroke-width="3" />
+          <ellipse cx="132" cy="142" rx="12" ry="24" transform="rotate(-24 132 142)" fill={paw()} stroke={props.stroke} stroke-width="3" />
+        </>
+      )}
     </g>
   );
 }
 
 export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: number }) {
   const mood = () => props.mood ?? 'idle';
-  const size = () => props.size ?? 150;
+  const size = () => props.size ?? 190;
 
   const renderAnimal = () => {
     switch (props.animalId) {
       case 'monkey':
         return (
           <g>
-            <circle cx="24" cy="64" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <circle cx="24" cy="64" r="9" fill="#fde68a" />
-            <circle cx="116" cy="64" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <circle cx="116" cy="64" r="9" fill="#fde68a" />
-            <circle cx="70" cy="68" r="42" fill="#92400e" stroke="#451a03" stroke-width="3.5" />
-            <ellipse cx="70" cy="82" rx="31" ry="24" fill="#fde68a" />
-            <circle cx="54" cy="56" r="14" fill="#fde68a" />
-            <circle cx="86" cy="56" r="14" fill="#fde68a" />
+            <SimpleBody
+              bodyColor="#92400e"
+              stroke="#451a03"
+              bellyColor="#fde68a"
+              tailPath="M126 172 Q166 164 162 122 Q158 104 144 114"
+            />
+            <circle cx="44" cy="64" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <circle cx="44" cy="64" r="9" fill="#fde68a" />
+            <circle cx="136" cy="64" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <circle cx="136" cy="64" r="9" fill="#fde68a" />
+            <circle cx="90" cy="68" r="42" fill="#92400e" stroke="#451a03" stroke-width="3.5" />
+            <ellipse cx="90" cy="82" rx="31" ry="24" fill="#fde68a" />
+            <circle cx="74" cy="56" r="14" fill="#fde68a" />
+            <circle cx="106" cy="56" r="14" fill="#fde68a" />
             <AnimalEyes y={56} spread={16} mood={mood()} />
-            <circle cx="65" cy="70" r="2.2" fill="#451a03" />
-            <circle cx="75" cy="70" r="2.2" fill="#451a03" />
+            <circle cx="85" cy="70" r="2.2" fill="#451a03" />
+            <circle cx="95" cy="70" r="2.2" fill="#451a03" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'hippo':
         return (
           <g>
-            <circle cx="38" cy="30" r="11" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" />
-            <circle cx="102" cy="30" r="11" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" />
-            <ellipse cx="70" cy="64" rx="44" ry="40" fill="#a78bfa" stroke="#4c1d95" stroke-width="3.5" />
-            <ellipse cx="70" cy="86" rx="46" ry="28" fill="#c4b5fd" stroke="#4c1d95" stroke-width="3.5" />
-            <circle cx="52" cy="76" r="4" fill="#4c1d95" />
-            <circle cx="88" cy="76" r="4" fill="#4c1d95" />
+            <SimpleBody bodyColor="#a78bfa" stroke="#4c1d95" bellyColor="#ddd6fe" />
+            <circle cx="58" cy="30" r="11" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" />
+            <circle cx="122" cy="30" r="11" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" />
+            <ellipse cx="90" cy="64" rx="44" ry="40" fill="#a78bfa" stroke="#4c1d95" stroke-width="3.5" />
+            <ellipse cx="90" cy="86" rx="46" ry="28" fill="#c4b5fd" stroke="#4c1d95" stroke-width="3.5" />
+            <circle cx="72" cy="76" r="4" fill="#4c1d95" />
+            <circle cx="108" cy="76" r="4" fill="#4c1d95" />
             <AnimalEyes y={52} spread={20} mood={mood()} />
             <AnimalMouth cy={92} mood={mood()} />
           </g>
@@ -117,26 +171,29 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'rabbit':
         return (
           <g>
-            <ellipse cx="48" cy="32" rx="12" ry="28" transform="rotate(-8 48 32)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
-            <ellipse cx="48" cy="32" rx="6" ry="18" transform="rotate(-8 48 32)" fill="#fda4af" />
-            <ellipse cx="92" cy="32" rx="12" ry="28" transform="rotate(8 92 32)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
-            <ellipse cx="92" cy="32" rx="6" ry="18" transform="rotate(8 92 32)" fill="#fda4af" />
-            <ellipse cx="70" cy="78" rx="40" ry="34" fill="#ffffff" stroke="#64748b" stroke-width="3.5" />
+            <circle cx="136" cy="176" r="14" fill="#ffffff" stroke="#64748b" stroke-width="3" />
+            <SimpleBody bodyColor="#ffffff" stroke="#64748b" bellyColor="#fce7f3" />
+            <ellipse cx="68" cy="32" rx="12" ry="28" transform="rotate(-8 68 32)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
+            <ellipse cx="68" cy="32" rx="6" ry="18" transform="rotate(-8 68 32)" fill="#fda4af" />
+            <ellipse cx="112" cy="32" rx="12" ry="28" transform="rotate(8 112 32)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
+            <ellipse cx="112" cy="32" rx="6" ry="18" transform="rotate(8 112 32)" fill="#fda4af" />
+            <ellipse cx="90" cy="78" rx="40" ry="34" fill="#ffffff" stroke="#64748b" stroke-width="3.5" />
             <AnimalEyes y={70} spread={17} mood={mood()} />
-            <polygon points="65,80 75,80 70,86" fill="#fb7185" />
+            <polygon points="85,80 95,80 90,86" fill="#fb7185" />
             <AnimalMouth cy={92} mood={mood()} />
           </g>
         );
       case 'bear':
         return (
           <g>
-            <circle cx="34" cy="34" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <circle cx="34" cy="34" r="8" fill="#d97706" />
-            <circle cx="106" cy="34" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <circle cx="106" cy="34" r="8" fill="#d97706" />
-            <circle cx="70" cy="70" r="44" fill="#b45309" stroke="#451a03" stroke-width="3.5" />
-            <ellipse cx="70" cy="82" rx="22" ry="18" fill="#fde68a" />
-            <ellipse cx="70" cy="74" rx="8" ry="6" fill="#451a03" />
+            <SimpleBody bodyColor="#b45309" stroke="#451a03" bellyColor="#fde68a" />
+            <circle cx="54" cy="34" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <circle cx="54" cy="34" r="8" fill="#d97706" />
+            <circle cx="126" cy="34" r="15" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <circle cx="126" cy="34" r="8" fill="#d97706" />
+            <circle cx="90" cy="70" r="44" fill="#b45309" stroke="#451a03" stroke-width="3.5" />
+            <ellipse cx="90" cy="82" rx="22" ry="18" fill="#fde68a" />
+            <ellipse cx="90" cy="74" rx="8" ry="6" fill="#451a03" />
             <AnimalEyes y={58} spread={18} mood={mood()} />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
@@ -144,25 +201,34 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'penguin':
         return (
           <g>
-            <ellipse cx="70" cy="72" rx="44" ry="46" fill="#1e293b" stroke="#0f172a" stroke-width="3.5" />
-            <ellipse cx="70" cy="82" rx="31" ry="34" fill="#ffffff" />
-            <circle cx="52" cy="56" r="12" fill="#ffffff" />
-            <circle cx="88" cy="56" r="12" fill="#ffffff" />
+            <SimpleBody bodyColor="#1e293b" stroke="#0f172a" bellyColor="#ffffff" pawColor="#f97316" wings />
+            <ellipse cx="90" cy="72" rx="42" ry="42" fill="#1e293b" stroke="#0f172a" stroke-width="3.5" />
+            <ellipse cx="90" cy="82" rx="30" ry="30" fill="#ffffff" />
+            <circle cx="72" cy="56" r="12" fill="#ffffff" />
+            <circle cx="108" cy="56" r="12" fill="#ffffff" />
             <AnimalEyes y={56} spread={18} mood={mood()} />
-            <polygon points="60,68 80,68 70,80" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+            <polygon points="80,68 100,68 90,80" fill="#f97316" stroke="#c2410c" stroke-width="2" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'cow':
         return (
           <g>
-            <path d="M36 28 Q26 16 32 14 Q42 18 46 30" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
-            <path d="M104 28 Q114 16 108 14 Q98 18 94 30" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
-            <circle cx="70" cy="68" r="42" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
-            <circle cx="46" cy="48" r="14" fill="#1e293b" />
-            <ellipse cx="70" cy="88" rx="34" ry="22" fill="#fbcfe8" stroke="#db2777" stroke-width="3" />
-            <circle cx="56" cy="82" r="3.5" fill="#9d174d" />
-            <circle cx="84" cy="82" r="3.5" fill="#9d174d" />
+            <SimpleBody
+              bodyColor="#ffffff"
+              stroke="#334155"
+              bellyColor="#f8fafc"
+              pawColor="#334155"
+              spots
+              tailPath="M132 162 Q158 170 156 188"
+            />
+            <path d="M56 28 Q46 16 52 14 Q62 18 66 30" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
+            <path d="M124 28 Q134 16 128 14 Q118 18 114 30" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
+            <circle cx="90" cy="68" r="42" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+            <circle cx="66" cy="48" r="14" fill="#1e293b" />
+            <ellipse cx="90" cy="88" rx="34" ry="22" fill="#fbcfe8" stroke="#db2777" stroke-width="3" />
+            <circle cx="76" cy="82" r="3.5" fill="#9d174d" />
+            <circle cx="104" cy="82" r="3.5" fill="#9d174d" />
             <AnimalEyes y={54} spread={18} mood={mood()} />
             <AnimalMouth cy={94} mood={mood()} />
           </g>
@@ -170,37 +236,46 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'mouse':
         return (
           <g>
-            <circle cx="32" cy="34" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <circle cx="32" cy="34" r="14" fill="#fbcfe8" />
-            <circle cx="108" cy="34" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <circle cx="108" cy="34" r="14" fill="#fbcfe8" />
-            <ellipse cx="70" cy="76" rx="38" ry="34" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
+            <SimpleBody
+              bodyColor="#cbd5e1"
+              stroke="#475569"
+              bellyColor="#f8fafc"
+              pawColor="#fbcfe8"
+              tailPath="M128 176 Q166 178 164 148"
+            />
+            <circle cx="52" cy="34" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <circle cx="52" cy="34" r="14" fill="#fbcfe8" />
+            <circle cx="128" cy="34" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <circle cx="128" cy="34" r="14" fill="#fbcfe8" />
+            <ellipse cx="90" cy="76" rx="38" ry="34" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
             <AnimalEyes y={66} spread={16} mood={mood()} />
-            <circle cx="70" cy="78" r="6" fill="#fb7185" />
+            <circle cx="90" cy="78" r="6" fill="#fb7185" />
             <AnimalMouth cy={90} mood={mood()} />
           </g>
         );
       case 'panda':
         return (
           <g>
-            <circle cx="34" cy="32" r="15" fill="#0f172a" />
-            <circle cx="106" cy="32" r="15" fill="#0f172a" />
-            <circle cx="70" cy="70" r="44" fill="#ffffff" stroke="#0f172a" stroke-width="3.5" />
-            <ellipse cx="50" cy="60" rx="13" ry="15" transform="rotate(-15 50 60)" fill="#0f172a" />
-            <ellipse cx="90" cy="60" rx="13" ry="15" transform="rotate(15 90 60)" fill="#0f172a" />
+            <SimpleBody bodyColor="#ffffff" stroke="#0f172a" bellyColor="#f8fafc" pawColor="#0f172a" />
+            <circle cx="54" cy="32" r="15" fill="#0f172a" />
+            <circle cx="126" cy="32" r="15" fill="#0f172a" />
+            <circle cx="90" cy="70" r="44" fill="#ffffff" stroke="#0f172a" stroke-width="3.5" />
+            <ellipse cx="70" cy="60" rx="13" ry="15" transform="rotate(-15 70 60)" fill="#0f172a" />
+            <ellipse cx="110" cy="60" rx="13" ry="15" transform="rotate(15 110 60)" fill="#0f172a" />
             <AnimalEyes y={60} spread={20} mood={mood()} dark />
-            <ellipse cx="70" cy="74" rx="8" ry="5.5" fill="#0f172a" />
+            <ellipse cx="90" cy="74" rx="8" ry="5.5" fill="#0f172a" />
             <AnimalMouth cy={88} mood={mood()} />
           </g>
         );
       case 'frog':
         return (
           <g>
-            <circle cx="44" cy="40" r="16" fill="#22c55e" stroke="#15803d" stroke-width="3" />
-            <circle cx="96" cy="40" r="16" fill="#22c55e" stroke="#15803d" stroke-width="3" />
-            <circle cx="44" cy="40" r="10" fill="#ffffff" />
-            <circle cx="96" cy="40" r="10" fill="#ffffff" />
-            <ellipse cx="70" cy="76" rx="46" ry="34" fill="#4ade80" stroke="#15803d" stroke-width="3.5" />
+            <SimpleBody bodyColor="#22c55e" stroke="#15803d" bellyColor="#bbf7d0" />
+            <circle cx="64" cy="40" r="16" fill="#22c55e" stroke="#15803d" stroke-width="3" />
+            <circle cx="116" cy="40" r="16" fill="#22c55e" stroke="#15803d" stroke-width="3" />
+            <circle cx="64" cy="40" r="10" fill="#ffffff" />
+            <circle cx="116" cy="40" r="10" fill="#ffffff" />
+            <ellipse cx="90" cy="76" rx="46" ry="34" fill="#4ade80" stroke="#15803d" stroke-width="3.5" />
             <AnimalEyes y={40} spread={26} mood={mood()} />
             <AnimalMouth cy={82} mood={mood()} />
           </g>
@@ -208,11 +283,17 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'dog':
         return (
           <g>
-            <ellipse cx="26" cy="66" rx="14" ry="28" transform="rotate(15 26 66)" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <ellipse cx="114" cy="66" rx="14" ry="28" transform="rotate(-15 114 66)" fill="#92400e" stroke="#451a03" stroke-width="3" />
-            <circle cx="70" cy="68" r="42" fill="#f59e0b" stroke="#92400e" stroke-width="3.5" />
-            <ellipse cx="70" cy="82" rx="22" ry="18" fill="#fef3c7" />
-            <ellipse cx="70" cy="74" rx="8" ry="6" fill="#1e293b" />
+            <SimpleBody
+              bodyColor="#f59e0b"
+              stroke="#92400e"
+              bellyColor="#fef3c7"
+              tailPath="M128 168 Q158 148 154 126"
+            />
+            <ellipse cx="46" cy="66" rx="14" ry="28" transform="rotate(15 46 66)" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <ellipse cx="134" cy="66" rx="14" ry="28" transform="rotate(-15 134 66)" fill="#92400e" stroke="#451a03" stroke-width="3" />
+            <circle cx="90" cy="68" r="42" fill="#f59e0b" stroke="#92400e" stroke-width="3.5" />
+            <ellipse cx="90" cy="82" rx="22" ry="18" fill="#fef3c7" />
+            <ellipse cx="90" cy="74" rx="8" ry="6" fill="#1e293b" />
             <AnimalEyes y={56} spread={18} mood={mood()} />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
@@ -220,76 +301,97 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'cat':
         return (
           <g>
-            <polygon points="30,52 34,20 58,38" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round" />
-            <polygon points="110,52 106,20 82,38" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round" />
-            <ellipse cx="70" cy="72" rx="42" ry="36" fill="#fdba74" stroke="#9a3412" stroke-width="3.5" />
-            <line x1="20" y1="74" x2="42" y2="76" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
-            <line x1="20" y1="84" x2="42" y2="82" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
-            <line x1="120" y1="74" x2="98" y2="76" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
-            <line x1="120" y1="84" x2="98" y2="82" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
+            <SimpleBody
+              bodyColor="#fdba74"
+              stroke="#9a3412"
+              bellyColor="#fff7ed"
+              tailPath="M128 172 Q164 166 158 122"
+            />
+            <polygon points="50,52 54,20 78,38" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round" />
+            <polygon points="130,52 126,20 102,38" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round" />
+            <ellipse cx="90" cy="72" rx="42" ry="36" fill="#fdba74" stroke="#9a3412" stroke-width="3.5" />
+            <line x1="40" y1="74" x2="62" y2="76" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="40" y1="84" x2="62" y2="82" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="140" y1="74" x2="118" y2="76" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="140" y1="84" x2="118" y2="82" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round" />
             <AnimalEyes y={62} spread={18} mood={mood()} />
-            <polygon points="65,73 75,73 70,79" fill="#fb7185" />
+            <polygon points="85,73 95,73 90,79" fill="#fb7185" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'squirrel':
         return (
           <g>
-            <path d="M98 92 C134 86 138 30 106 24 C90 22 86 48 96 66" fill="#b45309" stroke="#451a03" stroke-width="3" />
-            <polygon points="40,42 44,18 58,34" fill="#d97706" stroke="#78350f" stroke-width="3" />
-            <polygon points="94,42 90,18 76,34" fill="#d97706" stroke="#78350f" stroke-width="3" />
-            <circle cx="67" cy="70" r="38" fill="#d97706" stroke="#78350f" stroke-width="3.5" />
-            <ellipse cx="67" cy="82" rx="22" ry="18" fill="#fef3c7" />
+            <path d="M114 176 C172 166 176 74 134 62 C110 56 106 96 122 126" fill="#b45309" stroke="#451a03" stroke-width="3.5" />
+            <SimpleBody bodyColor="#d97706" stroke="#78350f" bellyColor="#fef3c7" />
+            <polygon points="60,42 64,18 78,34" fill="#d97706" stroke="#78350f" stroke-width="3" />
+            <polygon points="114,42 110,18 96,34" fill="#d97706" stroke="#78350f" stroke-width="3" />
+            <circle cx="87" cy="70" r="38" fill="#d97706" stroke="#78350f" stroke-width="3.5" />
+            <ellipse cx="87" cy="82" rx="22" ry="18" fill="#fef3c7" />
             <AnimalEyes y={58} spread={16} mood={mood()} />
-            <circle cx="67" cy="72" r="5" fill="#451a03" />
+            <circle cx="87" cy="72" r="5" fill="#451a03" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'elephant':
         return (
           <g>
-            <ellipse cx="22" cy="68" rx="20" ry="32" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <ellipse cx="118" cy="68" rx="20" ry="32" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <circle cx="70" cy="66" r="40" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
+            <SimpleBody bodyColor="#cbd5e1" stroke="#475569" bellyColor="#e2e8f0" />
+            <ellipse cx="42" cy="68" rx="20" ry="32" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <ellipse cx="138" cy="68" rx="20" ry="32" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <circle cx="90" cy="66" r="40" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
             <AnimalEyes y={56} spread={18} mood={mood()} />
-            <path d="M62 68 Q62 104 82 98 Q88 94 82 88" fill="none" stroke="#94a3b8" stroke-width="14" stroke-linecap="round" />
+            <path d="M82 68 Q82 104 102 98 Q108 94 102 88" fill="none" stroke="#94a3b8" stroke-width="14" stroke-linecap="round" />
             <AnimalMouth cy={90} mood={mood()} />
           </g>
         );
       case 'koala':
         return (
           <g>
-            <circle cx="24" cy="54" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <circle cx="24" cy="54" r="13" fill="#e2e8f0" />
-            <circle cx="116" cy="54" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
-            <circle cx="116" cy="54" r="13" fill="#e2e8f0" />
-            <circle cx="70" cy="70" r="40" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
+            <SimpleBody bodyColor="#cbd5e1" stroke="#475569" bellyColor="#f8fafc" />
+            <circle cx="44" cy="54" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <circle cx="44" cy="54" r="13" fill="#e2e8f0" />
+            <circle cx="136" cy="54" r="22" fill="#94a3b8" stroke="#475569" stroke-width="3" />
+            <circle cx="136" cy="54" r="13" fill="#e2e8f0" />
+            <circle cx="90" cy="70" r="40" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
             <AnimalEyes y={60} spread={18} mood={mood()} />
-            <ellipse cx="70" cy="72" rx="9" ry="13" fill="#1e293b" />
+            <ellipse cx="90" cy="72" rx="9" ry="13" fill="#1e293b" />
             <AnimalMouth cy={92} mood={mood()} />
           </g>
         );
       case 'seal':
         return (
           <g>
-            <ellipse cx="70" cy="72" rx="44" ry="40" fill="#64748b" stroke="#334155" stroke-width="3.5" />
-            <ellipse cx="70" cy="84" rx="24" ry="18" fill="#cbd5e1" />
+            <ellipse cx="90" cy="196" rx="54" ry="10" fill="rgba(0,0,0,0.22)" />
+            <ellipse cx="48" cy="176" rx="22" ry="11" transform="rotate(-18 48 176)" fill="#475569" stroke="#1e293b" stroke-width="3" />
+            <ellipse cx="132" cy="176" rx="22" ry="11" transform="rotate(18 132 176)" fill="#475569" stroke="#1e293b" stroke-width="3" />
+            <ellipse cx="90" cy="146" rx="44" ry="46" fill="#64748b" stroke="#334155" stroke-width="3.5" />
+            <ellipse cx="90" cy="152" rx="28" ry="34" fill="#cbd5e1" />
+            <ellipse cx="90" cy="72" rx="42" ry="38" fill="#64748b" stroke="#334155" stroke-width="3.5" />
+            <ellipse cx="90" cy="84" rx="24" ry="18" fill="#cbd5e1" />
             <AnimalEyes y={56} spread={18} mood={mood()} />
-            <circle cx="70" cy="74" r="6" fill="#0f172a" />
+            <circle cx="90" cy="74" r="6" fill="#0f172a" />
             <AnimalMouth cy={88} mood={mood()} />
           </g>
         );
       case 'giraffe':
         return (
           <g>
-            <line x1="54" y1="30" x2="48" y2="14" stroke="#b45309" stroke-width="4" stroke-linecap="round" />
-            <circle cx="48" cy="14" r="5" fill="#78350f" />
-            <line x1="86" y1="30" x2="92" y2="14" stroke="#b45309" stroke-width="4" stroke-linecap="round" />
-            <circle cx="92" cy="14" r="5" fill="#78350f" />
-            <ellipse cx="70" cy="68" rx="36" ry="42" fill="#facc15" stroke="#a16207" stroke-width="3.5" />
-            <circle cx="52" cy="44" r="6" fill="#b45309" />
-            <circle cx="88" cy="48" r="5" fill="#b45309" />
-            <ellipse cx="70" cy="88" rx="28" ry="18" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
+            <ellipse cx="90" cy="198" rx="46" ry="10" fill="rgba(0,0,0,0.22)" />
+            <rect x="74" y="96" width="32" height="52" fill="#facc15" stroke="#a16207" stroke-width="3" />
+            <ellipse cx="64" cy="190" rx="14" ry="10" fill="#78350f" />
+            <ellipse cx="116" cy="190" rx="14" ry="10" fill="#78350f" />
+            <ellipse cx="90" cy="158" rx="38" ry="36" fill="#facc15" stroke="#a16207" stroke-width="3.5" />
+            <circle cx="72" cy="152" r="8" fill="#b45309" />
+            <circle cx="106" cy="164" r="9" fill="#b45309" />
+            <line x1="74" y1="30" x2="68" y2="14" stroke="#b45309" stroke-width="4" stroke-linecap="round" />
+            <circle cx="68" cy="14" r="5" fill="#78350f" />
+            <line x1="106" y1="30" x2="112" y2="14" stroke="#b45309" stroke-width="4" stroke-linecap="round" />
+            <circle cx="112" cy="14" r="5" fill="#78350f" />
+            <ellipse cx="90" cy="68" rx="36" ry="42" fill="#facc15" stroke="#a16207" stroke-width="3.5" />
+            <circle cx="72" cy="44" r="6" fill="#b45309" />
+            <circle cx="108" cy="48" r="5" fill="#b45309" />
+            <ellipse cx="90" cy="88" rx="28" ry="18" fill="#fef08a" stroke="#a16207" stroke-width="2.5" />
             <AnimalEyes y={56} spread={16} mood={mood()} />
             <AnimalMouth cy={90} mood={mood()} />
           </g>
@@ -297,31 +399,40 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       case 'duck':
         return (
           <g>
-            <circle cx="70" cy="68" r="42" fill="#fde047" stroke="#ca8a04" stroke-width="3.5" />
+            <SimpleBody bodyColor="#fde047" stroke="#ca8a04" bellyColor="#fef9c3" pawColor="#f97316" wings />
+            <circle cx="90" cy="68" r="42" fill="#fde047" stroke="#ca8a04" stroke-width="3.5" />
             <AnimalEyes y={54} spread={18} mood={mood()} />
-            <ellipse cx="70" cy="78" rx="24" ry="12" fill="#f97316" stroke="#c2410c" stroke-width="2.5" />
+            <ellipse cx="90" cy="78" rx="24" ry="12" fill="#f97316" stroke="#c2410c" stroke-width="2.5" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'lion':
         return (
           <g>
-            <circle cx="70" cy="68" r="54" fill="#b45309" stroke="#78350f" stroke-width="3.5" stroke-dasharray="16 6" />
-            <circle cx="70" cy="68" r="38" fill="#fbbf24" stroke="#92400e" stroke-width="3" />
+            <SimpleBody
+              bodyColor="#fbbf24"
+              stroke="#92400e"
+              bellyColor="#fef3c7"
+              tailPath="M130 168 Q162 156 156 126"
+            />
+            <circle cx="90" cy="68" r="54" fill="#b45309" stroke="#78350f" stroke-width="3.5" stroke-dasharray="16 6" />
+            <circle cx="90" cy="68" r="38" fill="#fbbf24" stroke="#92400e" stroke-width="3" />
             <AnimalEyes y={58} spread={16} mood={mood()} />
-            <polygon points="64,70 76,70 70,77" fill="#78350f" />
+            <polygon points="84,70 96,70 90,77" fill="#78350f" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
       case 'fox':
         return (
           <g>
-            <polygon points="28,54 32,16 58,36" fill="#ea580c" stroke="#9a3412" stroke-width="3" />
-            <polygon points="112,54 108,16 82,36" fill="#ea580c" stroke="#9a3412" stroke-width="3" />
-            <path d="M26 68 Q70 26 114 68 L70 110 Z" fill="#f97316" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round" />
-            <path d="M36 74 Q70 84 104 74 L70 108 Z" fill="#ffffff" />
+            <path d="M120 172 Q168 164 162 120 Q140 120 126 146" fill="#f97316" stroke="#9a3412" stroke-width="3" />
+            <SimpleBody bodyColor="#f97316" stroke="#9a3412" bellyColor="#ffffff" pawColor="#1e293b" />
+            <polygon points="48,54 52,16 78,36" fill="#ea580c" stroke="#9a3412" stroke-width="3" />
+            <polygon points="132,54 128,16 102,36" fill="#ea580c" stroke="#9a3412" stroke-width="3" />
+            <path d="M46 68 Q90 26 134 68 L90 110 Z" fill="#f97316" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round" />
+            <path d="M56 74 Q90 84 124 74 L90 108 Z" fill="#ffffff" />
             <AnimalEyes y={60} spread={18} mood={mood()} />
-            <circle cx="70" cy="96" r="5" fill="#0f172a" />
+            <circle cx="90" cy="96" r="5" fill="#0f172a" />
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
@@ -329,13 +440,21 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
       default:
         return (
           <g>
-            <polygon points="44,34 36,12 56,28" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" />
-            <polygon points="96,34 104,12 84,28" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" />
-            <ellipse cx="70" cy="70" rx="44" ry="40" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3.5" />
-            <ellipse cx="70" cy="84" rx="28" ry="20" fill="#c4b5fd" />
+            <polygon points="46,120 14,96 28,146" fill="#f43f5e" stroke="#881337" stroke-width="3" stroke-linejoin="round" />
+            <polygon points="134,120 166,96 152,146" fill="#f43f5e" stroke="#881337" stroke-width="3" stroke-linejoin="round" />
+            <SimpleBody
+              bodyColor="#8b5cf6"
+              stroke="#4c1d95"
+              bellyColor="#fde047"
+              tailPath="M126 174 Q166 172 162 138"
+            />
+            <polygon points="64,34 56,12 76,28" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" />
+            <polygon points="116,34 124,12 104,28" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" />
+            <ellipse cx="90" cy="70" rx="44" ry="40" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3.5" />
+            <ellipse cx="90" cy="84" rx="28" ry="20" fill="#c4b5fd" />
             <AnimalEyes y={56} spread={18} mood={mood()} />
-            <circle cx="62" cy="74" r="3" fill="#4c1d95" />
-            <circle cx="78" cy="74" r="3" fill="#4c1d95" />
+            <circle cx="82" cy="74" r="3" fill="#4c1d95" />
+            <circle cx="98" cy="74" r="3" fill="#4c1d95" />
             <AnimalMouth cy={88} mood={mood()} />
           </g>
         );
@@ -343,8 +462,103 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
   };
 
   return (
-    <svg width={size()} height={size()} viewBox="0 0 140 124" aria-hidden="true">
+    <svg width={size()} height={size() * 1.15} viewBox="0 0 180 210" aria-hidden="true">
       {renderAnimal()}
+    </svg>
+  );
+}
+
+export function HabitatBackdrop(props: { kind: FeedHabitatKind }) {
+  const renderScene = () => {
+    switch (props.kind) {
+      case 'jungle':
+        return (
+          <g>
+            <rect width="800" height="600" fill="#15803d" opacity="0.35" />
+            <path d="M0 0 Q120 90 40 260" fill="none" stroke="#14532d" stroke-width="18" stroke-linecap="round" />
+            <path d="M800 0 Q680 110 760 280" fill="none" stroke="#14532d" stroke-width="18" stroke-linecap="round" />
+            <ellipse cx="70" cy="80" rx="90" ry="34" transform="rotate(24 70 80)" fill="#22c55e" opacity="0.7" />
+            <ellipse cx="730" cy="95" rx="90" ry="34" transform="rotate(-24 730 95)" fill="#22c55e" opacity="0.7" />
+            <ellipse cx="400" cy="540" rx="460" ry="120" fill="#166534" opacity="0.55" />
+          </g>
+        );
+      case 'river':
+      case 'pond':
+        return (
+          <g>
+            <ellipse cx="400" cy="500" rx="500" ry="180" fill="#0369a1" opacity="0.48" />
+            <ellipse cx="160" cy="460" rx="68" ry="22" fill="#22c55e" opacity="0.85" />
+            <ellipse cx="640" cy="480" rx="74" ry="24" fill="#22c55e" opacity="0.85" />
+            <path d="M220 420 Q280 410 340 420 M460 440 Q520 430 580 440" stroke="#bae6fd" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.6" />
+          </g>
+        );
+      case 'iceberg':
+      case 'coast':
+        return (
+          <g>
+            <polygon points="0,420 140,260 280,420" fill="#e0f2fe" opacity="0.65" />
+            <polygon points="540,420 680,240 820,420" fill="#bae6fd" opacity="0.65" />
+            <rect x="0" y="420" width="800" height="180" fill="#0284c7" opacity="0.45" />
+            <ellipse cx="400" cy="490" rx="340" ry="70" fill="#f0f9ff" opacity="0.85" />
+          </g>
+        );
+      case 'bamboo':
+        return (
+          <g>
+            {[70, 140, 660, 730].map((x) => (
+              <g>
+                <rect x={x} y="0" width="22" height="600" fill="#16a34a" opacity="0.65" />
+                <line x1={x} y1="140" x2={x + 22} y2="140" stroke="#14532d" stroke-width="5" />
+                <line x1={x} y1="300" x2={x + 22} y2="300" stroke="#14532d" stroke-width="5" />
+              </g>
+            ))}
+            <ellipse cx="400" cy="540" rx="460" ry="110" fill="#15803d" opacity="0.55" />
+          </g>
+        );
+      case 'savanna':
+        return (
+          <g>
+            <circle cx="670" cy="110" r="64" fill="#fef08a" opacity="0.85" />
+            <rect x="90" y="190" width="24" height="260" fill="#78350f" opacity="0.7" />
+            <ellipse cx="102" cy="180" rx="110" ry="38" fill="#15803d" opacity="0.75" />
+            <ellipse cx="400" cy="540" rx="480" ry="130" fill="#ca8a04" opacity="0.45" />
+          </g>
+        );
+      case 'volcano':
+        return (
+          <g>
+            <polygon points="60,520 220,240 340,520" fill="#4c1d95" opacity="0.55" />
+            <polygon points="480,520 630,210 770,520" fill="#581c87" opacity="0.55" />
+            <ellipse cx="630" cy="212" rx="34" ry="12" fill="#f97316" />
+            <ellipse cx="400" cy="550" rx="460" ry="110" fill="#1e1b4b" opacity="0.55" />
+          </g>
+        );
+      case 'garden':
+      case 'meadow':
+      case 'backyard':
+      case 'barn':
+      case 'livingroom':
+      case 'forest':
+      default:
+        return (
+          <g>
+            <circle cx="680" cy="100" r="52" fill="#fef08a" opacity="0.8" />
+            <ellipse cx="160" cy="110" rx="68" ry="26" fill="#ffffff" opacity="0.45" />
+            <ellipse cx="440" cy="90" rx="84" ry="30" fill="#ffffff" opacity="0.38" />
+            <ellipse cx="400" cy="540" rx="500" ry="135" fill="#15803d" opacity="0.45" />
+          </g>
+        );
+    }
+  };
+
+  return (
+    <svg
+      class="feed-habitat-svg"
+      viewBox="0 0 800 600"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      {renderScene()}
     </svg>
   );
 }
@@ -496,7 +710,6 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
             <ellipse cx="50" cy="30" rx="18" ry="6" fill="#f8fafc" />
           </g>
         );
-      // Decoys
       case 'boot':
         return (
           <g>
@@ -546,10 +759,10 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
 export function FeedAnimalsTileArt() {
   return (
     <svg viewBox="0 0 180 130" width="100%" height="100%" aria-hidden="true">
-      <g transform="translate(10, 6) scale(0.88)">
-        <AnimalArt animalId="monkey" mood="happy" size={115} />
+      <g transform="translate(8, 2) scale(0.58)">
+        <AnimalArt animalId="monkey" mood="happy" size={180} />
       </g>
-      <g transform="translate(110, 36) scale(0.58)">
+      <g transform="translate(114, 34) scale(0.58)">
         <OrderItemArt itemId="banana" size={100} />
       </g>
     </svg>

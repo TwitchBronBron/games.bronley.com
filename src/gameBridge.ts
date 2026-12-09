@@ -196,24 +196,32 @@ function buildNavUrl(params: { game?: SceneName | null; world?: number | null; l
 
 function pushNavState(
   state: Record<string, unknown>,
-  params: { game?: SceneName | null; world?: number | null; level?: number | null }
+  params: { game?: SceneName | null; world?: number | null; level?: number | null },
+  replace = false
 ) {
   if (typeof window === 'undefined') return;
-  window.history.pushState(state, '', buildNavUrl(params));
+  if (replace) {
+    window.history.replaceState(state, '', buildNavUrl(params));
+  } else {
+    window.history.pushState(state, '', buildNavUrl(params));
+  }
 }
 
 export function openBubbleWorld(worldId: number, fromPopState = false) {
+  const wasLevels = bubbleScreen() === 'levels';
   setSelectedBubbleWorldId(worldId);
   setBubbleScreen('levels');
   if (!fromPopState) {
     pushNavState(
       { scene: SceneName.BubblePopScene, bubbleScreen: 'levels', worldId },
-      { game: SceneName.BubblePopScene, world: worldId }
+      { game: SceneName.BubblePopScene, world: worldId },
+      wasLevels
     );
   }
 }
 
 export function startBubbleLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = bubbleScreen() === 'play';
   const level = getBubbleLevel(levelId);
   setSelectedBubbleWorldId(level.worldId);
   setSelectedBubbleLevelId(level.id);
@@ -230,7 +238,8 @@ export function startBubbleLevel(levelId: number, fromPopState = false) {
         worldId: level.worldId,
         levelId: level.id,
       },
-      { game: SceneName.BubblePopScene, world: level.worldId, level: level.id }
+      { game: SceneName.BubblePopScene, world: level.worldId, level: level.id },
+      wasPlaying
     );
   }
 
@@ -280,17 +289,20 @@ export function backToBubbleWorlds(fromPopState = false) {
 }
 
 export function openShapeWorld(worldId: number, fromPopState = false) {
+  const wasLevels = shapeScreen() === 'levels';
   setSelectedWorldId(worldId);
   setShapeScreen('levels');
   if (!fromPopState) {
     pushNavState(
       { scene: SceneName.ShapeRepairScene, shapeScreen: 'levels', worldId },
-      { game: SceneName.ShapeRepairScene, world: worldId }
+      { game: SceneName.ShapeRepairScene, world: worldId },
+      wasLevels
     );
   }
 }
 
 export function startShapeLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = shapeScreen() === 'play';
   const level = getShapeLevel(levelId);
   setSelectedWorldId(level.worldId);
   setSelectedLevelId(level.id);
@@ -310,7 +322,8 @@ export function startShapeLevel(levelId: number, fromPopState = false) {
         worldId: level.worldId,
         levelId: level.id,
       },
-      { game: SceneName.ShapeRepairScene, world: level.worldId, level: level.id }
+      { game: SceneName.ShapeRepairScene, world: level.worldId, level: level.id },
+      wasPlaying
     );
   }
 
@@ -392,6 +405,7 @@ export function backToShapeWorlds(fromPopState = false) {
 }
 
 export function startOrderLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = orderScreen() === 'play';
   const level = getOrderLevel(levelId);
   setSelectedOrderLevelId(level.id);
   setPauseMenuOpen(false);
@@ -402,7 +416,8 @@ export function startOrderLevel(levelId: number, fromPopState = false) {
   if (!fromPopState) {
     pushNavState(
       { scene: SceneName.MemoryOrderScene, orderScreen: 'play', levelId: level.id },
-      { game: SceneName.MemoryOrderScene, level: level.id }
+      { game: SceneName.MemoryOrderScene, level: level.id },
+      wasPlaying
     );
   }
 }
@@ -433,6 +448,7 @@ export function backToOrderLevels(fromPopState = false) {
 }
 
 export function startFeedLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = feedScreen() === 'play';
   const level = getFeedLevel(levelId);
   setSelectedFeedLevelId(level.id);
   setPauseMenuOpen(false);
@@ -443,7 +459,8 @@ export function startFeedLevel(levelId: number, fromPopState = false) {
   if (!fromPopState) {
     pushNavState(
       { scene: SceneName.FeedAnimalsScene, feedScreen: 'play', levelId: level.id },
-      { game: SceneName.FeedAnimalsScene, level: level.id }
+      { game: SceneName.FeedAnimalsScene, level: level.id },
+      wasPlaying
     );
   }
 }

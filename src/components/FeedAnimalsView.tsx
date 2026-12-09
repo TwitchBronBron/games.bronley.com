@@ -11,7 +11,7 @@ import {
   startFeedLevel,
 } from '../gameBridge';
 import { FEED_FOODS, FEED_LEVELS, getFeedLevel } from '../feedLevels';
-import { AnimalArt, type AnimalMood, FeedFoodArt } from './FeedArt';
+import { AnimalArt, type AnimalMood, FeedFoodArt, HabitatBackdrop } from './FeedArt';
 
 function shuffleFoods(ids: string[]): string[] {
   const arr = [...ids];
@@ -96,12 +96,17 @@ export function FeedAnimalsView() {
   const isNearAnimal = (clientX: number, clientY: number) => {
     if (!animalRef) return false;
     const r = animalRef.getBoundingClientRect();
-    const pad = 36;
+    // Account for the upward finger offset (-54px) and target the head/mouth region
+    const foodX = clientX;
+    const foodY = clientY - 54;
+    const padX = 28;
+    const mouthTop = r.top - 24;
+    const mouthBottom = r.top + r.height * 0.72;
     return (
-      clientX >= r.left - pad &&
-      clientX <= r.right + pad &&
-      clientY >= r.top - pad &&
-      clientY <= r.bottom + pad
+      foodX >= r.left - padX &&
+      foodX <= r.right + padX &&
+      foodY >= mouthTop &&
+      foodY <= mouthBottom
     );
   };
 
@@ -181,8 +186,8 @@ export function FeedAnimalsView() {
     setDragging(null);
     if (mood() === 'open') setMood('idle');
 
-    // Either tapped (not moved far -> toss straight in) OR dragged onto the animal!
-    if (!d.moved || isNearAnimal(e.clientX, e.clientY)) {
+    // Require dragging to the animal's mouth (no tap-to-toss)
+    if (d.moved && isNearAnimal(e.clientX, e.clientY)) {
       feedAttempt(d.foodId);
     }
   };
@@ -253,6 +258,7 @@ export function FeedAnimalsView() {
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
             >
+              <HabitatBackdrop kind={lvl().habitatKind} />
               <header class="order-play-header">
                 <div class="order-play-badge">
                   {lvl().levelNumber}. {lvl().animalName} · {lvl().habitat}
@@ -298,28 +304,32 @@ export function FeedAnimalsView() {
                       {feedbackText()}
                     </div>
                   </Show>
-                  <AnimalArt animalId={lvl().animalId} mood={mood()} size={172} />
+                  <AnimalArt animalId={lvl().animalId} mood={mood()} size={184} />
                 </div>
               </div>
 
-              <section class="feed-tray" aria-label="Snack Tray">
+              <section class={`feed-tray feed-tray--${lvl().trayStyle}`} aria-label="Snack Tray">
                 <div class="feed-tray-hint">
-                  Drag to {lvl().animalName}'s mouth or tap to toss!
+                  Drag {FEED_FOODS[wantedFood()]?.label ?? wantedFood()} to {lvl().animalName}'s mouth!
                 </div>
                 <div class="feed-tray-grid">
                   <For each={trayItems()}>
-                    {(foodId) => (
-                      <button
-                        type="button"
-                        class="feed-food-btn"
-                        onPointerDown={(e) => handlePointerDown(foodId, e)}
-                      >
-                        <FeedFoodArt foodId={foodId} size={58} />
-                        <span class="feed-food-label">
-                          {FEED_FOODS[foodId]?.label ?? foodId}
-                        </span>
-                      </button>
-                    )}
+                    {(foodId) => {
+                      const isBeingDragged = () =>
+                        dragging()?.moved && dragging()?.foodId === foodId;
+                      return (
+                        <button
+                          type="button"
+                          class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
+                          onPointerDown={(e) => handlePointerDown(foodId, e)}
+                        >
+                          <FeedFoodArt foodId={foodId} size={58} />
+                          <span class="feed-food-label">
+                            {FEED_FOODS[foodId]?.label ?? foodId}
+                          </span>
+                        </button>
+                      );
+                    }}
                   </For>
                 </div>
               </section>
@@ -330,10 +340,10 @@ export function FeedAnimalsView() {
                     class="feed-drag-ghost"
                     style={{
                       left: `${d().x}px`,
-                      top: `${d().y}px`,
+                      top: `${d().y - 54}px`,
                     }}
                   >
-                    <FeedFoodArt foodId={d().foodId} size={76} />
+                    <FeedFoodArt foodId={d().foodId} size={116} />
                   </div>
                 )}
               </Show>
