@@ -85,41 +85,19 @@ body,
 }
 
 .game-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: clamp(1rem, 3vw, 1.75rem);
-  width: 100%;
-  max-width: 960px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
-}
-
-.game-grid::-webkit-scrollbar,
-.worlds-grid::-webkit-scrollbar,
-.order-level-grid::-webkit-scrollbar {
-  height: 8px;
-}
-
-.game-grid::-webkit-scrollbar-thumb,
-.worlds-grid::-webkit-scrollbar-thumb,
-.order-level-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.55);
-  border-radius: 999px;
-}
-
-.game-grid .game-card {
-  flex: 0 0 clamp(210px, 64vw, 270px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  width: min(100%, 920px);
 }
 
 @media (max-width: 520px) {
+  .game-grid {
+    grid-template-columns: 1fr;
+    width: min(100%, 290px);
+  }
   .game-card__art {
-    max-height: 200px;
+    max-height: 180px;
   }
 }
 
@@ -875,23 +853,17 @@ body,
 }
 
 .worlds-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: clamp(0.9rem, 3vw, 1.5rem);
-  width: 100%;
-  max-width: 1040px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.85rem, 3vw, 1.5rem);
+  width: min(100%, 640px);
 }
 
-.worlds-grid .world-card {
-  flex: 0 0 clamp(200px, 60vw, 250px);
+@media (max-width: 480px) {
+  .worlds-grid {
+    grid-template-columns: 1fr;
+    width: min(100%, 320px);
+  }
 }
 
 .world-card {
@@ -1602,23 +1574,10 @@ body,
 }
 
 .order-level-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
+  width: min(100%, 960px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   gap: 1rem;
-  width: 100%;
-  max-width: 1120px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
-}
-
-.order-level-grid .order-level-card {
-  flex: 0 0 clamp(172px, 50vw, 210px);
 }
 
 .order-level-card {
@@ -2012,14 +1971,4 @@ body,
   color: #ffffff;
 }
 
-.carousel-swipe-hint {
-  margin: -0.35rem 0 0;
-  padding: 0.3rem 0.9rem;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.24);
-  border: 2px solid rgba(255, 255, 255, 0.55);
-  color: #ffffff;
-  font-size: 0.88rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-}
+
