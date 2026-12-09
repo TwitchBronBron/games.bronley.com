@@ -21,6 +21,7 @@ import {
   openBubbleWorld,
   openShapeWorld,
   orderScreen,
+  feedScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
@@ -28,6 +29,7 @@ import {
   selectedBubbleWorldId,
   selectedLevelId,
   selectedOrderLevelId,
+  selectedFeedLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -40,8 +42,10 @@ import {
   shapeTimerMs,
   startBubbleLevel,
   startOrderLevel,
+  startFeedLevel,
   startShapeLevel,
   backToOrderLevels,
+  backToFeedLevels,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -50,10 +54,14 @@ import {
 import { getShapeLevel, getWorldLevels, SHAPE_LEVELS, SHAPE_WORLDS } from './shapeLevels';
 import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } from './bubbleLevels';
 import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
+import { FEED_LEVELS, getFeedLevel } from './feedLevels';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
+import { FeedAnimalsTileArt } from './components/FeedArt';
+import { FeedAnimalsView } from './components/FeedAnimalsView';
 import BubblePopScene from './scenes/BubblePopScene';
 import MemoryOrderScene from './scenes/MemoryOrderScene';
+import FeedAnimalsScene from './scenes/FeedAnimalsScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import './App.css';
@@ -62,6 +70,7 @@ const VALID_GAMES = new Set<string>([
   SceneName.BubblePopScene,
   SceneName.ShapeRepairScene,
   SceneName.MemoryOrderScene,
+  SceneName.FeedAnimalsScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -361,6 +370,7 @@ export default function App() {
     game.scene.add(SceneName.ShapeRepairScene, ShapeRepairScene);
     game.scene.add(SceneName.BubblePopScene, BubblePopScene);
     game.scene.add(SceneName.MemoryOrderScene, MemoryOrderScene);
+    game.scene.add(SceneName.FeedAnimalsScene, FeedAnimalsScene);
 
     phaserGame = game;
     registerGame(game);
@@ -467,6 +477,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Memory Order</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--feed"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.FeedAnimalsScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'feed',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <FeedAnimalsTileArt />
+              </div>
+              <span class="game-card__label">Feed Animals</span>
+            </button>
           </section>
 
 
@@ -510,7 +541,8 @@ export default function App() {
           const isPlaying = () =>
             (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
-            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play');
+            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
+            (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -618,16 +650,30 @@ export default function App() {
           devMode() &&
           ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
-            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play'))
+            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
+            (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play'))
         }
       >
         {(() => {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
+          const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const currentId = () =>
-            isBubble() ? selectedBubbleLevelId() : isOrder() ? selectedOrderLevelId() : selectedLevelId();
+            isBubble()
+              ? selectedBubbleLevelId()
+              : isOrder()
+                ? selectedOrderLevelId()
+                : isFeed()
+                  ? selectedFeedLevelId()
+                  : selectedLevelId();
           const maxId = () =>
-            isBubble() ? BUBBLE_LEVELS.length : isOrder() ? ORDER_LEVELS.length : SHAPE_LEVELS.length;
+            isBubble()
+              ? BUBBLE_LEVELS.length
+              : isOrder()
+                ? ORDER_LEVELS.length
+                : isFeed()
+                  ? FEED_LEVELS.length
+                  : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
@@ -637,6 +683,10 @@ export default function App() {
               const l = getOrderLevel(currentId());
               return `${l.levelNumber} · ${l.title}`;
             }
+            if (isFeed()) {
+              const l = getFeedLevel(currentId());
+              return `${l.levelNumber} · ${l.animalName}`;
+            }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
           };
@@ -645,6 +695,7 @@ export default function App() {
             if (next === currentId()) return;
             if (isBubble()) startBubbleLevel(next);
             else if (isOrder()) startOrderLevel(next);
+            else if (isFeed()) startFeedLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -678,11 +729,13 @@ export default function App() {
         {(() => {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
+          const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
           const sWorld = () => SHAPE_WORLDS.find((w) => w.id === sLevel().worldId) ?? SHAPE_WORLDS[0];
           const oLevel = () => getOrderLevel(selectedOrderLevelId());
+          const fLevel = () => getFeedLevel(selectedFeedLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -699,14 +752,18 @@ export default function App() {
                       ? `${bWorld().emoji} ${bWorld().name}`
                       : isOrder()
                         ? `🧠 Memory Order`
-                        : `${sWorld().emoji} ${sWorld().name}`}
+                        : isFeed()
+                          ? `🍌 Feed the Animals`
+                          : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
                       ? `${bLevel().worldId}-${bLevel().levelNumber} · ${bLevel().title}`
                       : isOrder()
                         ? `Level ${oLevel().levelNumber} · ${oLevel().title}`
-                        : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                        : isFeed()
+                          ? `Level ${fLevel().levelNumber} · ${fLevel().animalName}`
+                          : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -717,13 +774,25 @@ export default function App() {
                       <Show
                         when={isOrder()}
                         fallback={
-                          <div class="side-nav-obj-text side-nav-obj-text--full">
-                            <StarGoalRow
-                              threeStar={sLevel().starTimes[0]}
-                              twoStar={sLevel().starTimes[1]}
-                              compact
-                            />
-                          </div>
+                          <Show
+                            when={isFeed()}
+                            fallback={
+                              <div class="side-nav-obj-text side-nav-obj-text--full">
+                                <StarGoalRow
+                                  threeStar={sLevel().starTimes[0]}
+                                  twoStar={sLevel().starTimes[1]}
+                                  compact
+                                />
+                              </div>
+                            }
+                          >
+                            <div class="side-nav-obj-text side-nav-obj-text--full">
+                              <span>{fLevel().habitat}</span>
+                              <span class="side-nav-obj-sub">
+                                Feed {fLevel().cravings.length} snacks
+                              </span>
+                            </div>
+                          </Show>
                         }
                       >
                         <div class="side-nav-obj-text side-nav-obj-text--full">
@@ -788,6 +857,8 @@ export default function App() {
                         startBubbleLevel(selectedBubbleLevelId());
                       } else if (isOrder()) {
                         startOrderLevel(selectedOrderLevelId());
+                      } else if (isFeed()) {
+                        startFeedLevel(selectedFeedLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -804,6 +875,8 @@ export default function App() {
                         backToBubbleLevels();
                       } else if (isOrder()) {
                         backToOrderLevels();
+                      } else if (isFeed()) {
+                        backToFeedLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1340,6 +1413,10 @@ export default function App() {
         <MemoryOrderView />
       </Show>
 
+      <Show when={activeScene() === SceneName.FeedAnimalsScene}>
+        <FeedAnimalsView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1354,7 +1431,14 @@ export default function App() {
           >
             <Show
               when={tile().info.variant === 'order'}
-              fallback={<img src={tile().info.image} alt="" draggable={false} />}
+              fallback={
+                <Show
+                  when={tile().info.variant === 'feed'}
+                  fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                >
+                  <FeedAnimalsTileArt />
+                </Show>
+              }
             >
               <MemoryOrderTileArt />
             </Show>

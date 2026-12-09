@@ -25,6 +25,14 @@ import {
   saveOrderLevelResult,
   type OrderLevelProgress,
 } from './orderLevels';
+import {
+  calculateFeedStars,
+  FEED_LEVELS,
+  getFeedLevel,
+  loadFeedProgress,
+  saveFeedLevelResult,
+  type FeedLevelProgress,
+} from './feedLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -47,8 +55,16 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed';
   image: string;
+}
+
+export interface FeedLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export interface OrderLevelResult {
@@ -124,6 +140,13 @@ const [selectedOrderLevelId, setSelectedOrderLevelId] = createSignal<number>(1);
 const [orderProgress, setOrderProgress] = createSignal<Record<number, OrderLevelProgress>>(loadOrderProgress());
 const [orderLevelResult, setOrderLevelResult] = createSignal<OrderLevelResult | null>(null);
 const [orderPlayKey, setOrderPlayKey] = createSignal<number>(0);
+
+// Feed the Animals state
+const [feedScreen, setFeedScreen] = createSignal<'levels' | 'play'>('levels');
+const [selectedFeedLevelId, setSelectedFeedLevelId] = createSignal<number>(1);
+const [feedProgress, setFeedProgress] = createSignal<Record<number, FeedLevelProgress>>(loadFeedProgress());
+const [feedLevelResult, setFeedLevelResult] = createSignal<FeedLevelResult | null>(null);
+const [feedPlayKey, setFeedPlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -409,6 +432,47 @@ export function backToOrderLevels(fromPopState = false) {
   }
 }
 
+export function startFeedLevel(levelId: number, fromPopState = false) {
+  const level = getFeedLevel(levelId);
+  setSelectedFeedLevelId(level.id);
+  setPauseMenuOpen(false);
+  setFeedLevelResult(null);
+  setFeedPlayKey((k) => k + 1);
+  setFeedScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.FeedAnimalsScene, feedScreen: 'play', levelId: level.id },
+      { game: SceneName.FeedAnimalsScene, level: level.id }
+    );
+  }
+}
+
+export function completeFeedLevel(misses: number) {
+  const level = getFeedLevel(selectedFeedLevelId());
+  const stars = calculateFeedStars(misses);
+  const { progress, isNewBest } = saveFeedLevelResult(level.id, stars, misses);
+  setFeedProgress(progress);
+  setFeedLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < FEED_LEVELS.length,
+  });
+}
+
+export function backToFeedLevels(fromPopState = false) {
+  setFeedLevelResult(null);
+  setFeedScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.FeedAnimalsScene, feedScreen: 'levels' },
+      { game: SceneName.FeedAnimalsScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -451,6 +515,18 @@ export function restoreFromUrl(search: string) {
       startOrderLevel(levelParam, true);
     } else {
       backToOrderLevels(true);
+    }
+    return;
+  }
+
+  if (game === SceneName.FeedAnimalsScene) {
+    if (activeScene() !== SceneName.FeedAnimalsScene) {
+      launchScene(SceneName.FeedAnimalsScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= FEED_LEVELS.length) {
+      startFeedLevel(levelParam, true);
+    } else {
+      backToFeedLevels(true);
     }
     return;
   }
@@ -498,6 +574,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setShapeLevelResult(null);
     setBubbleLevelResult(null);
     setOrderLevelResult(null);
+    setFeedLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -509,6 +586,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setBubbleScreen('worlds');
     } else if (scene === SceneName.MemoryOrderScene) {
       setOrderScreen('levels');
+    } else if (scene === SceneName.FeedAnimalsScene) {
+      setFeedScreen('levels');
     }
     setActiveScene(scene);
 
@@ -543,12 +622,15 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setShapeReadyOpen(false);
     setShapeLevelResult(null);
     setOrderLevelResult(null);
+    setFeedLevelResult(null);
     if (scene === SceneName.ShapeRepairScene) {
       setShapeScreen('worlds');
     } else if (scene === SceneName.BubblePopScene) {
       setBubbleScreen('worlds');
     } else if (scene === SceneName.MemoryOrderScene) {
       setOrderScreen('levels');
+    } else if (scene === SceneName.FeedAnimalsScene) {
+      setFeedScreen('levels');
     }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
@@ -603,6 +685,11 @@ export {
   orderProgress,
   orderLevelResult,
   orderPlayKey,
+  feedScreen,
+  selectedFeedLevelId,
+  feedProgress,
+  feedLevelResult,
+  feedPlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,

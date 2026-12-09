@@ -2,5 +2,6 @@ export enum SceneName {
     TitleScene = 'TitleScene',
     ShapeRepairScene = 'ShapeRepairScene',
     BubblePopScene = 'BubblePopScene',
-    MemoryOrderScene = 'MemoryOrderScene'
+    MemoryOrderScene = 'MemoryOrderScene',
+    FeedAnimalsScene = 'FeedAnimalsScene'
 };

@@ -139,6 +139,13 @@ body,
     0 18px 30px rgba(0, 30, 60, 0.25);
 }
 
+.game-card--feed {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  box-shadow:
+    0 10px 0 #15803d,
+    0 18px 30px rgba(0, 30, 60, 0.25);
+}
+
 .game-card:hover {
   transform: translateY(-4px) scale(1.02);
 }
@@ -657,6 +664,10 @@ body,
 
 .hero-zoom-tile--order {
   background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+}
+
+.hero-zoom-tile--feed {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
 }
 
 .hero-zoom-tile img,
@@ -1972,3 +1983,205 @@ body,
 }
 
 
+
+/* Feed the Animals Game */
+.feed-levels-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4.8rem 1.2rem 2.2rem;
+  background: linear-gradient(160deg, #16a34a 0%, #22c55e 52%, #facc15 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.feed-play-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: max(3.9rem, calc(env(safe-area-inset-top) + 3.2rem)) 0.75rem max(0.9rem, env(safe-area-inset-bottom));
+  gap: clamp(0.45rem, 1.4dvh, 0.85rem);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.feed-belly-wrap {
+  width: min(100%, 420px);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.feed-belly-label {
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.feed-belly-bar {
+  flex: 1;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.feed-belly-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fde047, #4ade80);
+  transition: width 0.25s ease;
+}
+
+.feed-stage {
+  flex: 1;
+  width: min(100%, 720px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 0;
+}
+
+.feed-thought-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  border: 4px solid #1e293b;
+  border-radius: 999px;
+  padding: 0.35rem 1rem 0.35rem 0.85rem;
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.2);
+}
+
+.feed-thought-title {
+  font-weight: 900;
+  color: #475569;
+  font-size: 0.92rem;
+}
+
+.feed-thought-name {
+  font-weight: 900;
+  color: #0f172a;
+  font-size: 1.05rem;
+}
+
+.feed-animal-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+}
+
+.feed-animal-wrap.mood-open {
+  transform: scale(1.08);
+}
+
+.feed-animal-wrap.mood-happy {
+  animation: orderPopIn 0.35s ease;
+}
+
+.feed-animal-wrap.mood-yuck {
+  animation: orderShake 0.35s ease;
+}
+
+.feed-reaction-pill {
+  position: absolute;
+  top: -12px;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.95rem;
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.feed-reaction-pill.is-good {
+  background: #16a34a;
+}
+
+.feed-reaction-pill.is-bad {
+  background: #ef4444;
+}
+
+.feed-tray {
+  width: min(100%, 860px);
+  margin-top: auto;
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  padding: 0.65rem 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.feed-tray-hint {
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.92rem;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.feed-tray-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.45rem, 1.5vw, 0.75rem);
+}
+
+.feed-food-btn {
+  appearance: none;
+  width: clamp(74px, 18vw, 106px);
+  min-height: clamp(82px, 12dvh, 102px);
+  border: 3px solid #ffffff;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 0.35rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.2);
+}
+
+.feed-food-btn:active {
+  cursor: grabbing;
+  transform: scale(0.95);
+}
+
+.feed-food-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.feed-drag-ghost {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, -50%) scale(1.12);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.28));
+}
