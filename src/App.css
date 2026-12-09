@@ -25,17 +25,25 @@ body,
 }
 
 .app-shell {
+  --audit-bar-h: 0px;
   position: relative;
   width: 100%;
   height: 100dvh;
   overflow: hidden;
 }
 
+.app-shell.has-audit-bar {
+  --audit-bar-h: calc(52px + env(safe-area-inset-bottom, 0px));
+}
+
 .game-canvas-host {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--audit-bar-h);
   width: 100%;
-  height: 100%;
+  height: calc(100% - var(--audit-bar-h));
 }
 
 .title-overlay {
@@ -1418,19 +1426,19 @@ body,
 
 .audit-level-bar {
   position: fixed;
-  left: 50%;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--audit-bar-h);
+  padding: 0 0.75rem env(safe-area-inset-bottom, 0px);
   z-index: 45;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.35rem;
-  border-radius: 999px;
-  background: rgba(15, 55, 95, 0.72);
-  border: 2px solid rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(4px);
-  pointer-events: none;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #0f375f;
+  border-top: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.22);
 }
 
 .audit-level-bar__btn {
@@ -1673,7 +1681,10 @@ body,
 
 .order-play-screen {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--audit-bar-h);
   z-index: 14;
   display: flex;
   flex-direction: column;
@@ -2001,7 +2012,10 @@ body,
 
 .feed-play-screen {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--audit-bar-h);
   z-index: 14;
   display: flex;
   flex-direction: column;

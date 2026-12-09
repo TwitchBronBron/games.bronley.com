@@ -337,6 +337,13 @@ export default function App() {
   let phaserGame: Phaser.Game | null = null;
   const [aboutOpen, setAboutOpen] = createSignal(false);
 
+  const showAuditBar = () =>
+    devMode() &&
+    ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
+      (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
+      (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
+      (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play'));
+
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
     const initialScene =
@@ -345,6 +352,8 @@ export default function App() {
         : SceneName.TitleScene;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const initW = gameContainer.clientWidth || window.innerWidth;
+    const initH = gameContainer.clientHeight || window.innerHeight;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: gameContainer,
@@ -355,8 +364,8 @@ export default function App() {
         mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
       },
       scale: {
-        width: Math.round(window.innerWidth * dpr),
-        height: Math.round(window.innerHeight * dpr),
+        width: Math.round(initW * dpr),
+        height: Math.round(initH * dpr),
         mode: Phaser.Scale.NONE,
         zoom: 1 / dpr,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -383,21 +392,28 @@ export default function App() {
     const onPopState = () => {
       handleBrowserBack();
     };
-    const onWindowResize = () => {
-      game.scale.resize(Math.round(window.innerWidth * dpr), Math.round(window.innerHeight * dpr));
+    const resizeToContainer = () => {
+      const w = gameContainer.clientWidth || window.innerWidth;
+      const h = gameContainer.clientHeight || window.innerHeight;
+      game.scale.resize(Math.round(w * dpr), Math.round(h * dpr));
     };
     window.addEventListener('popstate', onPopState);
-    window.addEventListener('resize', onWindowResize);
+    window.addEventListener('resize', resizeToContainer);
+
+    createEffect(() => {
+      showAuditBar();
+      requestAnimationFrame(resizeToContainer);
+    });
 
     onCleanup(() => {
       window.removeEventListener('popstate', onPopState);
-      window.removeEventListener('resize', onWindowResize);
+      window.removeEventListener('resize', resizeToContainer);
       game.destroy(true);
     });
   });
 
   return (
-    <div class="app-shell">
+    <div class="app-shell" classList={{ 'has-audit-bar': showAuditBar() }}>
       <div id="game" ref={gameContainer} class="game-canvas-host" />
 
       <Show when={activeScene() === SceneName.TitleScene}>
@@ -645,15 +661,7 @@ export default function App() {
       </Show>
 
       {/* Level Audit Bar (Prev / Next) — shown when Developer Mode is ON */}
-      <Show
-        when={
-          devMode() &&
-          ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
-            (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
-            (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
-            (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play'))
-        }
-      >
+      <Show when={showAuditBar()}>
         {(() => {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
