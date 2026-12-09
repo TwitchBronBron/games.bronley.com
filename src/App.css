@@ -2266,22 +2266,15 @@ body,
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.34));
 }
 
-.feed-animal-wrap.mood-eating {
-  animation: feedChewBody 0.2s ease-in-out infinite alternate;
-}
-
-@keyframes feedChewBody {
-  0% { transform: scale(1.04, 0.96) translateY(3px); }
-  100% { transform: scale(0.97, 1.05) translateY(-4px); }
-}
-
 .feed-mouth-chomp {
+  transform-box: fill-box;
+  transform-origin: center;
   animation: feedChompJaw 0.16s ease-in-out infinite alternate;
 }
 
 @keyframes feedChompJaw {
-  0% { transform: scaleY(0.25); }
-  100% { transform: scaleY(1.1); }
+  0% { transform: scaleY(0.18) scaleX(1.06); }
+  100% { transform: scaleY(1.22) scaleX(0.95); }
 }
 
 .feed-chomp-burst {
