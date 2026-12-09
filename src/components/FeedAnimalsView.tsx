@@ -55,14 +55,17 @@ export function FeedAnimalsView() {
 
   let animalRef: HTMLDivElement | undefined;
   let moodTimer: number | undefined;
+  let happyTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
 
   const clearTimers = () => {
     if (moodTimer !== undefined) window.clearTimeout(moodTimer);
+    if (happyTimer !== undefined) window.clearTimeout(happyTimer);
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
     if (winTimer !== undefined) window.clearTimeout(winTimer);
     moodTimer = undefined;
+    happyTimer = undefined;
     feedbackTimer = undefined;
     winTimer = undefined;
   };
@@ -119,20 +122,26 @@ export function FeedAnimalsView() {
     if (foodId === wanted) {
       const next = idx + 1;
       setBitesFed(next);
-      setMood('happy');
+      setMood('eating');
       setFeedbackKind('good');
       setFeedbackText(lvl.chompWord);
 
       if (moodTimer !== undefined) window.clearTimeout(moodTimer);
-      moodTimer = window.setTimeout(() => setMood('idle'), 650);
+      if (happyTimer !== undefined) window.clearTimeout(happyTimer);
+      moodTimer = window.setTimeout(() => {
+        setMood('happy');
+        if (next < lvl.cravings.length) {
+          happyTimer = window.setTimeout(() => setMood('idle'), 380);
+        }
+      }, 620);
 
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 850);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 950);
 
       if (next >= lvl.cravings.length) {
         winTimer = window.setTimeout(() => {
           completeFeedLevel(misses());
-        }, 550);
+        }, 950);
       } else {
         // Reshuffle tray slightly on later levels for fun variety
         const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
@@ -303,6 +312,13 @@ export function FeedAnimalsView() {
                   <Show when={feedbackText()}>
                     <div class={`feed-reaction-pill is-${feedbackKind()}`}>
                       {feedbackText()}
+                    </div>
+                  </Show>
+                  <Show when={mood() === 'eating'}>
+                    <div class="feed-chomp-burst" aria-hidden="true">
+                      <span class="feed-crumb c1">✨</span>
+                      <span class="feed-crumb c2">💛</span>
+                      <span class="feed-crumb c3">✨</span>
                     </div>
                   </Show>
                   <AnimalArt animalId={lvl().animalId} mood={mood()} size={184} />

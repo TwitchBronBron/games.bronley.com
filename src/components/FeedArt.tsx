@@ -2,7 +2,7 @@ import { Show } from 'solid-js';
 import type { FeedHabitatKind } from '../feedLevels';
 import { OrderItemArt } from './OrderItemArt';
 
-export type AnimalMood = 'idle' | 'open' | 'happy' | 'yuck';
+export type AnimalMood = 'idle' | 'open' | 'eating' | 'happy' | 'yuck';
 
 function AnimalMouth(props: { cx?: number; cy: number; mood: AnimalMood; dark?: boolean }) {
   const cx = () => props.cx ?? 90;
@@ -13,6 +13,14 @@ function AnimalMouth(props: { cx?: number; cy: number; mood: AnimalMood; dark?: 
       <g>
         <ellipse cx={cx()} cy={cy() + 4} rx="18" ry="16" fill="#991b1b" stroke={stroke()} stroke-width="3" />
         <ellipse cx={cx()} cy={cy() + 13} rx="10" ry="6" fill="#fb7185" />
+      </g>
+    );
+  }
+  if (props.mood === 'eating') {
+    return (
+      <g class="feed-mouth-chomp" style={{ 'transform-origin': `${cx()}px ${cy() + 4}px` }}>
+        <ellipse cx={cx()} cy={cy() + 4} rx="15" ry="11" fill="#991b1b" stroke={stroke()} stroke-width="3" />
+        <ellipse cx={cx()} cy={cy() + 9} rx="8" ry="4.5" fill="#fb7185" />
       </g>
     );
   }
@@ -54,7 +62,7 @@ function AnimalEyes(props: { y?: number; mood: AnimalMood; spread?: number; dark
   const y = () => props.y ?? 58;
   const sp = () => props.spread ?? 18;
   const col = () => (props.dark ? '#ffffff' : '#0f172a');
-  if (props.mood === 'happy') {
+  if (props.mood === 'happy' || props.mood === 'eating') {
     return (
       <g>
         <path d={`M${90 - sp() - 7} ${y()} Q${90 - sp()} ${y() - 9} ${90 - sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />

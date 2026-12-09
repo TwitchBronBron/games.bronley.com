@@ -2265,3 +2265,46 @@ body,
   pointer-events: none;
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.34));
 }
+
+.feed-animal-wrap.mood-eating {
+  animation: feedChewBody 0.2s ease-in-out infinite alternate;
+}
+
+@keyframes feedChewBody {
+  0% { transform: scale(1.04, 0.96) translateY(3px); }
+  100% { transform: scale(0.97, 1.05) translateY(-4px); }
+}
+
+.feed-mouth-chomp {
+  animation: feedChompJaw 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes feedChompJaw {
+  0% { transform: scaleY(0.25); }
+  100% { transform: scaleY(1.1); }
+}
+
+.feed-chomp-burst {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.feed-crumb {
+  position: absolute;
+  font-size: 1.35rem;
+  animation: feedCrumbFly 0.6s ease-out forwards;
+}
+
+.feed-crumb.c1 { --dx: -54px; --dy: -38px; }
+.feed-crumb.c2 { --dx: 0px; --dy: -62px; }
+.feed-crumb.c3 { --dx: 54px; --dy: -38px; }
+
+@keyframes feedCrumbFly {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25); opacity: 0; }
+}
