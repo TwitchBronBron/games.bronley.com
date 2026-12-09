@@ -468,6 +468,7 @@ export default function App() {
               <span class="game-card__label">Memory Order</span>
             </button>
           </section>
+          <div class="carousel-swipe-hint" aria-hidden="true">Swipe for more →</div>
 
           <button
             type="button"
@@ -863,6 +864,7 @@ export default function App() {
               }}
             </For>
           </div>
+          <div class="carousel-swipe-hint" aria-hidden="true">Swipe for more →</div>
         </div>
       </Show>
 
@@ -1111,6 +1113,7 @@ export default function App() {
               }}
             </For>
           </div>
+          <div class="carousel-swipe-hint" aria-hidden="true">Swipe for more →</div>
         </div>
       </Show>
 

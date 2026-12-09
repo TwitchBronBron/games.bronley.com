@@ -189,6 +189,7 @@ export function MemoryOrderView() {
               }}
             </For>
           </div>
+          <div class="carousel-swipe-hint" aria-hidden="true">Swipe for more →</div>
         </div>
       </Show>
 
