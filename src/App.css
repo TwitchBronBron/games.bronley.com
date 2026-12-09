@@ -2143,7 +2143,7 @@ body,
   z-index: 0;
 }
 
-.feed-play-screen > *:not(.feed-habitat-svg):not(.feed-drag-ghost) {
+.feed-play-screen > *:not(.feed-habitat-svg):not(.feed-drag-ghost):not(.feed-fly-ghost) {
   position: relative;
   z-index: 1;
 }
