@@ -2082,19 +2082,34 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.16s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feed-animal-wrap.mood-idle {
+  animation: feedIdleBob 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes feedIdleBob {
+  0% { transform: translateY(0px) scale(1); }
+  100% { transform: translateY(-5px) scale(1.015); }
 }
 
 .feed-animal-wrap.mood-open {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .feed-animal-wrap.mood-happy {
-  animation: orderPopIn 0.35s ease;
+  animation: feedHappyHop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes feedHappyHop {
+  0% { transform: scale(1) translateY(0); }
+  45% { transform: scale(1.06, 0.96) translateY(-10px); }
+  100% { transform: scale(1) translateY(0); }
 }
 
 .feed-animal-wrap.mood-yuck {
-  animation: orderShake 0.35s ease;
+  animation: orderShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
 .feed-reaction-pill {
@@ -2300,4 +2315,28 @@ body,
 @keyframes feedCrumbFly {
   0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
   100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25); opacity: 0; }
+}
+
+.feed-fly-ghost {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.25);
+  opacity: 1;
+  transition:
+    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.28));
+}
+
+.feed-fly-ghost.is-eat.is-active {
+  transform: translate(-50%, -50%) scale(0.12);
+  opacity: 0;
+}
+
+.feed-fly-ghost.is-return.is-active {
+  transform: translate(-50%, -50%) scale(0.55);
+  opacity: 0.2;
 }

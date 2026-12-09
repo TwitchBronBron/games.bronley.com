@@ -50,7 +50,18 @@ export function FeedAnimalsView() {
     y: number;
     startX: number;
     startY: number;
+    originX: number;
+    originY: number;
     moved: boolean;
+  } | null>(null);
+  const [flyingFood, setFlyingFood] = createSignal<{
+    foodId: string;
+    x: number;
+    y: number;
+    toX: number;
+    toY: number;
+    kind: 'eat' | 'return';
+    active: boolean;
   } | null>(null);
 
   let animalRef: HTMLDivElement | undefined;
@@ -58,16 +69,19 @@ export function FeedAnimalsView() {
   let happyTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
+  let flyTimer: number | undefined;
 
   const clearTimers = () => {
     if (moodTimer !== undefined) window.clearTimeout(moodTimer);
     if (happyTimer !== undefined) window.clearTimeout(happyTimer);
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
     if (winTimer !== undefined) window.clearTimeout(winTimer);
+    if (flyTimer !== undefined) window.clearTimeout(flyTimer);
     moodTimer = undefined;
     happyTimer = undefined;
     feedbackTimer = undefined;
     winTimer = undefined;
+    flyTimer = undefined;
   };
 
   onCleanup(clearTimers);
@@ -166,13 +180,17 @@ export function FeedAnimalsView() {
   const handlePointerDown = (foodId: string, e: PointerEvent) => {
     if (bitesFed() >= currentLevel().cravings.length) return;
     e.preventDefault();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    setFlyingFood(null);
     setDragging({
       foodId,
       x: e.clientX,
       y: e.clientY,
       startX: e.clientX,
       startY: e.clientY,
+      originX: rect.left + rect.width / 2,
+      originY: rect.top + rect.height / 2,
       moved: false,
     });
   };
@@ -190,15 +208,50 @@ export function FeedAnimalsView() {
     }
   };
 
+  const launchFly = (
+    foodId: string,
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    kind: 'eat' | 'return'
+  ) => {
+    if (flyTimer !== undefined) window.clearTimeout(flyTimer);
+    setFlyingFood({ foodId, x: fromX, y: fromY, toX, toY, kind, active: false });
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setFlyingFood((f) => (f ? { ...f, active: true } : null));
+      });
+    });
+    flyTimer = window.setTimeout(() => {
+      setFlyingFood(null);
+    }, 250);
+  };
+
   const handlePointerUp = (e: PointerEvent) => {
     const d = dragging();
     if (!d) return;
     setDragging(null);
     if (mood() === 'open') setMood('idle');
 
-    // Require dragging to the animal's mouth (no tap-to-toss)
     if (d.moved && isNearAnimal(e.clientX, e.clientY)) {
+      const wanted = currentLevel().cravings[bitesFed()];
+      if (d.foodId === wanted && animalRef) {
+        const ar = animalRef.getBoundingClientRect();
+        launchFly(
+          d.foodId,
+          e.clientX,
+          e.clientY - 54,
+          ar.left + ar.width / 2,
+          ar.top + ar.height * 0.42,
+          'eat'
+        );
+      } else {
+        launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
+      }
       feedAttempt(d.foodId);
+    } else if (d.moved) {
+      launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
     }
   };
 
@@ -361,6 +414,20 @@ export function FeedAnimalsView() {
                     }}
                   >
                     <FeedFoodArt foodId={d().foodId} size={116} />
+                  </div>
+                )}
+              </Show>
+
+              <Show when={flyingFood()}>
+                {(f) => (
+                  <div
+                    class={`feed-fly-ghost is-${f().kind} ${f().active ? 'is-active' : ''}`}
+                    style={{
+                      left: `${f().active ? f().toX : f().x}px`,
+                      top: `${f().active ? f().toY : f().y}px`,
+                    }}
+                  >
+                    <FeedFoodArt foodId={f().foodId} size={116} />
                   </div>
                 )}
               </Show>
