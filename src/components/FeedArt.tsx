@@ -1,3 +1,4 @@
+import { Show } from 'solid-js';
 import type { FeedHabitatKind } from '../feedLevels';
 import { OrderItemArt } from './OrderItemArt';
 
@@ -567,13 +568,9 @@ const ORDER_ART_SHARED = new Set(['banana', 'watermelon', 'carrot', 'apple', 'co
 
 export function FeedFoodArt(props: { foodId: string; size?: number }) {
   const size = () => props.size ?? 62;
-  if (ORDER_ART_SHARED.has(props.foodId)) {
-    const mapped = props.foodId === 'cheese' ? 'swiss' : props.foodId;
-    return <OrderItemArt itemId={mapped} size={size()} />;
-  }
 
-  const renderFood = () => {
-    switch (props.foodId) {
+  const renderFood = (id: string) => {
+    switch (id) {
       case 'honey':
         return (
           <g>
@@ -750,9 +747,19 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
   };
 
   return (
-    <svg width={size()} height={size()} viewBox="0 0 100 100" aria-hidden="true">
-      {renderFood()}
-    </svg>
+    <Show
+      when={ORDER_ART_SHARED.has(props.foodId)}
+      fallback={
+        <svg width={size()} height={size()} viewBox="0 0 100 100" aria-hidden="true">
+          {renderFood(props.foodId)}
+        </svg>
+      }
+    >
+      <OrderItemArt
+        itemId={props.foodId === 'cheese' ? 'swiss' : props.foodId}
+        size={size()}
+      />
+    </Show>
   );
 }
 

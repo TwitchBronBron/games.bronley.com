@@ -156,6 +156,7 @@ export function FeedAnimalsView() {
 
   const handlePointerDown = (foodId: string, e: PointerEvent) => {
     if (bitesFed() >= currentLevel().cravings.length) return;
+    e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     setDragging({
       foodId,
