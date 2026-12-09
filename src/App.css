@@ -93,11 +93,9 @@ body,
   width: 100%;
   max-width: 960px;
   overflow-x: auto;
-  overflow-y: visible;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 0.5rem 2.75rem 1.25rem 1.25rem;
+  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
 }
@@ -117,7 +115,6 @@ body,
 
 .game-grid .game-card {
   flex: 0 0 clamp(210px, 64vw, 270px);
-  scroll-snap-align: start;
 }
 
 @media (max-width: 520px) {
@@ -886,18 +883,15 @@ body,
   width: 100%;
   max-width: 1040px;
   overflow-x: auto;
-  overflow-y: visible;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 0.5rem 2.75rem 1.25rem 1.25rem;
+  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
 }
 
 .worlds-grid .world-card {
   flex: 0 0 clamp(200px, 60vw, 250px);
-  scroll-snap-align: start;
 }
 
 .world-card {
@@ -1616,18 +1610,15 @@ body,
   width: 100%;
   max-width: 1120px;
   overflow-x: auto;
-  overflow-y: visible;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 0.5rem 2.75rem 1.25rem 1.25rem;
+  padding: 1.1rem 2.75rem 2.25rem 1.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
 }
 
 .order-level-grid .order-level-card {
   flex: 0 0 clamp(172px, 50vw, 210px);
-  scroll-snap-align: start;
 }
 
 .order-level-card {
