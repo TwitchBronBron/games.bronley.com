@@ -8,53 +8,60 @@ function AnimalMouth(props: { cx?: number; cy: number; mood: AnimalMood; dark?: 
   const cx = () => props.cx ?? 90;
   const cy = () => props.cy;
   const stroke = () => (props.dark ? '#fef2f2' : '#1e293b');
-  if (props.mood === 'open') {
-    return (
-      <g>
-        <ellipse cx={cx()} cy={cy() + 4} rx="18" ry="16" fill="#991b1b" stroke={stroke()} stroke-width="3" />
-        <ellipse cx={cx()} cy={cy() + 13} rx="10" ry="6" fill="#fb7185" />
-      </g>
-    );
-  }
-  if (props.mood === 'eating') {
-    return (
-      <g class="feed-mouth-chomp" style={{ 'transform-origin': `${cx()}px ${cy() + 4}px` }}>
-        <ellipse cx={cx()} cy={cy() + 4} rx="15" ry="11" fill="#991b1b" stroke={stroke()} stroke-width="3" />
-        <ellipse cx={cx()} cy={cy() + 9} rx="8" ry="4.5" fill="#fb7185" />
-      </g>
-    );
-  }
-  if (props.mood === 'happy') {
-    return (
-      <path
-        d={`M${cx() - 16} ${cy() - 2} Q${cx()} ${cy() + 18} ${cx() + 16} ${cy() - 2} Z`}
-        fill="#ef4444"
-        stroke={stroke()}
-        stroke-width="3"
-        stroke-linejoin="round"
-      />
-    );
-  }
-  if (props.mood === 'yuck') {
-    return (
-      <path
-        d={`M${cx() - 15} ${cy() + 6} L${cx() - 6} ${cy()} L${cx()} ${cy() + 6} L${cx() + 6} ${cy()} L${cx() + 15} ${cy() + 6}`}
-        fill="none"
-        stroke={stroke()}
-        stroke-width="3.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    );
-  }
   return (
-    <path
-      d={`M${cx() - 12} ${cy()} Q${cx()} ${cy() + 11} ${cx() + 12} ${cy()}`}
-      fill="none"
-      stroke={stroke()}
-      stroke-width="3.5"
-      stroke-linecap="round"
-    />
+    <>
+      {(() => {
+        const m = props.mood;
+        if (m === 'open') {
+          return (
+            <g>
+              <ellipse cx={cx()} cy={cy() + 4} rx="18" ry="16" fill="#991b1b" stroke={stroke()} stroke-width="3" />
+              <ellipse cx={cx()} cy={cy() + 13} rx="10" ry="6" fill="#fb7185" />
+            </g>
+          );
+        }
+        if (m === 'eating') {
+          return (
+            <g class="feed-mouth-chomp">
+              <ellipse cx={cx()} cy={cy() + 4} rx="17" ry="14" fill="#991b1b" stroke={stroke()} stroke-width="3" />
+              <ellipse cx={cx()} cy={cy() + 11} rx="9" ry="5.5" fill="#fb7185" />
+            </g>
+          );
+        }
+        if (m === 'happy') {
+          return (
+            <path
+              d={`M${cx() - 16} ${cy() - 2} Q${cx()} ${cy() + 18} ${cx() + 16} ${cy() - 2} Z`}
+              fill="#ef4444"
+              stroke={stroke()}
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+          );
+        }
+        if (m === 'yuck') {
+          return (
+            <path
+              d={`M${cx() - 15} ${cy() + 6} L${cx() - 6} ${cy()} L${cx()} ${cy() + 6} L${cx() + 6} ${cy()} L${cx() + 15} ${cy() + 6}`}
+              fill="none"
+              stroke={stroke()}
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          );
+        }
+        return (
+          <path
+            d={`M${cx() - 12} ${cy()} Q${cx()} ${cy() + 11} ${cx() + 12} ${cy()}`}
+            fill="none"
+            stroke={stroke()}
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        );
+      })()}
+    </>
   );
 }
 
@@ -62,29 +69,36 @@ function AnimalEyes(props: { y?: number; mood: AnimalMood; spread?: number; dark
   const y = () => props.y ?? 58;
   const sp = () => props.spread ?? 18;
   const col = () => (props.dark ? '#ffffff' : '#0f172a');
-  if (props.mood === 'happy' || props.mood === 'eating') {
-    return (
-      <g>
-        <path d={`M${90 - sp() - 7} ${y()} Q${90 - sp()} ${y() - 9} ${90 - sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
-        <path d={`M${90 + sp() - 7} ${y()} Q${90 + sp()} ${y() - 9} ${90 + sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
-      </g>
-    );
-  }
-  if (props.mood === 'yuck') {
-    return (
-      <g>
-        <path d={`M${90 - sp() - 6} ${y() - 5} L${90 - sp() + 6} ${y() + 5} M${90 - sp() + 6} ${y() - 5} L${90 - sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
-        <path d={`M${90 + sp() - 6} ${y() - 5} L${90 + sp() + 6} ${y() + 5} M${90 + sp() + 6} ${y() - 5} L${90 + sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
-      </g>
-    );
-  }
   return (
-    <g>
-      <circle cx={90 - sp()} cy={y()} r="6.5" fill={col()} />
-      <circle cx={90 + sp()} cy={y()} r="6.5" fill={col()} />
-      <circle cx={90 - sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
-      <circle cx={90 + sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
-    </g>
+    <>
+      {(() => {
+        const m = props.mood;
+        if (m === 'happy' || m === 'eating') {
+          return (
+            <g>
+              <path d={`M${90 - sp() - 7} ${y()} Q${90 - sp()} ${y() - 9} ${90 - sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
+              <path d={`M${90 + sp() - 7} ${y()} Q${90 + sp()} ${y() - 9} ${90 + sp() + 7} ${y()}`} fill="none" stroke={col()} stroke-width="3.5" stroke-linecap="round" />
+            </g>
+          );
+        }
+        if (m === 'yuck') {
+          return (
+            <g>
+              <path d={`M${90 - sp() - 6} ${y() - 5} L${90 - sp() + 6} ${y() + 5} M${90 - sp() + 6} ${y() - 5} L${90 - sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
+              <path d={`M${90 + sp() - 6} ${y() - 5} L${90 + sp() + 6} ${y() + 5} M${90 + sp() + 6} ${y() - 5} L${90 + sp() - 6} ${y() + 5}`} stroke={col()} stroke-width="3" stroke-linecap="round" />
+            </g>
+          );
+        }
+        return (
+          <g>
+            <circle cx={90 - sp()} cy={y()} r="6.5" fill={col()} />
+            <circle cx={90 + sp()} cy={y()} r="6.5" fill={col()} />
+            <circle cx={90 - sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
+            <circle cx={90 + sp() - 2} cy={y() - 2} r="2.2" fill="#ffffff" />
+          </g>
+        );
+      })()}
+    </>
   );
 }
 
