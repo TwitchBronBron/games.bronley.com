@@ -607,17 +607,33 @@ export function FeedAnimalsView() {
       <Show when={feedScreen() === 'play' && goatReadyOpen()}>
         {(() => {
           const lvl = currentLevel;
+          const twoTarget = () => lvl().goatStarTargets?.[0] ?? 8;
+          const threeTarget = () => lvl().goatStarTargets?.[1] ?? 15;
           return (
             <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={lvl().animalName}>
               <div class="victory-card">
-                <div class="ready-badge">30s Goat Frenzy!</div>
-                <AnimalArt animalId={lvl().animalId} mood="happy" size={126} />
+                <div class="ready-badge">⏱ 30s</div>
+                <AnimalArt animalId={lvl().animalId} mood="happy" size={120} />
                 <h2 class="victory-title">{lvl().animalName}</h2>
-                <p class="order-result-misses">
-                  Eats EVERYTHING! Drag or flick fast!
-                  <br />
-                  2⭐ {lvl().goatStarTargets?.[0] ?? 8}+ · 3⭐ {lvl().goatStarTargets?.[1] ?? 15}+
-                </p>
+                <p class="order-result-misses">Feed Everything!</p>
+                <div class="star-goals-row">
+                  <div class="star-goal-pill">
+                    <span class="star-goal-pill__stars">
+                      <StarIcon earned size={20} />
+                      <StarIcon earned size={20} />
+                      <StarIcon earned size={20} />
+                    </span>
+                    <span class="star-goal-pill__time">{threeTarget()}+</span>
+                  </div>
+                  <div class="star-goal-pill">
+                    <span class="star-goal-pill__stars">
+                      <StarIcon earned size={20} />
+                      <StarIcon earned size={20} />
+                      <StarIcon earned={false} size={20} />
+                    </span>
+                    <span class="star-goal-pill__time">{twoTarget()}+</span>
+                  </div>
+                </div>
                 <div class="victory-actions">
                   <button
                     type="button"
