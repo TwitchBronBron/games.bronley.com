@@ -2250,9 +2250,26 @@ body,
   border-color: #fde68a;
 }
 
-.feed-food-btn.is-dragging {
-  opacity: 0.35;
+.feed-food-btn.is-dragging,
+.feed-food-btn.is-away {
+  opacity: 0;
+  pointer-events: none;
   transform: scale(0.92);
+}
+
+.feed-food-btn.is-respawning {
+  animation: feedSlotGrowIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes feedSlotGrowIn {
+  0% {
+    transform: scale(0.12);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .feed-tray-hint {

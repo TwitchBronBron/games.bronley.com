@@ -81,6 +81,7 @@ export function FeedAnimalsView() {
 
   const [activeDrags, setActiveDrags] = createSignal<DragState[]>([]);
   const [flyingFoods, setFlyingFoods] = createSignal<FlyState[]>([]);
+  const [respawningFoods, setRespawningFoods] = createSignal<Record<string, boolean>>({});
   let nextFlyId = 1;
 
   let animalRef: HTMLDivElement | undefined;
@@ -148,6 +149,7 @@ export function FeedAnimalsView() {
     setFeedbackText(null);
     setActiveDrags([]);
     setFlyingFoods([]);
+    setRespawningFoods({});
     goatCooldownUntil = 0;
     const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
     setTrayItems(shuffleFoods(uniqueFoods));
@@ -256,6 +258,17 @@ export function FeedAnimalsView() {
     }
   };
 
+  const triggerRespawn = (foodId: string) => {
+    setRespawningFoods((prev) => ({ ...prev, [foodId]: true }));
+    window.setTimeout(() => {
+      setRespawningFoods((prev) => {
+        const next = { ...prev };
+        delete next[foodId];
+        return next;
+      });
+    }, 240);
+  };
+
   const launchFly = (
     foodId: string,
     fromX: number,
@@ -274,6 +287,9 @@ export function FeedAnimalsView() {
     }
     window.setTimeout(() => {
       setFlyingFoods((prev) => prev.filter((f) => f.id !== id));
+      if (kind === 'eat') {
+        triggerRespawn(foodId);
+      }
     }, durationMs);
   };
 
@@ -562,12 +578,14 @@ export function FeedAnimalsView() {
                 <div class="feed-tray-grid">
                   <For each={trayItems()}>
                     {(foodId) => {
-                      const isBeingDragged = () =>
-                        activeDrags().some((d) => d.moved && d.foodId === foodId);
+                      const isAway = () =>
+                        activeDrags().some((d) => d.moved && d.foodId === foodId) ||
+                        flyingFoods().some((f) => f.foodId === foodId);
+                      const isRespawning = () => !!respawningFoods()[foodId];
                       return (
                         <button
                           type="button"
-                          class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
+                          class={`feed-food-btn ${isAway() ? 'is-away' : ''} ${isRespawning() ? 'is-respawning' : ''}`}
                           aria-label={FEED_FOODS[foodId]?.label ?? foodId}
                           onPointerDown={(e) => handlePointerDown(foodId, e)}
                         >
