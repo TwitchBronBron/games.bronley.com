@@ -55,10 +55,10 @@ function saveBaselineForLevel(levelId: number, shapes: Record<string, TreeSlotSh
 }
 
 function getBaselineDecorations(levelId: number): Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> {
-  // Levels 1 -> 2 -> 3 cumulatively build the same Christmas tree before Level 4 chops it down
-  if (levelId !== 2 && levelId !== 3) return [];
+  // Levels 1 -> 2 -> 3 cumulatively build the same Christmas tree; Level 4 shakes that same tree down!
+  if (levelId !== 2 && levelId !== 3 && levelId !== 4) return [];
   const saved = loadBaselineMap();
-  const priorIds = levelId === 2 ? [1] : [1, 2];
+  const priorIds = levelId === 2 ? [1] : levelId === 3 ? [1, 2] : [1, 2, 3];
   const result: Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> = [];
   for (const pid of priorIds) {
     const lvl = DECORATE_LEVELS.find((l) => l.id === pid);
@@ -95,13 +95,24 @@ export function DecorateView(): JSX.Element {
   const [activeDrag, setActiveDrag] = createSignal<ActiveDrag | null>(null);
   const [wrongSlotId, setWrongSlotId] = createSignal<string | null>(null);
 
-  // Bonus chop state (Level 4)
-  const [chopsDone, setChopsDone] = createSignal(0);
-  const [chopCoolingDown, setChopCoolingDown] = createSignal(false);
+  // Tree Destruction Boss state (Level 4)
+  interface FallingLoot {
+    uid: number;
+    emoji: string;
+    x: number;
+    y: number;
+    vy: number;
+  }
+  const [treeHealth, setTreeHealth] = createSignal(100);
+  const [savedCount, setSavedCount] = createSignal(0);
+  const [fallingLoot, setFallingLoot] = createSignal<FallingLoot[]>([]);
+  const [treeFallen, setTreeFallen] = createSignal(false);
+  const [wreckerX, setWreckerX] = createSignal(22);
 
   let stageEl: HTMLDivElement | undefined;
-  let chopTimer: number | undefined;
+  let bossRaf: number | undefined;
   let finishTimer: number | undefined;
+  let nextLootId = 1;
 
   function shuffleItems(slots: TreeSlot[]): TrayOrnament[] {
     const list: TrayOrnament[] = slots.map((s, idx) => ({
@@ -116,23 +127,91 @@ export function DecorateView(): JSX.Element {
     return list;
   }
 
+  const LOOT_EMOJIS = ['🎁', '🧸', '🍬', '⭐', '🔔', '🎁'];
+
+  function startTreeDestructionBoss() {
+    setTreeHealth(100);
+    setSavedCount(0);
+    setFallingLoot([]);
+    setTreeFallen(false);
+    setWreckerX(22);
+
+    const totalMs = 9500;
+    let elapsed = 0;
+    let spawnAccum = 0;
+    let last = performance.now();
+
+    const spawnLoot = (burst = false) => {
+      const count = burst ? 2 : 1;
+      const added: FallingLoot[] = Array.from({ length: count }, () => ({
+        uid: nextLootId++,
+        emoji: LOOT_EMOJIS[Math.floor(Math.random() * LOOT_EMOJIS.length)],
+        x: 16 + Math.random() * 68,
+        y: 18 + Math.random() * 20,
+        vy: 16 + Math.random() * 14,
+      }));
+      setFallingLoot((prev) => [...prev.slice(-10), ...added]);
+    };
+
+    spawnLoot(true);
+
+    const tick = (now: number) => {
+      if (decorateScreen() !== 'play' || !level().isChopBonus) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt * 1000;
+      spawnAccum += dt * 1000;
+
+      const hp = Math.max(0, 100 - (elapsed / totalMs) * 100);
+      setTreeHealth(hp);
+      setWreckerX(50 + Math.sin(elapsed / 420) * 30);
+
+      if (spawnAccum >= 620) {
+        spawnAccum = 0;
+        spawnLoot(false);
+      }
+
+      setFallingLoot((prev) =>
+        prev
+          .map((item) => ({ ...item, y: item.y + item.vy * dt }))
+          .filter((item) => item.y < 96)
+      );
+
+      if (elapsed >= totalMs) {
+        sfx.chop();
+        setTreeFallen(true);
+        const saved = savedCount();
+        const pseudoMisses = saved >= 8 ? 0 : saved >= 5 ? 1 : 3;
+        finishTimer = window.setTimeout(() => {
+          completeDecorateLevel(pseudoMisses);
+        }, 700);
+        return;
+      }
+
+      bossRaf = requestAnimationFrame(tick);
+    };
+
+    bossRaf = requestAnimationFrame(tick);
+  }
+
   createEffect(() => {
     const _k = decoratePlayKey();
     const lvl = level();
     if (decorateScreen() !== 'play') return;
-    clearTimeout(chopTimer);
+    if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
     clearTimeout(finishTimer);
     setPlacedShapes({});
     setTrayItems(shuffleItems(lvl.slots));
     setMisses(0);
     setActiveDrag(null);
     setWrongSlotId(null);
-    setChopsDone(0);
-    setChopCoolingDown(false);
+    if (lvl.isChopBonus) {
+      startTreeDestructionBoss();
+    }
   });
 
   onCleanup(() => {
-    clearTimeout(chopTimer);
+    if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
     clearTimeout(finishTimer);
   });
 
@@ -206,25 +285,33 @@ export function DecorateView(): JSX.Element {
     });
   });
 
-  function handleChopTap(index: number) {
-    if (chopCoolingDown()) return;
-    if (index !== chopsDone()) return;
-    const total = level().chopCount ?? 5;
-    sfx.chop();
-    const next = chopsDone() + 1;
-    setChopsDone(next);
+  function handleSaveLoot(uid: number) {
+    if (treeFallen()) return;
+    sfx.pop();
+    setSavedCount((c) => c + 1);
+    setFallingLoot((prev) => prev.filter((item) => item.uid !== uid));
+  }
 
-    if (next >= total) {
-      finishTimer = window.setTimeout(() => {
-        completeDecorateLevel(0);
-      }, 220);
-      return;
-    }
-
-    setChopCoolingDown(true);
-    chopTimer = window.setTimeout(() => {
-      setChopCoolingDown(false);
-    }, 450);
+  function handleBonkWrecker() {
+    if (treeFallen()) return;
+    sfx.bonk();
+    setFallingLoot((prev) => [
+      ...prev.slice(-9),
+      {
+        uid: nextLootId++,
+        emoji: '🎁',
+        x: 20 + Math.random() * 60,
+        y: 22,
+        vy: 15,
+      },
+      {
+        uid: nextLootId++,
+        emoji: '🎁',
+        x: 20 + Math.random() * 60,
+        y: 26,
+        vy: 18,
+      },
+    ]);
   }
 
   const remainingItems = createMemo(() => trayItems().filter((i) => !i.placed));
@@ -254,7 +341,7 @@ export function DecorateView(): JSX.Element {
                     <div class="decorate-level-num">{lvl.id}</div>
                     <div class="decorate-level-name">{lvl.title}</div>
                     <Show when={lvl.isChopBonus}>
-                      <span class="decorate-bonus-badge">Chop Bonus!</span>
+                      <span class="decorate-bonus-badge">Save Presents!</span>
                     </Show>
                     <div class="decorate-level-stars">
                       <For each={[1, 2, 3]}>
@@ -290,7 +377,7 @@ export function DecorateView(): JSX.Element {
             </Show>
             <Show when={level().isChopBonus}>
               <div class="decorate-progress-pill">
-                {chopsDone()} / {level().chopCount ?? 5}
+                🎁 Saved: {savedCount()}
               </div>
             </Show>
           </div>
@@ -371,39 +458,68 @@ export function DecorateView(): JSX.Element {
           </Show>
 
           <Show when={level().isChopBonus}>
-            <div class="decorate-chop-stage">
-              <div class="decorate-chop-tree-box">
-                <ChristmasTreeArt
-                  fallen
-                  chopsDone={chopsDone()}
-                  chopTotal={level().chopCount ?? 5}
-                  size={310}
-                />
-                <div class="decorate-chop-marks">
-                  <For each={Array.from({ length: level().chopCount ?? 5 })}>
-                    {(_, idx) => {
-                      const done = () => idx() < chopsDone();
-                      const active = () => idx() === chopsDone() && !chopCoolingDown();
-                      return (
-                        <button
-                          type="button"
-                          class={`decorate-chop-mark ${done() ? 'is-done' : ''} ${
-                            active() ? 'is-active' : ''
-                          }`}
-                          style={{ left: `${26 + idx() * 14}%`, top: '46%' }}
-                          disabled={!active()}
-                          onClick={() => handleChopTap(idx())}
-                          aria-label={`Chop mark ${idx() + 1}`}
-                        >
-                          {done() ? '✓' : '🪓'}
-                        </button>
-                      );
-                    }}
-                  </For>
+            <div class="decorate-destruction-stage">
+              <div class="decorate-tree-hp-wrap">
+                <span class="decorate-tree-hp-label">Tree Strength</span>
+                <div class="decorate-tree-hp-bar">
+                  <div class="decorate-tree-hp-fill" style={{ width: `${treeHealth()}%` }} />
                 </div>
               </div>
+
+              <div class={`decorate-destruction-arena ${treeFallen() ? 'is-fallen' : 'is-shaking'}`}>
+                <div class="decorate-tree-stage">
+                  <ChristmasTreeArt fallen={treeFallen()} size={treeFallen() ? 300 : 280} />
+                  <Show when={!treeFallen()}>
+                    <For each={baselineItems()}>
+                      {(base) => (
+                        <div
+                          class="decorate-slot decorate-slot--wobble"
+                          style={{ left: `${base.x}%`, top: `${base.y}%` }}
+                        >
+                          <DecorItemArt shape={base.shape} size={base.shape === 'star' ? 54 : 42} />
+                        </div>
+                      )}
+                    </For>
+                  </Show>
+                </div>
+
+                <Show when={!treeFallen()}>
+                  <button
+                    type="button"
+                    class="decorate-wrecker-btn"
+                    style={{ left: `${wreckerX()}%` }}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      handleBonkWrecker();
+                    }}
+                    aria-label="Bonk Tree Wrecker"
+                  >
+                    😈
+                  </button>
+                </Show>
+
+                <For each={fallingLoot()}>
+                  {(item) => (
+                    <button
+                      type="button"
+                      class="decorate-loot-btn"
+                      style={{ left: `${item.x}%`, top: `${item.y}%` }}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        handleSaveLoot(item.uid);
+                      }}
+                      aria-label="Save Present"
+                    >
+                      {item.emoji}
+                    </button>
+                  )}
+                </For>
+              </div>
+
               <div class="decorate-chop-hint">
-                {chopCoolingDown() ? 'Nice chop! Get ready for the next spot...' : 'Tap the glowing axe mark slowly!'}
+                {treeFallen()
+                  ? 'Timber!! The tree fell—great job saving the presents!'
+                  : 'Tap falling 🎁 presents & ornaments! Bonk 😈 for bonus gifts!'}
               </div>
             </div>
           </Show>
@@ -427,10 +543,10 @@ export function DecorateView(): JSX.Element {
             {(res) => (
               <LevelCompleteModal
                 stars={res().stars}
-                title={level().isChopBonus ? 'Tree Chopped!' : 'Tree Decorated!'}
+                title={level().isChopBonus ? 'Presents Saved!' : 'Tree Decorated!'}
                 subtitle={
                   level().isChopBonus
-                    ? 'Cleanly chopped and ready for a fresh tree!'
+                    ? `Tree destroyed! Saved ${savedCount()} presents & ornaments!`
                     : res().misses === 0
                       ? 'Perfect placement — zero misses!'
                       : `${res().misses} ${res().misses === 1 ? 'miss' : 'misses'}`
