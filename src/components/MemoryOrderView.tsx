@@ -13,6 +13,7 @@ import {
 import { getOrderLevel, ORDER_ITEMS, ORDER_LEVELS } from '../orderLevels';
 import { LevelCompleteModal } from './LevelCompleteModal';
 import { OrderItemArt } from './OrderItemArt';
+import { sfx } from '../sfx';
 
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
@@ -109,11 +110,13 @@ export function MemoryOrderView() {
 
   const handleReadyNow = () => {
     clearTimers();
+    sfx.whoosh();
     setPhase('pick');
   };
 
   const handlePeek = () => {
     if (phase() !== 'pick') return;
+    sfx.whoosh();
     setMisses((m) => m + 1);
     setPhase('peeking');
     if (peekHandle !== undefined) window.clearTimeout(peekHandle);
@@ -129,6 +132,7 @@ export function MemoryOrderView() {
     if (idx >= lvl.sequence.length) return;
 
     if (lvl.sequence[idx] === itemId) {
+      sfx.pop();
       const nextCount = idx + 1;
       setPickedCount(nextCount);
       setJustFoundIdx(idx);
@@ -138,6 +142,7 @@ export function MemoryOrderView() {
         }, 380);
       }
     } else {
+      sfx.yuck();
       setMisses((m) => m + 1);
       setWrongId(itemId);
       if (wrongHandle !== undefined) window.clearTimeout(wrongHandle);

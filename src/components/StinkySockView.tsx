@@ -1,4 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { sfx } from '../sfx';
 import {
   backToSockLevels,
   completeSockLevel,
@@ -56,10 +57,20 @@ interface AttackWasher {
   hitFlash: boolean;
 }
 
-const HIDE_SPOTS = [
-  { id: 0, emoji: '🧺', label: 'Basket', x: 20, y: 66 },
-  { id: 1, emoji: '🍂', label: 'Leaves', x: 50, y: 66 },
-  { id: 2, emoji: '🪣', label: 'Mud Tub', x: 80, y: 66 },
+interface HideSpot {
+  id: number;
+  emoji: string;
+  label: string;
+  x: number;
+  y: number;
+  taken?: boolean;
+}
+
+const BASE_HIDE_SPOTS: HideSpot[] = [
+  { id: 0, emoji: '🌲', label: 'Tree', x: 18, y: 56 },
+  { id: 1, emoji: '👕', label: 'Stinky Shirt', x: 50, y: 58 },
+  { id: 2, emoji: '🪵', label: 'Fence', x: 82, y: 56 },
+  { id: 3, emoji: '👟', label: 'Stinky Shoe', x: 35, y: 68 },
 ];
 
 export function StinkySockView() {
@@ -78,6 +89,7 @@ export function StinkySockView() {
   const [hideTimeLeft, setHideTimeLeft] = createSignal(9.0);
   const [isHiddenBehindCover, setIsHiddenBehindCover] = createSignal(false);
   const [beamPhase, setBeamPhase] = createSignal<'off' | 'warn' | 'on'>('off');
+  const [hideSpots, setHideSpots] = createSignal<HideSpot[]>(BASE_HIDE_SPOTS.map((s) => ({ ...s })));
   // Boss: Run mode
   const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
   const [sockPos, setSockPos] = createSignal({ x: 50, y: 28 });
@@ -195,9 +207,11 @@ export function StinkySockView() {
     setHideBeamX(20);
     setIsHiddenBehindCover(false);
     setBeamPhase('off');
+    setHideSpots(BASE_HIDE_SPOTS.map((s) => ({ ...s, taken: false })));
 
     let last = performance.now();
     let elapsed = 0;
+    let lastSweptSpotId = -1;
 
     const tick = (now: number) => {
       if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'hide') {
@@ -211,13 +225,14 @@ export function StinkySockView() {
       // Move garment smoothly toward pointer target
       const sp = sockPos();
       const target = pointerTargetPct ?? sp;
-      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 12)));
-      const ny = Math.max(30, Math.min(86, sp.y + (target.y - sp.y) * Math.min(1, dt * 12)));
+      const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 12)));
+      const ny = Math.max(30, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 12)));
       setSockPos({ x: nx, y: ny });
 
-      // Generous physical cover hitbox behind the tall props
-      const behind = HIDE_SPOTS.some(
-        (spot) => Math.abs(nx - spot.x) < 16 && Math.abs(ny - spot.y) < 18
+      // Line-of-sight shadow occlusion: anywhere behind an active prop (below its y and within its shadow width)
+      const activeSpots = hideSpots().filter((s) => !s.taken);
+      const behind = activeSpots.some(
+        (spot) => ny >= spot.y - 6 && Math.abs(nx - spot.x) < 13
       );
       setIsHiddenBehindCover(behind);
 
@@ -230,11 +245,30 @@ export function StinkySockView() {
 
       // Gentle sweep when active
       const sweepT = Math.max(0, (inCycle - 2100) / 2200);
-      const bx = phase === 'on' ? 16 + sweepT * 68 : 16;
+      const bx = phase === 'on' ? 14 + sweepT * 72 : 14;
       setHideBeamX(bx);
+
+      // As the searchlight sweeps past a prop (and more than 1 remains), the washer cleans & takes a decoy away!
+      if (phase === 'on' && activeSpots.length > 1) {
+        const sweptSpot = activeSpots.find(
+          (spot) => spot.id !== lastSweptSpotId && Math.abs(bx - spot.x) < 4 && Math.abs(nx - spot.x) >= 13
+        );
+        if (sweptSpot) {
+          lastSweptSpotId = sweptSpot.id;
+          sfx.whoosh();
+          setHideSpots((prev) =>
+            prev.map((s) => (s.id === sweptSpot.id ? { ...s, taken: true } : s))
+          );
+          setFeedbackKind('good');
+          setFeedbackText(`🧼 Washer took ${sweptSpot.label}!`);
+          if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+        }
+      }
 
       // Only spot if beam is actively sweeping, garment is NOT behind tall cover, and inside beam
       if (phase === 'on' && !behind && ny > 28 && Math.abs(nx - bx) < 9 && !caughtFlash()) {
+        sfx.alarm();
         setMisses((m) => m + 1);
         setCaughtFlash(true);
         setFeedbackKind('bad');
@@ -311,6 +345,7 @@ export function StinkySockView() {
       );
 
       if (hit) {
+        sfx.alarm();
         setMisses((m) => m + 1);
         setCaughtFlash(true);
         setFeedbackKind('bad');
@@ -368,6 +403,7 @@ export function StinkySockView() {
 
   const handleHitWasher = (id: number) => {
     if (currentLevel().bossMode !== 'attack') return;
+    sfx.bonk();
     let allDefeated = false;
     setAttackWashers((prev) => {
       const next = prev.map((w) => {
@@ -437,6 +473,7 @@ export function StinkySockView() {
     const wanted = lvl.targets[idx];
 
     if (itemId === wanted) {
+      sfx.squish();
       const next = idx + 1;
       setStuffedCount(next);
       setSockState('stink');
@@ -455,6 +492,7 @@ export function StinkySockView() {
         }, 750);
       }
     } else {
+      sfx.yuck();
       setMisses((m) => m + 1);
       setSockState('fresh');
       setFeedbackKind('bad');
@@ -864,15 +902,22 @@ export function StinkySockView() {
                         <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={96} />
                       </div>
 
-                      {/* Cover obstacles in foreground */}
-                      <For each={HIDE_SPOTS}>
+                      {/* Cover obstacles in foreground (3D scenery props + shadow cone, no cards) */}
+                      <For each={hideSpots().filter((s) => !s.taken)}>
                         {(spot) => (
-                          <div
-                            class="sock-cover-prop"
-                            style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                          >
-                            <span class="sock-cover-emoji" aria-hidden="true">{spot.emoji}</span>
-                          </div>
+                          <>
+                            <div
+                              class="sock-cover-shadow"
+                              style={{ left: `${spot.x}%`, top: `${spot.y + 4}%` }}
+                              aria-hidden="true"
+                            />
+                            <div
+                              class="sock-cover-prop"
+                              style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                            >
+                              <span class="sock-cover-emoji" aria-hidden="true">{spot.emoji}</span>
+                            </div>
+                          </>
                         )}
                       </For>
                     </div>

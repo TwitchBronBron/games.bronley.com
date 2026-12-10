@@ -258,112 +258,25 @@ export function playExplosionSound(scene: Phaser.Scene) {
     noise.start(now);
 }
 
-let sharedAudioCtx: AudioContext | null = null;
-
-function getSharedAudioContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    const Ctor = window.AudioContext || (window as any).webkitAudioContext;
-    if (!Ctor) return null;
-    if (!sharedAudioCtx) {
-        sharedAudioCtx = new Ctor();
-    }
-    if (sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume().catch(() => {});
-    }
-    return sharedAudioCtx;
-}
+import { sfx } from './sfx';
 
 /**
  * Plays a playful munching/crunching sound (soft jaw thuds + sparse crackly snaps, not a clap).
  */
 export function playCrunchSound() {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    const base = ctx.currentTime;
-
-    [0, 0.14].forEach((offset, idx) => {
-        const t = base + offset;
-
-        // Soft muffled jaw chomp thud
-        const osc = ctx.createOscillator();
-        const oscGain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(195 - idx * 25, t);
-        osc.frequency.exponentialRampToValueAtTime(75, t + 0.085);
-        oscGain.gain.setValueAtTime(0.28, t);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-        osc.connect(oscGain);
-        oscGain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.095);
-
-        // Sparse crackly food-snap grains (not uniform clap noise)
-        const dur = 0.095;
-        const bufSize = Math.floor(ctx.sampleRate * dur);
-        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) {
-            const env = Math.sin((i / bufSize) * Math.PI);
-            ch[i] = Math.random() < 0.055 ? (Math.random() * 2 - 1) * env : 0;
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'bandpass';
-        hp.frequency.setValueAtTime(2400 + idx * 450, t);
-        hp.Q.setValueAtTime(0.9, t);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.55, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-        src.connect(hp);
-        hp.connect(gain);
-        gain.connect(ctx.destination);
-        src.start(t);
-    });
+    sfx.crunch();
 }
 
 /**
  * Plays a short goofy "yuck" buzz on wrong food.
  */
 export function playYuckSound() {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.25);
+    sfx.yuck();
 }
 
 /**
  * Plays a cheerful ascending victory fanfare when a level is completed.
  */
 export function playVictorySound() {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
-        const t = now + idx * 0.085;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.24, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === 3 ? 0.38 : 0.16));
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.4);
-    });
+    sfx.victory();
 }

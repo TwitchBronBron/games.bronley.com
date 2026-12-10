@@ -23,6 +23,7 @@ import {
   orderScreen,
   feedScreen,
   sockScreen,
+  decorateScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
@@ -32,6 +33,7 @@ import {
   selectedOrderLevelId,
   selectedFeedLevelId,
   selectedSockLevelId,
+  selectedDecorateLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -46,11 +48,13 @@ import {
   startOrderLevel,
   startFeedLevel,
   startSockLevel,
+  startDecorateLevel,
   startShapeLevel,
   backToOrderLevels,
   backToFeedLevels,
   backToSockLevels,
   backToSockWorlds,
+  backToDecorateLevels,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -61,6 +65,7 @@ import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } fr
 import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
 import { FEED_LEVELS, getFeedLevel } from './feedLevels';
 import { getSockLevel, SOCK_LEVELS } from './sockLevels';
+import { DECORATE_LEVELS, getDecorateLevel } from './decorateLevels';
 import { BackIcon, LevelCompleteModal } from './components/LevelCompleteModal';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
@@ -68,12 +73,16 @@ import { FeedAnimalsTileArt } from './components/FeedArt';
 import { FeedAnimalsView } from './components/FeedAnimalsView';
 import { StinkySockTileArt } from './components/SockArt';
 import { StinkySockView } from './components/StinkySockView';
+import { DecorateTileArt } from './components/DecorateArt';
+import { DecorateView } from './components/DecorateView';
 import BubblePopScene from './scenes/BubblePopScene';
 import MemoryOrderScene from './scenes/MemoryOrderScene';
 import FeedAnimalsScene from './scenes/FeedAnimalsScene';
 import StinkySockScene from './scenes/StinkySockScene';
+import DecorateScene from './scenes/DecorateScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
+import { installUiClickSfx } from './sfx';
 import './App.css';
 
 const VALID_GAMES = new Set<string>([
@@ -82,6 +91,7 @@ const VALID_GAMES = new Set<string>([
   SceneName.MemoryOrderScene,
   SceneName.FeedAnimalsScene,
   SceneName.StinkySockScene,
+  SceneName.DecorateScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -354,7 +364,8 @@ export default function App() {
       (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
       (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
       (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
-      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play'));
+      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
+      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play'));
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -393,6 +404,7 @@ export default function App() {
     game.scene.add(SceneName.MemoryOrderScene, MemoryOrderScene);
     game.scene.add(SceneName.FeedAnimalsScene, FeedAnimalsScene);
     game.scene.add(SceneName.StinkySockScene, StinkySockScene);
+    game.scene.add(SceneName.DecorateScene, DecorateScene);
 
     phaserGame = game;
     registerGame(game);
@@ -412,6 +424,7 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
     window.addEventListener('resize', resizeToContainer);
+    const uninstallUiSfx = installUiClickSfx();
 
     createEffect(() => {
       showAuditBar();
@@ -421,6 +434,7 @@ export default function App() {
     onCleanup(() => {
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('resize', resizeToContainer);
+      uninstallUiSfx();
       game.destroy(true);
     });
   });
@@ -548,6 +562,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Stinky Stuff</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--decorate"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.DecorateScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'decorate',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <DecorateTileArt />
+              </div>
+              <span class="game-card__label">Decorate!</span>
+            </button>
           </section>
 
 
@@ -593,7 +628,8 @@ export default function App() {
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
             (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
             (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
-            (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play');
+            (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
+            (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -705,6 +741,7 @@ export default function App() {
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const isSock = () => activeScene() === SceneName.StinkySockScene;
+          const isDecorate = () => activeScene() === SceneName.DecorateScene;
           const currentId = () =>
             isBubble()
               ? selectedBubbleLevelId()
@@ -714,7 +751,9 @@ export default function App() {
                   ? selectedFeedLevelId()
                   : isSock()
                     ? selectedSockLevelId()
-                    : selectedLevelId();
+                    : isDecorate()
+                      ? selectedDecorateLevelId()
+                      : selectedLevelId();
           const maxId = () =>
             isBubble()
               ? BUBBLE_LEVELS.length
@@ -724,7 +763,9 @@ export default function App() {
                   ? FEED_LEVELS.length
                   : isSock()
                     ? SOCK_LEVELS.length
-                    : SHAPE_LEVELS.length;
+                    : isDecorate()
+                      ? DECORATE_LEVELS.length
+                      : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
@@ -742,6 +783,10 @@ export default function App() {
               const l = getSockLevel(currentId());
               return `${l.levelNumber} · ${l.title}`;
             }
+            if (isDecorate()) {
+              const l = getDecorateLevel(currentId());
+              return `${l.levelNumber} · ${l.title}`;
+            }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
           };
@@ -752,6 +797,7 @@ export default function App() {
             else if (isOrder()) startOrderLevel(next);
             else if (isFeed()) startFeedLevel(next);
             else if (isSock()) startSockLevel(next);
+            else if (isDecorate()) startDecorateLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -787,6 +833,7 @@ export default function App() {
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const isSock = () => activeScene() === SceneName.StinkySockScene;
+          const isDecorate = () => activeScene() === SceneName.DecorateScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
@@ -794,6 +841,7 @@ export default function App() {
           const oLevel = () => getOrderLevel(selectedOrderLevelId());
           const fLevel = () => getFeedLevel(selectedFeedLevelId());
           const kLevel = () => getSockLevel(selectedSockLevelId());
+          const dLevel = () => getDecorateLevel(selectedDecorateLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -814,7 +862,9 @@ export default function App() {
                           ? `🍌 Feed the Animals`
                           : isSock()
                             ? `🧦 Stinky Sock`
-                            : `${sWorld().emoji} ${sWorld().name}`}
+                            : isDecorate()
+                              ? `🎄 Decorate!`
+                              : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
@@ -825,7 +875,9 @@ export default function App() {
                           ? `Level ${fLevel().levelNumber} · ${fLevel().animalName}`
                           : isSock()
                             ? `Level ${kLevel().levelNumber} · ${kLevel().title}`
-                            : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                            : isDecorate()
+                              ? `Level ${dLevel().levelNumber} · ${dLevel().title}`
+                              : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -842,13 +894,23 @@ export default function App() {
                               <Show
                                 when={isSock()}
                                 fallback={
-                                  <div class="side-nav-obj-text side-nav-obj-text--full">
-                                    <StarGoalRow
-                                      threeStar={sLevel().starTimes[0]}
-                                      twoStar={sLevel().starTimes[1]}
-                                      compact
-                                    />
-                                  </div>
+                                  <Show
+                                    when={isDecorate()}
+                                    fallback={
+                                      <div class="side-nav-obj-text side-nav-obj-text--full">
+                                        <StarGoalRow
+                                          threeStar={sLevel().starTimes[0]}
+                                          twoStar={sLevel().starTimes[1]}
+                                          compact
+                                        />
+                                      </div>
+                                    }
+                                  >
+                                    <div class="side-nav-obj-text side-nav-obj-text--full">
+                                      <span>Christmas Tree</span>
+                                      <span class="side-nav-obj-sub">{dLevel().storyText}</span>
+                                    </div>
+                                  </Show>
                                 }
                               >
                                 <div class="side-nav-obj-text side-nav-obj-text--full">
@@ -935,6 +997,8 @@ export default function App() {
                         startFeedLevel(selectedFeedLevelId());
                       } else if (isSock()) {
                         startSockLevel(selectedSockLevelId());
+                      } else if (isDecorate()) {
+                        startDecorateLevel(selectedDecorateLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -955,6 +1019,8 @@ export default function App() {
                         backToFeedLevels();
                       } else if (isSock()) {
                         backToSockLevels();
+                      } else if (isDecorate()) {
+                        backToDecorateLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1435,6 +1501,10 @@ export default function App() {
         <StinkySockView />
       </Show>
 
+      <Show when={activeScene() === SceneName.DecorateScene}>
+        <DecorateView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1455,7 +1525,14 @@ export default function App() {
                   fallback={
                     <Show
                       when={tile().info.variant === 'sock'}
-                      fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                      fallback={
+                        <Show
+                          when={tile().info.variant === 'decorate'}
+                          fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                        >
+                          <DecorateTileArt />
+                        </Show>
+                      }
                     >
                       <StinkySockTileArt />
                     </Show>

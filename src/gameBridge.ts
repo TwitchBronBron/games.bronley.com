@@ -43,6 +43,14 @@ import {
   SOCK_LEVELS,
   type SockLevelProgress,
 } from './sockLevels';
+import {
+  calculateDecorateStars,
+  DECORATE_LEVELS,
+  getDecorateLevel,
+  loadDecorateProgress,
+  saveDecorateLevelResult,
+  type DecorateLevelProgress,
+} from './decorateLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -65,8 +73,16 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate';
   image: string;
+}
+
+export interface DecorateLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export interface SockLevelResult {
@@ -174,6 +190,15 @@ const [selectedSockLevelId, setSelectedSockLevelId] = createSignal<number>(1);
 const [sockProgress, setSockProgress] = createSignal<Record<number, SockLevelProgress>>(loadSockProgress());
 const [sockLevelResult, setSockLevelResult] = createSignal<SockLevelResult | null>(null);
 const [sockPlayKey, setSockPlayKey] = createSignal<number>(0);
+
+// Decorate! state
+const [decorateScreen, setDecorateScreen] = createSignal<'levels' | 'play'>('levels');
+const [selectedDecorateLevelId, setSelectedDecorateLevelId] = createSignal<number>(1);
+const [decorateProgress, setDecorateProgress] = createSignal<Record<number, DecorateLevelProgress>>(
+  loadDecorateProgress()
+);
+const [decorateLevelResult, setDecorateLevelResult] = createSignal<DecorateLevelResult | null>(null);
+const [decoratePlayKey, setDecoratePlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -606,6 +631,49 @@ export function backToSockWorlds(fromPopState = false) {
   }
 }
 
+export function startDecorateLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = decorateScreen() === 'play';
+  const level = getDecorateLevel(levelId);
+  setSelectedDecorateLevelId(level.id);
+  setPauseMenuOpen(false);
+  setDecorateLevelResult(null);
+  setDecoratePlayKey((k) => k + 1);
+  setDecorateScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.DecorateScene, decorateScreen: 'play', levelId: level.id },
+      { game: SceneName.DecorateScene, level: level.id },
+      wasPlaying
+    );
+  }
+}
+
+export function completeDecorateLevel(misses: number) {
+  const level = getDecorateLevel(selectedDecorateLevelId());
+  const stars = calculateDecorateStars(misses);
+  const { progress, isNewBest } = saveDecorateLevelResult(level.id, stars, misses);
+  setDecorateProgress(progress);
+  setDecorateLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < DECORATE_LEVELS.length,
+  });
+}
+
+export function backToDecorateLevels(fromPopState = false) {
+  setDecorateLevelResult(null);
+  setDecorateScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.DecorateScene, decorateScreen: 'levels' },
+      { game: SceneName.DecorateScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -678,6 +746,18 @@ export function restoreFromUrl(search: string) {
     return;
   }
 
+  if (game === SceneName.DecorateScene) {
+    if (activeScene() !== SceneName.DecorateScene) {
+      launchScene(SceneName.DecorateScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= DECORATE_LEVELS.length) {
+      startDecorateLevel(levelParam, true);
+    } else {
+      backToDecorateLevels(true);
+    }
+    return;
+  }
+
   launchScene(SceneName.TitleScene, undefined, true);
 }
 
@@ -723,6 +803,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setOrderLevelResult(null);
     setFeedLevelResult(null);
     setSockLevelResult(null);
+    setDecorateLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -738,6 +819,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setFeedScreen('levels');
     } else if (scene === SceneName.StinkySockScene) {
       setSockScreen('worlds');
+    } else if (scene === SceneName.DecorateScene) {
+      setDecorateScreen('levels');
     }
     setActiveScene(scene);
 
@@ -849,6 +932,11 @@ export {
   sockProgress,
   sockLevelResult,
   sockPlayKey,
+  decorateScreen,
+  selectedDecorateLevelId,
+  decorateProgress,
+  decorateLevelResult,
+  decoratePlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,
