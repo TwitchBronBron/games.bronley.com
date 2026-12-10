@@ -12,6 +12,7 @@ import {
 } from '../gameBridge';
 import { FEED_FOODS, FEED_LEVELS, getFeedLevel } from '../feedLevels';
 import { AnimalArt, type AnimalMood, FeedFoodArt, HabitatBackdrop } from './FeedArt';
+import { LevelCompleteModal } from './LevelCompleteModal';
 
 function shuffleFoods(ids: string[]): string[] {
   const arr = [...ids];
@@ -430,49 +431,22 @@ export function FeedAnimalsView() {
 
       <Show when={feedLevelResult()}>
         {(res) => (
-          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Level Complete">
-            <div class="victory-card">
-              <button
-                type="button"
-                class="victory-home-btn"
-                aria-label="Back"
-                onClick={() => backToFeedLevels()}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
-                {[1, 2, 3].map((n) => (
-                  <StarIcon earned={res().stars >= n} size={46} />
-                ))}
-              </div>
-              <h2 class="victory-title">
-                {getFeedLevel(res().levelId).animalName} is Full!
-              </h2>
-              <p class="order-result-misses">
-                {res().misses === 0
-                  ? 'Happy Tummy! 0 Misses'
-                  : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`}
-              </p>
-              <div class="victory-actions">
-                <Show when={res().hasNext}>
-                  <button
-                    type="button"
-                    class="play-again-btn"
-                    onClick={() => startFeedLevel(res().levelId + 1)}
-                  >
-                    <span aria-hidden="true">▶</span> Next Animal
-                  </button>
-                </Show>
-                <button
-                  type="button"
-                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
-                  onClick={() => startFeedLevel(res().levelId)}
-                >
-                  <span aria-hidden="true">🔁</span> Feed Again
-                </button>
-              </div>
-            </div>
-          </div>
+          <LevelCompleteModal
+            stars={res().stars}
+            title={`${getFeedLevel(res().levelId).animalName} is Full!`}
+            subtitle={
+              res().misses === 0
+                ? '✨ Happy Tummy! 0 Misses'
+                : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`
+            }
+            isNewBest={res().isNewBest}
+            hasNext={res().hasNext}
+            nextLabel="Next Animal"
+            replayLabel="Feed Again"
+            onBack={() => backToFeedLevels()}
+            onNext={() => startFeedLevel(res().levelId + 1)}
+            onReplay={() => startFeedLevel(res().levelId)}
+          />
         )}
       </Show>
     </>

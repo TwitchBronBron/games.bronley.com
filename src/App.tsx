@@ -60,6 +60,7 @@ import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } fr
 import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
 import { FEED_LEVELS, getFeedLevel } from './feedLevels';
 import { getSockLevel, SOCK_LEVELS } from './sockLevels';
+import { BackIcon, LevelCompleteModal } from './components/LevelCompleteModal';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
 import { FeedAnimalsTileArt } from './components/FeedArt';
@@ -611,7 +612,7 @@ export default function App() {
                       }
                     }}
                   >
-                    <span aria-hidden="true">←</span>
+                    <BackIcon size={20} />
                     <span>
                       {(activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') ||
                       (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels')
@@ -955,7 +956,7 @@ export default function App() {
                       }
                     }}
                   >
-                    <span aria-hidden="true">←</span> Back
+                    <BackIcon size={20} /> Back
                   </button>
                 </div>
               </aside>
@@ -1092,10 +1093,10 @@ export default function App() {
                 <button
                   type="button"
                   class="victory-home-btn"
-                  aria-label="Back"
+                  aria-label="Back to Levels"
                   onClick={() => backToBubbleLevels()}
                 >
-                  <span aria-hidden="true">←</span>
+                  <BackIcon size={24} />
                 </button>
                 <div
                   style={{
@@ -1168,48 +1169,16 @@ export default function App() {
       {/* Bubble Level Complete Modal */}
       <Show when={bubbleLevelResult()}>
         {(res) => (
-          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Round Clear">
-            <div class="victory-card">
-              <button
-                type="button"
-                class="victory-home-btn"
-                aria-label="Back"
-                onClick={() => backToBubbleLevels()}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
-                {[1, 2, 3].map((n) => (
-                  <CartoonStar earned={res().stars >= n} size={46} />
-                ))}
-              </div>
-              <h2 class="victory-title">Round {getBubbleLevel(res().levelId).levelNumber} Clear!</h2>
-              <div class="result-time-row">
-                <span class="result-time">🎯 {res().misses} {res().misses === 1 ? 'miss' : 'misses'}</span>
-                <Show when={res().isNewBest}>
-                  <span class="new-best-badge">NEW BEST!</span>
-                </Show>
-              </div>
-              <div class="victory-actions">
-                <Show when={res().hasNext}>
-                  <button
-                    type="button"
-                    class="play-again-btn"
-                    onClick={() => startBubbleLevel(res().levelId + 1)}
-                  >
-                    <span aria-hidden="true">▶</span> Next Level
-                  </button>
-                </Show>
-                <button
-                  type="button"
-                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
-                  onClick={() => startBubbleLevel(res().levelId)}
-                >
-                  <span aria-hidden="true">🔁</span> Play Again
-                </button>
-              </div>
-            </div>
-          </div>
+          <LevelCompleteModal
+            stars={res().stars}
+            title={`Round ${getBubbleLevel(res().levelId).levelNumber} Clear!`}
+            subtitle={`🎯 ${res().misses} ${res().misses === 1 ? 'miss' : 'misses'}`}
+            isNewBest={res().isNewBest}
+            hasNext={res().hasNext}
+            onBack={() => backToBubbleLevels()}
+            onNext={() => startBubbleLevel(res().levelId + 1)}
+            onReplay={() => startBubbleLevel(res().levelId)}
+          />
         )}
       </Show>
 
@@ -1328,10 +1297,10 @@ export default function App() {
                 <button
                   type="button"
                   class="victory-home-btn"
-                  aria-label="Back"
+                  aria-label="Back to Levels"
                   onClick={() => backToShapeLevels()}
                 >
-                  <span aria-hidden="true">←</span>
+                  <BackIcon size={24} />
                 </button>
                 <div class="ready-badge">Round {lvl().levelNumber}</div>
                 <h2 class="victory-title">{lvl().title}</h2>
@@ -1357,48 +1326,16 @@ export default function App() {
       {/* Shape Level Complete Modal */}
       <Show when={shapeLevelResult()}>
         {(res) => (
-          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Level Complete">
-            <div class="victory-card">
-              <button
-                type="button"
-                class="victory-home-btn"
-                aria-label="Back"
-                onClick={() => backToShapeLevels()}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
-                {[1, 2, 3].map((n) => (
-                  <CartoonStar earned={res().stars >= n} size={46} />
-                ))}
-              </div>
-              <h2 class="victory-title">Round {getShapeLevel(res().levelId).levelNumber} Clear!</h2>
-              <div class="result-time-row">
-                <span class="result-time">⏱ {formatSec(res().timeMs)}</span>
-                <Show when={res().isNewBest}>
-                  <span class="new-best-badge">NEW BEST!</span>
-                </Show>
-              </div>
-              <div class="victory-actions">
-                <Show when={res().hasNext}>
-                  <button
-                    type="button"
-                    class="play-again-btn"
-                    onClick={() => startShapeLevel(res().levelId + 1)}
-                  >
-                    <span aria-hidden="true">▶</span> Next Level
-                  </button>
-                </Show>
-                <button
-                  type="button"
-                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
-                  onClick={() => startShapeLevel(res().levelId)}
-                >
-                  <span aria-hidden="true">🔁</span> Play Again
-                </button>
-              </div>
-            </div>
-          </div>
+          <LevelCompleteModal
+            stars={res().stars}
+            title={`Round ${getShapeLevel(res().levelId).levelNumber} Clear!`}
+            subtitle={`⏱ ${formatSec(res().timeMs)}`}
+            isNewBest={res().isNewBest}
+            hasNext={res().hasNext}
+            onBack={() => backToShapeLevels()}
+            onNext={() => startShapeLevel(res().levelId + 1)}
+            onReplay={() => startShapeLevel(res().levelId)}
+          />
         )}
       </Show>
 

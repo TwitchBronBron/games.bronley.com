@@ -11,6 +11,7 @@ import {
   startOrderLevel,
 } from '../gameBridge';
 import { getOrderLevel, ORDER_ITEMS, ORDER_LEVELS } from '../orderLevels';
+import { LevelCompleteModal } from './LevelCompleteModal';
 import { OrderItemArt } from './OrderItemArt';
 
 function shuffleIds(ids: string[]): string[] {
@@ -338,49 +339,20 @@ export function MemoryOrderView() {
 
       <Show when={orderLevelResult()}>
         {(res) => (
-          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Level Complete">
-            <div class="victory-card">
-              <button
-                type="button"
-                class="victory-home-btn"
-                aria-label="Back"
-                onClick={() => backToOrderLevels()}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
-                {[1, 2, 3].map((n) => (
-                  <StarIcon earned={res().stars >= n} size={46} />
-                ))}
-              </div>
-              <h2 class="victory-title">
-                Level {getOrderLevel(res().levelId).levelNumber} Clear!
-              </h2>
-              <p class="order-result-misses">
-                {res().misses === 0
-                  ? 'Perfect Memory! 0 Misses'
-                  : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`}
-              </p>
-              <div class="victory-actions">
-                <Show when={res().hasNext}>
-                  <button
-                    type="button"
-                    class="play-again-btn"
-                    onClick={() => startOrderLevel(res().levelId + 1)}
-                  >
-                    <span aria-hidden="true">▶</span> Next Level
-                  </button>
-                </Show>
-                <button
-                  type="button"
-                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
-                  onClick={() => startOrderLevel(res().levelId)}
-                >
-                  <span aria-hidden="true">🔁</span> Play Again
-                </button>
-              </div>
-            </div>
-          </div>
+          <LevelCompleteModal
+            stars={res().stars}
+            title={`Level ${getOrderLevel(res().levelId).levelNumber} Clear!`}
+            subtitle={
+              res().misses === 0
+                ? '✨ Perfect Memory! 0 Misses'
+                : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`
+            }
+            isNewBest={res().isNewBest}
+            hasNext={res().hasNext}
+            onBack={() => backToOrderLevels()}
+            onNext={() => startOrderLevel(res().levelId + 1)}
+            onReplay={() => startOrderLevel(res().levelId)}
+          />
         )}
       </Show>
     </>

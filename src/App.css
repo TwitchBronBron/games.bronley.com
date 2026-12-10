@@ -345,27 +345,27 @@ body,
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 3px solid rgba(255, 255, 255, 0.85);
+  border: 3.5px solid #ffffff;
   border-radius: 50%;
-  background: rgba(21, 92, 145, 0.38);
+  background: linear-gradient(180deg, #ffcf40 0%, #ff9900 100%);
   color: #ffffff;
-  font-size: 1.25rem;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(15, 65, 105, 0.5);
-  transition: transform 0.12s ease, background 0.12s ease;
+  box-shadow: 0 4px 0 #c76b00, 0 6px 12px rgba(0, 0, 0, 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .victory-home-btn:hover {
-  background: rgba(21, 92, 145, 0.55);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
 }
 
 .victory-home-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(15, 65, 105, 0.5);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c76b00, 0 3px 6px rgba(0, 0, 0, 0.18);
 }
 
 @keyframes victory-pop {

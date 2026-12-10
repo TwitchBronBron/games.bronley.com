@@ -11,6 +11,7 @@ import {
   startSockLevel,
 } from '../gameBridge';
 import { getSockLevel, SOCK_ITEMS, SOCK_LEVELS } from '../sockLevels';
+import { LevelCompleteModal } from './LevelCompleteModal';
 import { SockItemArt, StinkySockArt, WashingMachineArt } from './SockArt';
 
 function shuffleIds(ids: string[]): string[] {
@@ -538,49 +539,21 @@ export function StinkySockView() {
 
       <Show when={sockLevelResult()}>
         {(res) => (
-          <div class="victory-overlay" role="dialog" aria-modal="true" aria-label="Level Complete">
-            <div class="victory-card">
-              <button
-                type="button"
-                class="victory-home-btn"
-                aria-label="Back"
-                onClick={() => backToSockLevels()}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-              <div class="result-stars" aria-label={`${res().stars} out of 3 stars`}>
-                {[1, 2, 3].map((n) => (
-                  <StarIcon earned={res().stars >= n} size={46} />
-                ))}
-              </div>
-              <h2 class="victory-title">
-                {getSockLevel(res().levelId).title} Complete!
-              </h2>
-              <p class="order-result-misses">
-                {res().misses === 0
-                  ? 'Maximum Stink! 0 Misses'
-                  : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`}
-              </p>
-              <div class="victory-actions">
-                <Show when={res().hasNext}>
-                  <button
-                    type="button"
-                    class="play-again-btn"
-                    onClick={() => startSockLevel(res().levelId + 1)}
-                  >
-                    <span aria-hidden="true">▶</span> Next Sock
-                  </button>
-                </Show>
-                <button
-                  type="button"
-                  class={res().hasNext ? 'replay-secondary-btn' : 'play-again-btn'}
-                  onClick={() => startSockLevel(res().levelId)}
-                >
-                  <span aria-hidden="true">🔁</span> Play Again
-                </button>
-              </div>
-            </div>
-          </div>
+          <LevelCompleteModal
+            stars={res().stars}
+            title={`${getSockLevel(res().levelId).title} Complete!`}
+            subtitle={
+              res().misses === 0
+                ? '✨ Maximum Stink! 0 Misses'
+                : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`
+            }
+            isNewBest={res().isNewBest}
+            hasNext={res().hasNext}
+            nextLabel="Next Sock"
+            onBack={() => backToSockLevels()}
+            onNext={() => startSockLevel(res().levelId + 1)}
+            onReplay={() => startSockLevel(res().levelId)}
+          />
         )}
       </Show>
     </>
