@@ -45,21 +45,30 @@ export function FeedAnimalsView() {
   const [misses, setMisses] = createSignal(0);
   const [goatTimeLeft, setGoatTimeLeft] = createSignal(30.0);
   const [goatEnded, setGoatEnded] = createSignal(false);
+  const [goatReadyOpen, setGoatReadyOpen] = createSignal(false);
   const [trayItems, setTrayItems] = createSignal<string[]>([]);
   const [mood, setMood] = createSignal<AnimalMood>('idle');
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
   const [feedbackKind, setFeedbackKind] = createSignal<'good' | 'bad'>('good');
-  const [dragging, setDragging] = createSignal<{
+  interface DragState {
+    pointerId: number;
     foodId: string;
     x: number;
     y: number;
+    lastX: number;
+    lastY: number;
+    lastTime: number;
+    vx: number;
+    vy: number;
     startX: number;
     startY: number;
     originX: number;
     originY: number;
     moved: boolean;
-  } | null>(null);
-  const [flyingFood, setFlyingFood] = createSignal<{
+  }
+
+  interface FlyState {
+    id: number;
     foodId: string;
     x: number;
     y: number;
@@ -67,7 +76,11 @@ export function FeedAnimalsView() {
     toY: number;
     kind: 'eat' | 'return';
     active: boolean;
-  } | null>(null);
+  }
+
+  const [activeDrags, setActiveDrags] = createSignal<DragState[]>([]);
+  const [flyingFoods, setFlyingFoods] = createSignal<FlyState[]>([]);
+  let nextFlyId = 1;
 
   let animalRef: HTMLDivElement | undefined;
   let moodTimer: number | undefined;
@@ -96,6 +109,32 @@ export function FeedAnimalsView() {
 
   const currentLevel = () => getFeedLevel(selectedFeedLevelId());
 
+  const startGoatTimer = () => {
+    const lvl = currentLevel();
+    setGoatReadyOpen(false);
+    const totalMs = (lvl.goatSeconds ?? 30) * 1000;
+    setGoatTimeLeft(lvl.goatSeconds ?? 30);
+    const startPerf = performance.now();
+    const tick = (now: number) => {
+      if (feedScreen() !== 'play' || !currentLevel().isGoat) return;
+      const elapsed = now - startPerf;
+      const rem = Math.max(0, (totalMs - elapsed) / 1000);
+      setGoatTimeLeft(Number(rem.toFixed(1)));
+      if (elapsed >= totalMs) {
+        setGoatEnded(true);
+        setActiveDrags([]);
+        setFeedbackKind('good');
+        setFeedbackText("TIME'S UP! 🐐");
+        winTimer = window.setTimeout(() => {
+          completeFeedGoatLevel(bitesFed());
+        }, 480);
+        return;
+      }
+      goatRaf = requestAnimationFrame(tick);
+    };
+    goatRaf = requestAnimationFrame(tick);
+  };
+
   const initRound = () => {
     clearTimers();
     const lvl = currentLevel();
@@ -104,37 +143,20 @@ export function FeedAnimalsView() {
     setGoatEnded(false);
     setMood('idle');
     setFeedbackText(null);
-    setDragging(null);
-    setFlyingItemIfAny();
+    setActiveDrags([]);
+    setFlyingFoods([]);
     const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
     setTrayItems(shuffleFoods(uniqueFoods));
 
     if (lvl.isGoat) {
-      const totalMs = (lvl.goatSeconds ?? 30) * 1000;
       setGoatTimeLeft(lvl.goatSeconds ?? 30);
-      const startPerf = performance.now();
-      const tick = (now: number) => {
-        if (feedScreen() !== 'play' || !currentLevel().isGoat) return;
-        const elapsed = now - startPerf;
-        const rem = Math.max(0, (totalMs - elapsed) / 1000);
-        setGoatTimeLeft(Number(rem.toFixed(1)));
-        if (elapsed >= totalMs) {
-          setGoatEnded(true);
-          setDragging(null);
-          setFeedbackKind('good');
-          setFeedbackText("TIME'S UP! 🐐");
-          winTimer = window.setTimeout(() => {
-            completeFeedGoatLevel(bitesFed());
-          }, 480);
-          return;
-        }
-        goatRaf = requestAnimationFrame(tick);
-      };
-      goatRaf = requestAnimationFrame(tick);
+      setGoatReadyOpen(true);
+    } else {
+      setGoatReadyOpen(false);
     }
   };
 
-  const setFlyingItemIfAny = () => setFlyingFood(null);
+
 
   createEffect(() => {
     if (feedScreen() === 'play') {
@@ -230,65 +252,112 @@ export function FeedAnimalsView() {
     }
   };
 
-  const handlePointerDown = (foodId: string, e: PointerEvent) => {
-    const lvl = currentLevel();
-    if (lvl.isGoat ? goatEnded() : bitesFed() >= lvl.cravings.length) return;
-    e.preventDefault();
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    setFlyingFood(null);
-    setDragging({
-      foodId,
-      x: e.clientX,
-      y: e.clientY,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: rect.left + rect.width / 2,
-      originY: rect.top + rect.height / 2,
-      moved: false,
-    });
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    const d = dragging();
-    if (!d) return;
-    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
-    const moved = d.moved || dist > 10;
-    setDragging({ ...d, x: e.clientX, y: e.clientY, moved });
-    if (isNearAnimal(e.clientX, e.clientY)) {
-      if (mood() === 'idle') setMood('open');
-    } else if (mood() === 'open') {
-      setMood('idle');
-    }
-  };
-
   const launchFly = (
     foodId: string,
     fromX: number,
     fromY: number,
     toX: number,
     toY: number,
-    kind: 'eat' | 'return'
+    kind: 'eat' | 'return',
+    onArrive?: () => void
   ) => {
-    if (flyTimer !== undefined) window.clearTimeout(flyTimer);
-    setFlyingFood({ foodId, x: fromX, y: fromY, toX, toY, kind, active: false });
+    const id = nextFlyId++;
+    setFlyingFoods((prev) => [...prev, { id, foodId, x: fromX, y: fromY, toX, toY, kind, active: false }]);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        setFlyingFood((f) => (f ? { ...f, active: true } : null));
+        setFlyingFoods((prev) => prev.map((f) => (f.id === id ? { ...f, active: true } : f)));
       });
     });
-    flyTimer = window.setTimeout(() => {
-      setFlyingFood(null);
-    }, 250);
+    window.setTimeout(() => {
+      setFlyingFoods((prev) => prev.filter((f) => f.id !== id));
+      onArrive?.();
+    }, 240);
+  };
+
+  const isFlickTowardAnimal = (d: DragState, clientX: number, clientY: number) => {
+    if (!animalRef || d.vy > -0.42) return false;
+    const ar = animalRef.getBoundingClientRect();
+    const animalCenterY = ar.top + ar.height * 0.42;
+    const dy = animalCenterY - (clientY - 54);
+    if (dy >= 0) return false;
+    const dtToAnimal = dy / d.vy;
+    const projX = clientX + d.vx * dtToAnimal;
+    return projX >= ar.left - 70 && projX <= ar.right + 70;
+  };
+
+  const handlePointerDown = (foodId: string, e: PointerEvent) => {
+    const lvl = currentLevel();
+    if (lvl.isGoat ? goatEnded() : bitesFed() >= lvl.cravings.length) return;
+    e.preventDefault();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const now = performance.now();
+    const newDrag: DragState = {
+      pointerId: e.pointerId,
+      foodId,
+      x: e.clientX,
+      y: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastTime: now,
+      vx: 0,
+      vy: 0,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left + rect.width / 2,
+      originY: rect.top + rect.height / 2,
+      moved: false,
+    };
+    setActiveDrags((prev) => [...prev.filter((d) => d.pointerId !== e.pointerId), newDrag]);
+  };
+
+  const handlePointerMove = (e: PointerEvent) => {
+    const drags = activeDrags();
+    const d = drags.find((item) => item.pointerId === e.pointerId);
+    if (!d) return;
+
+    const now = performance.now();
+    const dt = Math.max(4, now - d.lastTime);
+    const instVx = (e.clientX - d.lastX) / dt;
+    const instVy = (e.clientY - d.lastY) / dt;
+    const vx = d.vx * 0.45 + instVx * 0.55;
+    const vy = d.vy * 0.45 + instVy * 0.55;
+
+    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    const moved = d.moved || dist > 10;
+
+    const updated = drags.map((item) =>
+      item.pointerId === e.pointerId
+        ? { ...item, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, lastTime: now, vx, vy, moved }
+        : item
+    );
+    setActiveDrags(updated);
+
+    const anyNear = updated.some((item) => item.moved && isNearAnimal(item.x, item.y));
+    if (anyNear) {
+      if (mood() === 'idle') setMood('open');
+    } else if (mood() === 'open') {
+      setMood('idle');
+    }
   };
 
   const handlePointerUp = (e: PointerEvent) => {
-    const d = dragging();
+    const drags = activeDrags();
+    const d = drags.find((item) => item.pointerId === e.pointerId);
     if (!d) return;
-    setDragging(null);
-    if (mood() === 'open') setMood('idle');
 
-    if (d.moved && isNearAnimal(e.clientX, e.clientY)) {
+    const remaining = drags.filter((item) => item.pointerId !== e.pointerId);
+    setActiveDrags(remaining);
+    if (!remaining.some((item) => item.moved && isNearAnimal(item.x, item.y)) && mood() === 'open') {
+      setMood('idle');
+    }
+
+    if (!d.moved) return;
+
+    const droppedNear = isNearAnimal(e.clientX, e.clientY);
+    const flicked = !droppedNear && isFlickTowardAnimal(d, e.clientX, e.clientY);
+
+    if (droppedNear || flicked) {
       const lvl = currentLevel();
       const wanted = lvl.cravings[bitesFed()];
       if ((lvl.isGoat || d.foodId === wanted) && animalRef) {
@@ -299,13 +368,17 @@ export function FeedAnimalsView() {
           e.clientY - 54,
           ar.left + ar.width / 2,
           ar.top + ar.height * 0.42,
-          'eat'
+          'eat',
+          flicked ? () => feedAttempt(d.foodId) : undefined
         );
+        if (!flicked) {
+          feedAttempt(d.foodId);
+        }
       } else {
         launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
+        if (droppedNear) feedAttempt(d.foodId);
       }
-      feedAttempt(d.foodId);
-    } else if (d.moved) {
+    } else {
       launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
     }
   };
@@ -480,7 +553,7 @@ export function FeedAnimalsView() {
                   <For each={trayItems()}>
                     {(foodId) => {
                       const isBeingDragged = () =>
-                        dragging()?.moved && dragging()?.foodId === foodId;
+                        activeDrags().some((d) => d.moved && d.foodId === foodId);
                       return (
                         <button
                           type="button"
@@ -496,33 +569,62 @@ export function FeedAnimalsView() {
                 </div>
               </section>
 
-              <Show when={dragging()?.moved ? dragging() : null}>
+              <For each={activeDrags().filter((d) => d.moved)}>
                 {(d) => (
                   <div
                     class="feed-drag-ghost"
                     style={{
-                      left: `${d().x}px`,
-                      top: `${d().y - 54}px`,
+                      left: `${d.x}px`,
+                      top: `${d.y - 54}px`,
                     }}
                   >
-                    <FeedFoodArt foodId={d().foodId} size={132} />
+                    <FeedFoodArt foodId={d.foodId} size={132} />
                   </div>
                 )}
-              </Show>
+              </For>
 
-              <Show when={flyingFood()}>
+              <For each={flyingFoods()}>
                 {(f) => (
                   <div
-                    class={`feed-fly-ghost is-${f().kind} ${f().active ? 'is-active' : ''}`}
+                    class={`feed-fly-ghost is-${f.kind} ${f.active ? 'is-active' : ''}`}
                     style={{
-                      left: `${f().active ? f().toX : f().x}px`,
-                      top: `${f().active ? f().toY : f().y}px`,
+                      left: `${f.active ? f.toX : f.x}px`,
+                      top: `${f.active ? f.toY : f.y}px`,
                     }}
                   >
-                    <FeedFoodArt foodId={f().foodId} size={116} />
+                    <FeedFoodArt foodId={f.foodId} size={116} />
                   </div>
                 )}
-              </Show>
+              </For>
+            </div>
+          );
+        })()}
+      </Show>
+
+      <Show when={feedScreen() === 'play' && goatReadyOpen()}>
+        {(() => {
+          const lvl = currentLevel;
+          return (
+            <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={lvl().animalName}>
+              <div class="victory-card">
+                <div class="ready-badge">30s Goat Frenzy!</div>
+                <AnimalArt animalId={lvl().animalId} mood="happy" size={126} />
+                <h2 class="victory-title">{lvl().animalName}</h2>
+                <p class="order-result-misses">
+                  Eats EVERYTHING! Drag or flick fast!
+                  <br />
+                  2⭐ {lvl().goatStarTargets?.[0] ?? 8}+ · 3⭐ {lvl().goatStarTargets?.[1] ?? 15}+
+                </p>
+                <div class="victory-actions">
+                  <button
+                    type="button"
+                    class="play-again-btn"
+                    onClick={startGoatTimer}
+                  >
+                    <span aria-hidden="true">▶</span> Start!
+                  </button>
+                </div>
+              </div>
             </div>
           );
         })()}
