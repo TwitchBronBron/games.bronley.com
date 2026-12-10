@@ -27,9 +27,11 @@ import {
 } from './orderLevels';
 import {
   calculateFeedStars,
+  calculateGoatStars,
   FEED_LEVELS,
   getFeedLevel,
   loadFeedProgress,
+  saveFeedGoatResult,
   saveFeedLevelResult,
   type FeedLevelProgress,
 } from './feedLevels';
@@ -78,6 +80,7 @@ export interface SockLevelResult {
 export interface FeedLevelResult {
   levelId: number;
   misses: number;
+  fedCount?: number;
   stars: number;
   isNewBest: boolean;
   hasNext: boolean;
@@ -497,6 +500,21 @@ export function completeFeedLevel(misses: number) {
   setFeedLevelResult({
     levelId: level.id,
     misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < FEED_LEVELS.length,
+  });
+}
+
+export function completeFeedGoatLevel(fedCount: number) {
+  const level = getFeedLevel(selectedFeedLevelId());
+  const stars = calculateGoatStars(fedCount, level.goatStarTargets ?? [8, 15]);
+  const { progress, isNewBest } = saveFeedGoatResult(level.id, stars, fedCount);
+  setFeedProgress(progress);
+  setFeedLevelResult({
+    levelId: level.id,
+    misses: 0,
+    fedCount,
     stars,
     isNewBest,
     hasNext: level.id < FEED_LEVELS.length,

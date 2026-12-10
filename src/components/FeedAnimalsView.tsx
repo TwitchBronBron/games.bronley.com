@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import {
   backToFeedLevels,
+  completeFeedGoatLevel,
   completeFeedLevel,
   devMode,
   feedLevelResult,
@@ -10,7 +11,7 @@ import {
   selectedFeedLevelId,
   startFeedLevel,
 } from '../gameBridge';
-import { FEED_FOODS, FEED_LEVELS, getFeedLevel } from '../feedLevels';
+import { calculateGoatStars, FEED_FOODS, FEED_LEVELS, getFeedLevel } from '../feedLevels';
 import { playCrunchSound, playYuckSound } from '../util';
 import { AnimalArt, type AnimalMood, FeedFoodArt, HabitatBackdrop } from './FeedArt';
 import { LevelCompleteModal } from './LevelCompleteModal';
@@ -42,6 +43,8 @@ function StarIcon(props: { earned: boolean; size?: number }) {
 export function FeedAnimalsView() {
   const [bitesFed, setBitesFed] = createSignal(0);
   const [misses, setMisses] = createSignal(0);
+  const [goatTimeLeft, setGoatTimeLeft] = createSignal(30.0);
+  const [goatEnded, setGoatEnded] = createSignal(false);
   const [trayItems, setTrayItems] = createSignal<string[]>([]);
   const [mood, setMood] = createSignal<AnimalMood>('idle');
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
@@ -72,6 +75,7 @@ export function FeedAnimalsView() {
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
   let flyTimer: number | undefined;
+  let goatRaf: number | undefined;
 
   const clearTimers = () => {
     if (moodTimer !== undefined) window.clearTimeout(moodTimer);
@@ -79,11 +83,13 @@ export function FeedAnimalsView() {
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
     if (winTimer !== undefined) window.clearTimeout(winTimer);
     if (flyTimer !== undefined) window.clearTimeout(flyTimer);
+    if (goatRaf !== undefined) cancelAnimationFrame(goatRaf);
     moodTimer = undefined;
     happyTimer = undefined;
     feedbackTimer = undefined;
     winTimer = undefined;
     flyTimer = undefined;
+    goatRaf = undefined;
   };
 
   onCleanup(clearTimers);
@@ -95,12 +101,40 @@ export function FeedAnimalsView() {
     const lvl = currentLevel();
     setBitesFed(0);
     setMisses(0);
+    setGoatEnded(false);
     setMood('idle');
     setFeedbackText(null);
     setDragging(null);
+    setFlyingItemIfAny();
     const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
     setTrayItems(shuffleFoods(uniqueFoods));
+
+    if (lvl.isGoat) {
+      const totalMs = (lvl.goatSeconds ?? 30) * 1000;
+      setGoatTimeLeft(lvl.goatSeconds ?? 30);
+      const startPerf = performance.now();
+      const tick = (now: number) => {
+        if (feedScreen() !== 'play' || !currentLevel().isGoat) return;
+        const elapsed = now - startPerf;
+        const rem = Math.max(0, (totalMs - elapsed) / 1000);
+        setGoatTimeLeft(Number(rem.toFixed(1)));
+        if (elapsed >= totalMs) {
+          setGoatEnded(true);
+          setDragging(null);
+          setFeedbackKind('good');
+          setFeedbackText("TIME'S UP! 🐐");
+          winTimer = window.setTimeout(() => {
+            completeFeedGoatLevel(bitesFed());
+          }, 480);
+          return;
+        }
+        goatRaf = requestAnimationFrame(tick);
+      };
+      goatRaf = requestAnimationFrame(tick);
+    }
   };
+
+  const setFlyingItemIfAny = () => setFlyingFood(null);
 
   createEffect(() => {
     if (feedScreen() === 'play') {
@@ -131,6 +165,27 @@ export function FeedAnimalsView() {
 
   const feedAttempt = (foodId: string) => {
     const lvl = currentLevel();
+    if (lvl.isGoat) {
+      if (goatEnded()) return;
+      const next = bitesFed() + 1;
+      setBitesFed(next);
+      setMood('eating');
+      setFeedbackKind('good');
+      setFeedbackText(lvl.chompWord);
+      playCrunchSound();
+
+      if (moodTimer !== undefined) window.clearTimeout(moodTimer);
+      if (happyTimer !== undefined) window.clearTimeout(happyTimer);
+      moodTimer = window.setTimeout(() => {
+        setMood('happy');
+        happyTimer = window.setTimeout(() => setMood('idle'), 260);
+      }, 360);
+
+      if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 650);
+      return;
+    }
+
     const idx = bitesFed();
     if (idx >= lvl.cravings.length) return;
     const wanted = lvl.cravings[idx];
@@ -176,7 +231,8 @@ export function FeedAnimalsView() {
   };
 
   const handlePointerDown = (foodId: string, e: PointerEvent) => {
-    if (bitesFed() >= currentLevel().cravings.length) return;
+    const lvl = currentLevel();
+    if (lvl.isGoat ? goatEnded() : bitesFed() >= lvl.cravings.length) return;
     e.preventDefault();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -233,8 +289,9 @@ export function FeedAnimalsView() {
     if (mood() === 'open') setMood('idle');
 
     if (d.moved && isNearAnimal(e.clientX, e.clientY)) {
-      const wanted = currentLevel().cravings[bitesFed()];
-      if (d.foodId === wanted && animalRef) {
+      const lvl = currentLevel();
+      const wanted = lvl.cravings[bitesFed()];
+      if ((lvl.isGoat || d.foodId === wanted) && animalRef) {
         const ar = animalRef.getBoundingClientRect();
         launchFly(
           d.foodId,
@@ -328,33 +385,70 @@ export function FeedAnimalsView() {
                   <div class="order-stars-pill">
                     {[1, 2, 3].map((n) => {
                       const earned = () =>
-                        misses() === 0 ? true : misses() <= 2 ? n <= 2 : n <= 1;
+                        lvl().isGoat
+                          ? calculateGoatStars(bitesFed(), lvl().goatStarTargets ?? [8, 15]) >= n
+                          : misses() === 0
+                            ? true
+                            : misses() <= 2
+                              ? n <= 2
+                              : n <= 1;
                       return <StarIcon earned={earned()} size={20} />;
                     })}
                   </div>
-                  <Show when={misses() > 0}>
+                  <Show when={lvl().isGoat}>
+                    <span class="order-play-badge">⏱ {goatTimeLeft()}s</span>
+                  </Show>
+                  <Show when={!lvl().isGoat && misses() > 0}>
                     <span class="order-misses-pill">✕ {misses()}</span>
                   </Show>
                 </div>
               </header>
 
               <div class="feed-belly-wrap">
-                <span class="feed-belly-label">
-                  Belly: {bitesFed()} / {lvl().cravings.length}
-                </span>
-                <div class="feed-belly-bar">
-                  <div class="feed-belly-bar__fill" style={{ width: `${bellyPct()}%` }} />
-                </div>
+                <Show
+                  when={lvl().isGoat}
+                  fallback={
+                    <>
+                      <span class="feed-belly-label">
+                        Belly: {bitesFed()} / {lvl().cravings.length}
+                      </span>
+                      <div class="feed-belly-bar">
+                        <div class="feed-belly-bar__fill" style={{ width: `${bellyPct()}%` }} />
+                      </div>
+                    </>
+                  }
+                >
+                  <span class="feed-belly-label">
+                    🍽️ Fed: {bitesFed()} (3⭐ at {lvl().goatStarTargets?.[1] ?? 15})
+                  </span>
+                  <div class="feed-belly-bar">
+                    <div
+                      class="feed-belly-bar__fill"
+                      style={{
+                        width: `${Math.min(100, Math.round((bitesFed() / (lvl().goatStarTargets?.[1] ?? 15)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </Show>
               </div>
 
               <div class="feed-stage">
-                <div class="feed-thought-bubble" aria-live="polite">
-                  <span class="feed-thought-title">I want:</span>
-                  <FeedFoodArt foodId={wantedFood()} size={54} />
-                  <span class="feed-thought-name">
-                    {FEED_FOODS[wantedFood()]?.label ?? wantedFood()}
-                  </span>
-                </div>
+                <Show
+                  when={lvl().isGoat}
+                  fallback={
+                    <div class="feed-thought-bubble" aria-live="polite">
+                      <span class="feed-thought-title">I want:</span>
+                      <FeedFoodArt foodId={wantedFood()} size={50} />
+                      <span class="feed-thought-name">
+                        {FEED_FOODS[wantedFood()]?.label ?? wantedFood()}
+                      </span>
+                    </div>
+                  }
+                >
+                  <div class="feed-thought-bubble" aria-live="polite">
+                    <span class="feed-thought-name">🐐 EATS EVERYTHING! Feed fast!</span>
+                  </div>
+                </Show>
 
                 <div
                   ref={animalRef}
@@ -378,7 +472,9 @@ export function FeedAnimalsView() {
 
               <section class={`feed-tray feed-tray--${lvl().trayStyle}`} aria-label="Snack Tray">
                 <div class="feed-tray-hint">
-                  Drag {FEED_FOODS[wantedFood()]?.label ?? wantedFood()} to {lvl().animalName}'s mouth!
+                  {lvl().isGoat
+                    ? `Feed ${lvl().animalName} ANYTHING fast!`
+                    : `Drag ${FEED_FOODS[wantedFood()]?.label ?? wantedFood()} to ${lvl().animalName}'s mouth!`}
                 </div>
                 <div class="feed-tray-grid">
                   <For each={trayItems()}>
@@ -392,7 +488,7 @@ export function FeedAnimalsView() {
                           aria-label={FEED_FOODS[foodId]?.label ?? foodId}
                           onPointerDown={(e) => handlePointerDown(foodId, e)}
                         >
-                          <FeedFoodArt foodId={foodId} size={118} />
+                          <FeedFoodArt foodId={foodId} size={86} />
                         </button>
                       );
                     }}
@@ -438,9 +534,11 @@ export function FeedAnimalsView() {
             stars={res().stars}
             title={`${getFeedLevel(res().levelId).animalName} is Full!`}
             subtitle={
-              res().misses === 0
-                ? '✨ Happy Tummy! 0 Misses'
-                : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`
+              res().fedCount != null
+                ? `🍽️ Fed ${res().fedCount} items in 30s!`
+                : res().misses === 0
+                  ? '✨ Happy Tummy! 0 Misses'
+                  : `${res().misses} ${res().misses === 1 ? 'Miss' : 'Misses'}`
             }
             isNewBest={res().isNewBest}
             hasNext={res().hasNext}

@@ -274,36 +274,52 @@ function getSharedAudioContext(): AudioContext | null {
 }
 
 /**
- * Plays a playful multi-bite crunch sound when feeding an animal.
+ * Plays a playful munching/crunching sound (soft jaw thuds + sparse crackly snaps, not a clap).
  */
 export function playCrunchSound() {
     const ctx = getSharedAudioContext();
     if (!ctx) return;
     const base = ctx.currentTime;
 
-    [0, 0.1, 0.2].forEach((offset) => {
+    [0, 0.14].forEach((offset, idx) => {
         const t = base + offset;
-        const dur = 0.075;
+
+        // Soft muffled jaw chomp thud
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(195 - idx * 25, t);
+        osc.frequency.exponentialRampToValueAtTime(75, t + 0.085);
+        oscGain.gain.setValueAtTime(0.28, t);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.095);
+
+        // Sparse crackly food-snap grains (not uniform clap noise)
+        const dur = 0.095;
         const bufSize = Math.floor(ctx.sampleRate * dur);
         const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
         const ch = buf.getChannelData(0);
         for (let i = 0; i < bufSize; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
+            const env = Math.sin((i / bufSize) * Math.PI);
+            ch[i] = Math.random() < 0.055 ? (Math.random() * 2 - 1) * env : 0;
         }
         const src = ctx.createBufferSource();
         src.buffer = buf;
 
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1100 + offset * 900, t);
-        bp.Q.setValueAtTime(1.4, t);
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.setValueAtTime(2400 + idx * 450, t);
+        hp.Q.setValueAtTime(0.9, t);
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.45, t);
+        gain.gain.setValueAtTime(0.55, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
-        src.connect(bp);
-        bp.connect(gain);
+        src.connect(hp);
+        hp.connect(gain);
         gain.connect(ctx.destination);
         src.start(t);
     });

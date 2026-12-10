@@ -459,6 +459,79 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
             <AnimalMouth cy={86} mood={mood()} />
           </g>
         );
+      case 'goat_baby':
+        return (
+          <g transform="translate(10, 14) scale(0.88)">
+            <SimpleBody bodyColor="#ffffff" stroke="#64748b" bellyColor="#f1f5f9" pawColor="#475569" tailPath="M126 154 L142 138" />
+            <ellipse cx="44" cy="70" rx="16" ry="9" transform="rotate(-30 44 70)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
+            <ellipse cx="136" cy="70" rx="16" ry="9" transform="rotate(30 136 70)" fill="#f8fafc" stroke="#64748b" stroke-width="3" />
+            <path d="M68 38 L64 24 L76 34" fill="#fde68a" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M112 38 L116 24 L104 34" fill="#fde68a" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round" />
+            <ellipse cx="90" cy="72" rx="38" ry="38" fill="#ffffff" stroke="#64748b" stroke-width="3.5" />
+            <AnimalEyes y={60} spread={17} mood={mood()} />
+            <ellipse cx="90" cy="76" rx="12" ry="7" fill="#fda4af" />
+            <AnimalMouth cy={88} mood={mood()} />
+          </g>
+        );
+      case 'goat_medium':
+        return (
+          <g>
+            <SimpleBody bodyColor="#d97706" stroke="#78350f" bellyColor="#fef3c7" pawColor="#451a03" tailPath="M128 156 L146 138" />
+            <path d="M66 36 Q52 14 42 22 Q54 32 62 42" fill="#fde68a" stroke="#92400e" stroke-width="3" />
+            <path d="M114 36 Q128 14 138 22 Q126 32 118 42" fill="#fde68a" stroke="#92400e" stroke-width="3" />
+            <ellipse cx="44" cy="68" rx="16" ry="8" transform="rotate(-20 44 68)" fill="#b45309" stroke="#78350f" stroke-width="3" />
+            <ellipse cx="136" cy="68" rx="16" ry="8" transform="rotate(20 136 68)" fill="#b45309" stroke="#78350f" stroke-width="3" />
+            <ellipse cx="90" cy="70" rx="38" ry="40" fill="#d97706" stroke="#78350f" stroke-width="3.5" />
+            <ellipse cx="90" cy="84" rx="22" ry="18" fill="#fef3c7" />
+            <polygon points="82,98 98,98 90,116" fill="#fef3c7" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round" />
+            <AnimalEyes y={58} spread={17} mood={mood()} />
+            <AnimalMouth cy={86} mood={mood()} />
+          </g>
+        );
+      case 'goat_big':
+        return (
+          <g>
+            <SimpleBody bodyColor="#e2e8f0" stroke="#334155" bellyColor="#ffffff" pawColor="#1e293b" tailPath="M130 156 L148 136" />
+            <path d="M68 38 Q36 6 24 30 Q36 42 54 44" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
+            <path d="M112 38 Q144 6 156 30 Q144 42 126 44" fill="#cbd5e1" stroke="#475569" stroke-width="3.5" />
+            <ellipse cx="90" cy="70" rx="42" ry="42" fill="#f8fafc" stroke="#334155" stroke-width="4" />
+            <polygon points="80,102 100,102 90,122" fill="#cbd5e1" stroke="#475569" stroke-width="2.5" stroke-linejoin="round" />
+            <AnimalEyes y={58} spread={18} mood={mood()} />
+            <AnimalMouth cy={88} mood={mood()} />
+          </g>
+        );
+      case 'goat_old':
+        return (
+          <g>
+            <SimpleBody bodyColor="#94a3b8" stroke="#334155" bellyColor="#e2e8f0" pawColor="#1e293b" tailPath="M128 158 L144 142" />
+            <path d="M66 36 Q46 16 38 28 Q50 38 62 42" fill="#cbd5e1" stroke="#475569" stroke-width="3" />
+            <path d="M114 36 Q134 16 142 28 Q130 38 118 42" fill="#cbd5e1" stroke="#475569" stroke-width="3" />
+            <ellipse cx="90" cy="70" rx="39" ry="40" fill="#cbd5e1" stroke="#334155" stroke-width="3.5" />
+            <polygon points="78,96 102,96 90,126" fill="#ffffff" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round" />
+            <AnimalEyes y={58} spread={17} mood={mood()} />
+            {/* Grandpa glasses */}
+            <circle cx="73" cy="58" r="12" fill="none" stroke="#eab308" stroke-width="3" />
+            <circle cx="107" cy="58" r="12" fill="none" stroke="#eab308" stroke-width="3" />
+            <line x1="85" y1="58" x2="95" y2="58" stroke="#eab308" stroke-width="3" />
+            <AnimalMouth cy={86} mood={mood()} />
+          </g>
+        );
+      case 'goat_rainbow':
+        return (
+          <g>
+            <SimpleBody bodyColor="#ec4899" stroke="#701a75" bellyColor="#fde047" pawColor="#38bdf8" tailPath="M128 156 Q156 142 152 118" />
+            <path d="M64 36 Q44 12 36 26 Q48 36 60 42" fill="#38bdf8" stroke="#0369a1" stroke-width="3" />
+            <path d="M116 36 Q136 12 144 26 Q132 36 120 42" fill="#a855f7" stroke="#581c87" stroke-width="3" />
+            <polygon points="90,8 76,34 104,34" fill="#facc15" stroke="#ca8a04" stroke-width="2.5" />
+            <circle cx="90" cy="7" r="5" fill="#ef4444" />
+            <ellipse cx="90" cy="72" rx="40" ry="40" fill="#f472b6" stroke="#831843" stroke-width="3.5" />
+            <path d="M52 64 Q90 54 128 64" fill="none" stroke="#4ade80" stroke-width="6" opacity="0.7" />
+            <path d="M54 78 Q90 68 126 78" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0.7" />
+            <polygon points="82,102 98,102 90,120" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round" />
+            <AnimalEyes y={58} spread={18} mood={mood()} />
+            <AnimalMouth cy={88} mood={mood()} />
+          </g>
+        );
       case 'dragon':
       default:
         return (
