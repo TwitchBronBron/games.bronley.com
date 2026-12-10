@@ -24,6 +24,29 @@ import {
 import { LevelCompleteModal } from './LevelCompleteModal';
 import { SockItemArt, StinkyClothingArt, WashingMachineArt } from './SockArt';
 
+const WORLD_STINK_KEY = 'bronleyGames_worldStink_v1';
+
+function loadWorldStink(worldId: number): string[] {
+  try {
+    const raw = localStorage.getItem(WORLD_STINK_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    return Array.isArray(map[worldId]) ? map[worldId] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWorldStink(worldId: number, items: string[]) {
+  try {
+    const raw = localStorage.getItem(WORLD_STINK_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[worldId] = items.slice(-16);
+    localStorage.setItem(WORLD_STINK_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -81,6 +104,8 @@ export function StinkySockView() {
   const [sockState, setSockState] = createSignal<'idle' | 'stink' | 'fresh'>('idle');
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
   const [feedbackKind, setFeedbackKind] = createSignal<'good' | 'bad'>('good');
+  const [priorStinkItems, setPriorStinkItems] = createSignal<string[]>([]);
+  const [roundStinkItems, setRoundStinkItems] = createSignal<string[]>([]);
 
   // Boss: Attack mode
   const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
@@ -411,6 +436,13 @@ export function StinkySockView() {
     setFeedbackText(null);
     setDragging(null);
     setFlyingItem(null);
+    setRoundStinkItems([]);
+    if (lvl.levelNumber === 1) {
+      saveWorldStink(lvl.worldId, []);
+      setPriorStinkItems([]);
+    } else {
+      setPriorStinkItems(loadWorldStink(lvl.worldId));
+    }
 
     if (lvl.isBoss) {
       if (lvl.bossMode === 'attack') startAttackBoss();
@@ -509,6 +541,7 @@ export function StinkySockView() {
       sfx.squish();
       const next = idx + 1;
       setStuffedCount(next);
+      setRoundStinkItems((prev) => [...prev, itemId]);
       setSockState('stink');
       setFeedbackKind('good');
       setFeedbackText(lvl.stinkWord);
@@ -520,6 +553,7 @@ export function StinkySockView() {
       feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
 
       if (next >= goal) {
+        saveWorldStink(lvl.worldId, [...priorStinkItems(), ...roundStinkItems()]);
         winTimer = window.setTimeout(() => {
           completeSockLevel(misses());
         }, 750);
@@ -528,6 +562,7 @@ export function StinkySockView() {
       sfx.yuck();
       setMisses((m) => m + 1);
       setStuffedCount((c) => Math.max(0, c - 1));
+      setRoundStinkItems((prev) => prev.slice(0, -1));
       setSockState('fresh');
       setFeedbackKind('bad');
       setFeedbackText(idx > 0 ? 'Too Fresh! -1 Stink 🧼' : 'Too Fresh! 🧼');
@@ -816,6 +851,7 @@ export function StinkySockView() {
                         <StinkyClothingArt
                           kind={lvl().clothingKind}
                           stinkLevel={stinkRatio()}
+                          stinkItems={[...priorStinkItems(), ...roundStinkItems()]}
                           open={sockOpen()}
                           size={184}
                         />
@@ -886,7 +922,12 @@ export function StinkySockView() {
                         )}
                       </For>
                       <div class="sock-defend-garment">
-                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={96} />
+                        <StinkyClothingArt
+                          kind={lvl().clothingKind}
+                          stinkLevel={1}
+                          stinkItems={priorStinkItems()}
+                          size={96}
+                        />
                       </div>
                     </div>
                   </div>
@@ -951,7 +992,12 @@ export function StinkySockView() {
                           top: `${sockPos().y}%`,
                         }}
                       >
-                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={96} />
+                        <StinkyClothingArt
+                          kind={lvl().clothingKind}
+                          stinkLevel={1}
+                          stinkItems={priorStinkItems()}
+                          size={96}
+                        />
                       </div>
 
                       {/* Cover obstacles in foreground (3D scenery props + shadow cone, no cards) */}
@@ -1009,7 +1055,12 @@ export function StinkySockView() {
                           top: `${sockPos().y}%`,
                         }}
                       >
-                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={104} />
+                        <StinkyClothingArt
+                          kind={lvl().clothingKind}
+                          stinkLevel={1}
+                          stinkItems={priorStinkItems()}
+                          size={104}
+                        />
                       </div>
                       <For each={runWashers()}>
                         {(wp) => (

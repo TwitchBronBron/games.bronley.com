@@ -10,14 +10,65 @@ function getGarmentFill(lvl: number, baseColor: string): string {
   return '#bef264';
 }
 
+function getStinkSplotchColor(itemId: string): string {
+  switch (itemId) {
+    case 'onion':
+    case 'garlic':
+      return '#f1f5f9';
+    case 'rotten_egg':
+    case 'swamp_sauce':
+    case 'broccoli':
+    case 'cabbage':
+    case 'durian':
+      return '#84cc16';
+    case 'pickle':
+    case 'vinegar':
+      return '#a3e635';
+    case 'blue_cheese':
+      return '#2563eb';
+    case 'limburger':
+    case 'mushy_banana':
+      return '#eab308';
+    case 'rotten_pumpkin':
+    case 'muddy_acorn':
+    case 'rotting_leaves':
+      return '#ea580c';
+    case 'skunk':
+      return '#334155';
+    case 'sardines':
+    case 'tuna':
+      return '#38bdf8';
+    default:
+      return '#65a30d';
+  }
+}
+
+const SPLOTCH_COORDS = [
+  { x: 74, y: 78, r: 8 },
+  { x: 96, y: 112, r: 9 },
+  { x: 68, y: 126, r: 7 },
+  { x: 112, y: 142, r: 8 },
+  { x: 84, y: 94, r: 6 },
+  { x: 62, y: 102, r: 7 },
+  { x: 100, y: 132, r: 8 },
+  { x: 86, y: 150, r: 7 },
+  { x: 76, y: 62, r: 6 },
+  { x: 120, y: 154, r: 6 },
+];
+
 export function StinkyClothingArt(props: {
   kind: StinkyClothingKind;
   stinkLevel: number;
+  stinkItems?: string[];
   open?: boolean;
   size?: number;
 }) {
   const size = () => props.size ?? 190;
-  const lvl = () => Math.max(0, Math.min(1, props.stinkLevel));
+  const lvl = () => {
+    const base = Math.max(0, Math.min(1, props.stinkLevel));
+    const bonus = Math.min(0.45, (props.stinkItems?.length ?? 0) * 0.035);
+    return Math.min(1, base + bonus);
+  };
 
   const renderGarment = () => {
     const t = lvl();
@@ -151,6 +202,20 @@ export function StinkyClothingArt(props: {
         </g>
       </Show>
       {renderGarment()}
+      {(props.stinkItems ?? []).slice(-10).map((itemId, idx) => {
+        const pt = SPLOTCH_COORDS[idx % SPLOTCH_COORDS.length];
+        return (
+          <circle
+            cx={pt.x}
+            cy={pt.y}
+            r={pt.r}
+            fill={getStinkSplotchColor(itemId)}
+            opacity="0.72"
+            stroke="rgba(15,23,42,0.22)"
+            stroke-width="1.2"
+          />
+        );
+      })}
       <Show when={lvl() >= 0.65}>
         <g transform="translate(132, 68)">
           <ellipse cx="-5" cy="-4" rx="5" ry="3" fill="#e0f2fe" />
