@@ -156,12 +156,6 @@ export function FeedAnimalsView() {
         winTimer = window.setTimeout(() => {
           completeFeedLevel(misses());
         }, 950);
-      } else {
-        // Reshuffle tray slightly on later levels for fun variety
-        const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
-        if (lvl.id >= 10) {
-          setTrayItems(shuffleFoods(uniqueFoods));
-        }
       }
     } else {
       setMisses((m) => m + 1);
@@ -391,12 +385,10 @@ export function FeedAnimalsView() {
                         <button
                           type="button"
                           class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
+                          aria-label={FEED_FOODS[foodId]?.label ?? foodId}
                           onPointerDown={(e) => handlePointerDown(foodId, e)}
                         >
-                          <FeedFoodArt foodId={foodId} size={58} />
-                          <span class="feed-food-label">
-                            {FEED_FOODS[foodId]?.label ?? foodId}
-                          </span>
+                          <FeedFoodArt foodId={foodId} size={82} />
                         </button>
                       );
                     }}
