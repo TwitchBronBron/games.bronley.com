@@ -235,7 +235,7 @@ export function FeedAnimalsView() {
       if (next >= lvl.cravings.length) {
         winTimer = window.setTimeout(() => {
           completeFeedLevel(misses());
-        }, 480);
+        }, 80);
       }
     } else {
       setMisses((m) => m + 1);
@@ -371,7 +371,7 @@ export function FeedAnimalsView() {
           ar.left + ar.width / 2,
           ar.top + ar.height * 0.41,
           'eat',
-          flicked ? 320 : 240,
+          flicked ? 220 : 120,
           () => feedAttempt(d.foodId)
         );
       } else {
