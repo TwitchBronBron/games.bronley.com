@@ -42,6 +42,7 @@ function StarIcon(props: { earned: boolean; size?: number }) {
 
 export function FeedAnimalsView() {
   const [bitesFed, setBitesFed] = createSignal(0);
+  const [barFed, setBarFed] = createSignal(0);
   const [misses, setMisses] = createSignal(0);
   const [goatTimeLeft, setGoatTimeLeft] = createSignal(30.0);
   const [goatEnded, setGoatEnded] = createSignal(false);
@@ -140,6 +141,7 @@ export function FeedAnimalsView() {
     clearTimers();
     const lvl = currentLevel();
     setBitesFed(0);
+    setBarFed(0);
     setMisses(0);
     setGoatEnded(false);
     setMood('idle');
@@ -366,6 +368,7 @@ export function FeedAnimalsView() {
         if (lvl.isGoat) {
           goatCooldownUntil = performance.now() + 350;
         }
+        setBarFed((b) => b + 1);
         const ar = animalRef.getBoundingClientRect();
         setMood('open');
         launchFly(
@@ -444,7 +447,7 @@ export function FeedAnimalsView() {
           const wantedFood = () =>
             lvl().cravings[Math.min(bitesFed(), lvl().cravings.length - 1)];
           const bellyPct = () =>
-            Math.round((bitesFed() / Math.max(1, lvl().cravings.length)) * 100);
+            Math.round((Math.max(bitesFed(), barFed()) / Math.max(1, lvl().cravings.length)) * 100);
 
           return (
             <div
@@ -490,7 +493,7 @@ export function FeedAnimalsView() {
                   fallback={
                     <>
                       <span class="feed-belly-label">
-                        Belly: {bitesFed()} / {lvl().cravings.length}
+                        Belly: {Math.max(bitesFed(), barFed())} / {lvl().cravings.length}
                       </span>
                       <div class="feed-belly-bar">
                         <div class="feed-belly-bar__fill" style={{ width: `${bellyPct()}%` }} />
