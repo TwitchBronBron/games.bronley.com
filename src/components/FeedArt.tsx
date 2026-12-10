@@ -737,8 +737,30 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
         );
       case 'peanut':
         return (
-          <g>
-            <path d="M32 22 C18 32 24 46 34 50 C24 56 22 76 42 82 C60 86 74 72 66 56 C76 46 78 24 58 20 C46 18 38 18 32 22 Z" fill="#f59e0b" stroke="#92400e" stroke-width="3" />
+          <g transform="rotate(-24 50 50)">
+            <path
+              d="M50 14 C34 14 28 28 34 40 C37 46 37 54 34 60 C28 72 34 86 50 86 C66 86 72 72 66 60 C63 54 63 46 66 40 C72 28 66 14 50 14 Z"
+              fill="#eab308"
+              stroke="#78350f"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M42 20 C36 28 38 38 42 46 C44 50 44 52 42 56 C38 64 36 74 42 80"
+              fill="none"
+              stroke="#fef08a"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              opacity="0.7"
+            />
+            <path
+              d="M36 28 Q50 32 64 28 M38 38 Q50 42 62 38 M38 62 Q50 58 62 62 M36 72 Q50 68 64 72 M50 16 L50 84"
+              fill="none"
+              stroke="#92400e"
+              stroke-width="2"
+              stroke-linecap="round"
+              opacity="0.55"
+            />
           </g>
         );
       case 'eucalyptus':
