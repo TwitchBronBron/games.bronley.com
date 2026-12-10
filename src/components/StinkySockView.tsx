@@ -486,10 +486,12 @@ export function StinkySockView() {
   const stuffAttempt = (itemId: string) => {
     const lvl = currentLevel();
     const idx = stuffedCount();
-    if (idx >= lvl.targets.length) return;
-    const wanted = lvl.targets[idx];
+    const goal = lvl.targets.length;
+    if (idx >= goal) return;
 
-    if (itemId === wanted) {
+    const isStinky = SOCK_ITEMS[itemId]?.stinky !== false;
+
+    if (isStinky) {
       sfx.squish();
       const next = idx + 1;
       setStuffedCount(next);
@@ -503,7 +505,7 @@ export function StinkySockView() {
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
       feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
 
-      if (next >= lvl.targets.length) {
+      if (next >= goal) {
         winTimer = window.setTimeout(() => {
           completeSockLevel(misses());
         }, 750);
@@ -511,10 +513,10 @@ export function StinkySockView() {
     } else {
       sfx.yuck();
       setMisses((m) => m + 1);
+      setStuffedCount((c) => Math.max(0, c - 1));
       setSockState('fresh');
       setFeedbackKind('bad');
-      const isClean = SOCK_ITEMS[itemId]?.stinky === false;
-      setFeedbackText(isClean ? 'Too Fresh! 🧼' : 'Not that stinky item!');
+      setFeedbackText(idx > 0 ? 'Too Fresh! -1 Stink 🧼' : 'Too Fresh! 🧼');
 
       if (stateTimer !== undefined) window.clearTimeout(stateTimer);
       stateTimer = window.setTimeout(() => setSockState('idle'), 600);
@@ -712,8 +714,6 @@ export function StinkySockView() {
       <Show when={sockScreen() === 'play'}>
         {(() => {
           const lvl = currentLevel;
-          const wantedItem = () =>
-            lvl().targets[Math.min(stuffedCount(), Math.max(0, lvl().targets.length - 1))];
           const stinkRatio = () => stuffedCount() / Math.max(1, lvl().targets.length);
           const stinkPct = () => Math.round(stinkRatio() * 100);
 
@@ -760,11 +760,7 @@ export function StinkySockView() {
 
                     <div class="feed-stage">
                       <div class="feed-thought-bubble" aria-live="polite">
-                        <span class="feed-thought-title">Stuff in:</span>
-                        <SockItemArt itemId={wantedItem()} size={52} />
-                        <span class="feed-thought-name">
-                          {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
-                        </span>
+                        <span class="feed-thought-name">🤢 Make it STINKY!</span>
                       </div>
 
                       <div
@@ -794,7 +790,7 @@ export function StinkySockView() {
 
                     <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
                       <div class="feed-tray-hint">
-                        Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} in!
+                        Drag stinky stuff in! Avoid clean things!
                       </div>
                       <div class="feed-tray-grid">
                         <For each={trayItems()}>

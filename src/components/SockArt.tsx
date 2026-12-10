@@ -253,6 +253,39 @@ export function SockItemArt(props: { itemId: string; size?: number }) {
             <circle cx="72" cy="50" r="4" fill="#84cc16" />
           </g>
         );
+      case 'blue_cheese':
+        return (
+          <g>
+            <path d="M16 66 L52 24 L84 46 L84 76 L16 76 Z" fill="#f8fafc" stroke="#475569" stroke-width="3" stroke-linejoin="round" />
+            <circle cx="38" cy="58" r="5.5" fill="#1d4ed8" />
+            <circle cx="58" cy="62" r="6" fill="#2563eb" />
+            <circle cx="70" cy="48" r="4.5" fill="#1e40af" />
+            <circle cx="48" cy="44" r="3.5" fill="#3b82f6" />
+          </g>
+        );
+      case 'vinegar':
+        return (
+          <g>
+            <rect x="42" y="12" width="16" height="12" rx="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
+            <path d="M40 24 L60 24 L68 42 L68 84 Q50 88 32 84 L32 42 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round" />
+            <rect x="36" y="50" width="28" height="18" rx="4" fill="#ffffff" stroke="#ca8a04" stroke-width="2" />
+            <text x="50" y="63" text-anchor="middle" font-size="11" font-weight="900" fill="#991b1b">VIN</text>
+          </g>
+        );
+      case 'skunk':
+        return (
+          <g>
+            {/* Fluffy striped tail */}
+            <path d="M62 66 C86 64 90 28 70 18 C58 14 54 28 62 42" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
+            <path d="M68 58 C80 54 82 32 70 22" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+            {/* Body & head */}
+            <ellipse cx="46" cy="64" rx="22" ry="16" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
+            <circle cx="30" cy="48" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
+            <path d="M26 36 L34 36 L38 56 L22 56 Z" fill="#ffffff" />
+            <circle cx="24" cy="46" r="2.5" fill="#ffffff" />
+            <circle cx="18" cy="52" r="2.5" fill="#f472b6" />
+          </g>
+        );
       case 'sardines':
         return (
           <g>

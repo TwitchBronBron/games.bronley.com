@@ -95,9 +95,11 @@ export const SOCK_ITEMS: Record<string, SockItemDef> = {
   rotten_strawberry: { id: 'rotten_strawberry', label: 'Moldy Berry', stinky: true },
   // Summer picnic stinky
   limburger: { id: 'limburger', label: 'Stinky Cheese', stinky: true },
+  blue_cheese: { id: 'blue_cheese', label: 'Blue Cheese', stinky: true },
   sardines: { id: 'sardines', label: 'Sardines', stinky: true },
   tuna: { id: 'tuna', label: 'Tuna Can', stinky: true },
   pickle: { id: 'pickle', label: 'Sour Pickle', stinky: true },
+  vinegar: { id: 'vinegar', label: 'Vinegar Bottle', stinky: true },
   cabbage: { id: 'cabbage', label: 'Boiled Cabbage', stinky: true },
   // Fall harvest rot
   rotten_pumpkin: { id: 'rotten_pumpkin', label: 'Rotten Pumpkin', stinky: true },
@@ -108,6 +110,7 @@ export const SOCK_ITEMS: Record<string, SockItemDef> = {
   durian: { id: 'durian', label: 'Durian', stinky: true },
   broccoli: { id: 'broccoli', label: 'Steamed Broccoli', stinky: true },
   swamp_sauce: { id: 'swamp_sauce', label: 'Swamp Sauce', stinky: true },
+  skunk: { id: 'skunk', label: 'Skunk', stinky: true },
 
   // Fresh / clean decoys
   soap: { id: 'soap', label: 'Soap Bar', stinky: false },
@@ -141,13 +144,13 @@ export const SOCK_LEVELS: SockLevel[] = [
   {
     id: 4, worldId: 1, levelNumber: 4, title: 'Rotten Easter', themeLabel: 'Eggy Fumes',
     clothingKind: 'sock', bgGradient: ['#4d7c0f', '#bef264'],
-    targets: ['rotten_egg', 'rotten_egg', 'onion', 'rotten_egg'], decoys: ['flower', 'soap', 'mint'],
+    targets: ['rotten_egg', 'pickle', 'onion', 'rotten_egg'], decoys: ['flower', 'soap', 'mint'],
     stinkWord: 'PU! Rotten egg!',
   },
   {
     id: 5, worldId: 1, levelNumber: 5, title: 'Garlic Sprout', themeLabel: 'Spring Stench',
     clothingKind: 'sock', bgGradient: ['#16a34a', '#86efac'],
-    targets: ['garlic', 'sour_apple', 'garlic', 'onion'], decoys: ['mint', 'flower', 'lemon'],
+    targets: ['garlic', 'pickle', 'vinegar', 'onion'], decoys: ['mint', 'flower', 'lemon'],
     stinkWord: 'Garlicky!',
   },
   {
@@ -165,7 +168,7 @@ export const SOCK_LEVELS: SockLevel[] = [
   {
     id: 8, worldId: 1, levelNumber: 8, title: 'Garden Compost', themeLabel: 'Spring Compost',
     clothingKind: 'sock', bgGradient: ['#15803d', '#a3e635'],
-    targets: ['onion', 'garlic', 'mushy_banana', 'rotten_egg', 'onion'], decoys: ['flower', 'mint', 'soap'],
+    targets: ['onion', 'pickle', 'blue_cheese', 'rotten_egg', 'skunk'], decoys: ['flower', 'mint', 'soap'],
     stinkWord: 'Compost king!',
   },
   {
@@ -185,7 +188,7 @@ export const SOCK_LEVELS: SockLevel[] = [
   {
     id: 11, worldId: 2, levelNumber: 1, title: 'Cheesy Stain', themeLabel: 'Picnic Funk',
     clothingKind: 'shirt', bgGradient: ['#0d9488', '#a3e635'],
-    targets: ['limburger', 'limburger', 'onion'], decoys: ['soap', 'lemon'],
+    targets: ['limburger', 'blue_cheese', 'onion'], decoys: ['soap', 'lemon'],
     stinkWord: 'Cheesy & funky!',
   },
   {
@@ -203,7 +206,7 @@ export const SOCK_LEVELS: SockLevel[] = [
   {
     id: 14, worldId: 2, levelNumber: 4, title: 'Pickle Juice', themeLabel: 'Briny Shirt',
     clothingKind: 'shirt', bgGradient: ['#16a34a', '#fde047'],
-    targets: ['pickle', 'cabbage', 'onion', 'pickle'], decoys: ['toothpaste', 'strawberry', 'mint'],
+    targets: ['pickle', 'vinegar', 'cabbage', 'skunk'], decoys: ['toothpaste', 'strawberry', 'mint'],
     stinkWord: 'Vinegar blast!',
   },
   {
