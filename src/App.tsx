@@ -50,6 +50,7 @@ import {
   backToOrderLevels,
   backToFeedLevels,
   backToSockLevels,
+  backToSockWorlds,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -545,7 +546,7 @@ export default function App() {
               <div class="game-card__art">
                 <StinkySockTileArt />
               </div>
-              <span class="game-card__label">Stinky Sock</span>
+              <span class="game-card__label">Stinky Stuff</span>
             </button>
           </section>
 
@@ -607,6 +608,8 @@ export default function App() {
                         backToShapeWorlds();
                       } else if (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels') {
                         backToBubbleWorlds();
+                      } else if (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels') {
+                        backToSockWorlds();
                       } else {
                         launchScene(SceneName.TitleScene);
                       }
@@ -615,7 +618,8 @@ export default function App() {
                     <BackIcon size={20} />
                     <span>
                       {(activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') ||
-                      (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels')
+                      (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels') ||
+                      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels')
                         ? 'Worlds'
                         : 'Games'}
                     </span>

@@ -3,16 +3,25 @@ import {
   backToSockLevels,
   completeSockLevel,
   devMode,
+  openSockWorld,
   selectedSockLevelId,
+  selectedSockWorldId,
   sockLevelResult,
   sockPlayKey,
   sockProgress,
   sockScreen,
   startSockLevel,
 } from '../gameBridge';
-import { getSockLevel, SOCK_ITEMS, SOCK_LEVELS } from '../sockLevels';
+import {
+  getSockLevel,
+  getSockWorldLevels,
+  getSockWorldStars,
+  getTotalSockStars,
+  SOCK_ITEMS,
+  SOCK_WORLDS,
+} from '../sockLevels';
 import { LevelCompleteModal } from './LevelCompleteModal';
-import { SockItemArt, StinkySockArt, WashingMachineArt } from './SockArt';
+import { SockItemArt, StinkyClothingArt, WashingMachineArt } from './SockArt';
 
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
@@ -38,19 +47,42 @@ function StarIcon(props: { earned: boolean; size?: number }) {
   );
 }
 
+interface AttackWasher {
+  id: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  hitFlash: boolean;
+}
+
+const HIDE_SPOTS = [
+  { id: 0, emoji: '🧺', label: 'Hamper' },
+  { id: 1, emoji: '🍂', label: 'Leaf Pile' },
+  { id: 2, emoji: '🪣', label: 'Mud Tub' },
+];
+
 export function StinkySockView() {
   const [stuffedCount, setStuffedCount] = createSignal(0);
   const [misses, setMisses] = createSignal(0);
   const [trayItems, setTrayItems] = createSignal<string[]>([]);
   const [sockOpen, setSockOpen] = createSignal(false);
   const [sockState, setSockState] = createSignal<'idle' | 'stink' | 'fresh'>('idle');
-  const [washPhase, setWashPhase] = createSignal<'none' | 'chase'>('none');
-  const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
-  const [sockPos, setSockPos] = createSignal({ x: 50, y: 32 });
-  const [washerPos, setWasherPos] = createSignal({ x: 50, y: 82 });
-  const [caughtFlash, setCaughtFlash] = createSignal(false);
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
   const [feedbackKind, setFeedbackKind] = createSignal<'good' | 'bad'>('good');
+
+  // Boss: Attack mode
+  const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
+  // Boss: Hide mode
+  const [hiddenIn, setHiddenIn] = createSignal<number | null>(null);
+  const [scanState, setScanState] = createSignal<'safe' | 'warning' | 'scanning'>('safe');
+  const [sweepsLeft, setSweepsLeft] = createSignal(3);
+  // Boss: Run mode
+  const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
+  const [sockPos, setSockPos] = createSignal({ x: 50, y: 28 });
+  const [runWashers, setRunWashers] = createSignal<{ x: number; y: number }[]>([]);
+  const [caughtFlash, setCaughtFlash] = createSignal(false);
+
   const [dragging, setDragging] = createSignal<{
     itemId: string;
     x: number;
@@ -77,7 +109,8 @@ export function StinkySockView() {
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
   let flyTimer: number | undefined;
-  let chaseRaf: number | undefined;
+  let bossRaf: number | undefined;
+  let hideTimer: number | undefined;
   let caughtTimer: number | undefined;
   let pointerTargetPct: { x: number; y: number } | null = null;
 
@@ -86,20 +119,195 @@ export function StinkySockView() {
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
     if (winTimer !== undefined) window.clearTimeout(winTimer);
     if (flyTimer !== undefined) window.clearTimeout(flyTimer);
+    if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
-    if (chaseRaf !== undefined) cancelAnimationFrame(chaseRaf);
+    if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
     stateTimer = undefined;
     feedbackTimer = undefined;
     winTimer = undefined;
     flyTimer = undefined;
+    hideTimer = undefined;
     caughtTimer = undefined;
-    chaseRaf = undefined;
+    bossRaf = undefined;
     pointerTargetPct = null;
   };
 
   onCleanup(clearTimers);
 
   const currentLevel = () => getSockLevel(selectedSockLevelId());
+  const currentWorld = () =>
+    SOCK_WORLDS.find((w) => w.id === selectedSockWorldId()) ?? SOCK_WORLDS[0];
+
+  const startAttackBoss = () => {
+    const lvl = currentLevel();
+    const count = lvl.washerCount ?? 1;
+    const hpEach = lvl.worldId === 1 ? 6 : lvl.worldId === 2 ? 7 : 8;
+    const initial: AttackWasher[] = Array.from({ length: count }, (_, i) => ({
+      id: i,
+      x: count === 1 ? 50 : count === 2 ? (i === 0 ? 28 : 72) : 22 + i * 28,
+      y: 16 + (i % 2) * 8,
+      hp: hpEach,
+      maxHp: hpEach,
+      hitFlash: false,
+    }));
+    setAttackWashers(initial);
+
+    let last = performance.now();
+    const speed = 7 + lvl.worldId * 2.2; // % down per sec
+    const tick = (now: number) => {
+      if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'attack') {
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      let bumped = false;
+      setAttackWashers((prev) =>
+        prev.map((w) => {
+          if (w.hp <= 0) return w;
+          let ny = w.y + speed * dt;
+          if (ny >= 78) {
+            bumped = true;
+            ny = 24;
+          }
+          return { ...w, y: ny };
+        })
+      );
+      if (bumped) {
+        setMisses((m) => m + 1);
+        setFeedbackKind('bad');
+        setFeedbackText('🧼 Too close! Tap faster!');
+        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+      }
+      bossRaf = requestAnimationFrame(tick);
+    };
+    bossRaf = requestAnimationFrame(tick);
+  };
+
+  const startHideBoss = () => {
+    const lvl = currentLevel();
+    setHiddenIn(null);
+    setScanState('safe');
+    setSweepsLeft(3);
+
+    const safeMs = Math.max(1200, 2100 - lvl.worldId * 200);
+    const warnMs = 950;
+    const scanMs = 1150;
+
+    const runSweep = (remaining: number) => {
+      if (sockScreen() !== 'play') return;
+      setScanState('safe');
+      hideTimer = window.setTimeout(() => {
+        setScanState('warning');
+        setFeedbackKind('bad');
+        setFeedbackText('👀 Washer looking! HIDE!');
+        hideTimer = window.setTimeout(() => {
+          setScanState('scanning');
+          if (hiddenIn() === null) {
+            setMisses((m) => m + 1);
+            setFeedbackKind('bad');
+            setFeedbackText('🧼 Spotted! +1 Miss!');
+          } else {
+            setFeedbackKind('good');
+            setFeedbackText('🤫 Safe! Stayed hidden!');
+          }
+          hideTimer = window.setTimeout(() => {
+            setHiddenIn(null);
+            setFeedbackText(null);
+            const nextRem = remaining - 1;
+            setSweepsLeft(nextRem);
+            if (nextRem <= 0) {
+              setFeedbackKind('good');
+              setFeedbackText('💨 ESCAPED!');
+              winTimer = window.setTimeout(() => {
+                completeSockLevel(misses());
+              }, 600);
+            } else {
+              runSweep(nextRem);
+            }
+          }, scanMs);
+        }, warnMs);
+      }, safeMs);
+    };
+
+    runSweep(3);
+  };
+
+  const startRunBoss = () => {
+    const lvl = currentLevel();
+    const count = lvl.washerCount ?? 1;
+    const totalMs = (lvl.chaseSeconds ?? 7) * 1000;
+    setChaseTimeLeft(lvl.chaseSeconds ?? 7);
+    setCaughtFlash(false);
+    setSockPos({ x: 50, y: 26 });
+    pointerTargetPct = { x: 50, y: 26 };
+    setRunWashers(
+      Array.from({ length: count }, (_, i) => ({
+        x: count === 1 ? 50 : count === 2 ? (i === 0 ? 22 : 78) : 20 + i * 30,
+        y: 84,
+      }))
+    );
+
+    let last = performance.now();
+    let elapsed = 0;
+
+    const tick = (now: number) => {
+      if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'run') {
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt * 1000;
+      setChaseTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
+
+      const sp = sockPos();
+      const target = pointerTargetPct ?? sp;
+      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 10)));
+      const ny = Math.max(14, Math.min(86, sp.y + (target.y - sp.y) * Math.min(1, dt * 10)));
+      setSockPos({ x: nx, y: ny });
+
+      const washerSpeed = 20 + lvl.worldId * 3.5;
+      let hit = false;
+      setRunWashers((prev) =>
+        prev.map((wp) => {
+          const dx = nx - wp.x;
+          const dy = ny - wp.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          let wx = wp.x + (dx / dist) * washerSpeed * dt;
+          let wy = wp.y + (dy / dist) * washerSpeed * dt;
+          if (dist < 14 && !caughtFlash()) {
+            hit = true;
+            wx = Math.max(12, Math.min(88, wp.x - (dx / dist) * 18));
+            wy = Math.max(14, Math.min(86, wp.y - (dy / dist) * 18));
+          }
+          return { x: wx, y: wy };
+        })
+      );
+
+      if (hit) {
+        setMisses((m) => m + 1);
+        setCaughtFlash(true);
+        setFeedbackKind('bad');
+        setFeedbackText('🧼 Almost washed!');
+        if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 950);
+        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+      }
+
+      if (elapsed >= totalMs) {
+        setFeedbackKind('good');
+        setFeedbackText('💨 ESCAPED! Stinky Forever!');
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 600);
+        return;
+      }
+
+      bossRaf = requestAnimationFrame(tick);
+    };
+    bossRaf = requestAnimationFrame(tick);
+  };
 
   const initRound = () => {
     clearTimers();
@@ -108,15 +316,18 @@ export function StinkySockView() {
     setMisses(0);
     setSockOpen(false);
     setSockState('idle');
-    setWashPhase('none');
-    setCaughtFlash(false);
-    setSockPos({ x: 50, y: 32 });
-    setWasherPos({ x: 50, y: 82 });
     setFeedbackText(null);
     setDragging(null);
     setFlyingItem(null);
-    const unique = Array.from(new Set([...lvl.targets, ...lvl.decoys]));
-    setTrayItems(shuffleIds(unique));
+
+    if (lvl.isBoss) {
+      if (lvl.bossMode === 'attack') startAttackBoss();
+      else if (lvl.bossMode === 'hide') startHideBoss();
+      else startRunBoss();
+    } else {
+      const unique = Array.from(new Set([...lvl.targets, ...lvl.decoys]));
+      setTrayItems(shuffleIds(unique));
+    }
   };
 
   createEffect(() => {
@@ -128,6 +339,36 @@ export function StinkySockView() {
       clearTimers();
     }
   });
+
+  const handleHitWasher = (id: number) => {
+    if (currentLevel().bossMode !== 'attack') return;
+    let allDefeated = false;
+    setAttackWashers((prev) => {
+      const next = prev.map((w) => {
+        if (w.id !== id || w.hp <= 0) return w;
+        const nhp = w.hp - 1;
+        return { ...w, hp: nhp, y: Math.max(14, w.y - 6), hitFlash: true };
+      });
+      allDefeated = next.every((w) => w.hp <= 0);
+      return next;
+    });
+    setFeedbackKind('good');
+    setFeedbackText('BONK! 💨');
+    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 500);
+
+    window.setTimeout(() => {
+      setAttackWashers((prev) => prev.map((w) => (w.id === id ? { ...w, hitFlash: false } : w)));
+    }, 150);
+
+    if (allDefeated) {
+      if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
+      setFeedbackText('💥 WASHER JAMMED!');
+      winTimer = window.setTimeout(() => {
+        completeSockLevel(misses());
+      }, 650);
+    }
+  };
 
   const isNearSock = (clientX: number, clientY: number) => {
     if (!sockRef) return false;
@@ -183,15 +424,9 @@ export function StinkySockView() {
       feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
 
       if (next >= lvl.targets.length) {
-        if (lvl.washAfter) {
-          winTimer = window.setTimeout(() => {
-            startChasePhase();
-          }, 500);
-        } else {
-          winTimer = window.setTimeout(() => {
-            completeSockLevel(misses());
-          }, 850);
-        }
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 750);
       }
     } else {
       setMisses((m) => m + 1);
@@ -206,6 +441,17 @@ export function StinkySockView() {
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
       feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
     }
+  };
+
+  const updateArenaPointer = (clientX: number, clientY: number) => {
+    if (!arenaRef) return;
+    const r = arenaRef.getBoundingClientRect();
+    const px = ((clientX - r.left) / Math.max(1, r.width)) * 100;
+    const py = ((clientY - r.top) / Math.max(1, r.height)) * 100;
+    pointerTargetPct = {
+      x: Math.max(12, Math.min(88, px)),
+      y: Math.max(14, Math.min(86, py)),
+    };
   };
 
   const handlePointerDown = (itemId: string, e: PointerEvent) => {
@@ -226,87 +472,8 @@ export function StinkySockView() {
     });
   };
 
-  const startChasePhase = () => {
-    setWashPhase('chase');
-    setCaughtFlash(false);
-    setSockPos({ x: 50, y: 28 });
-    setWasherPos({ x: 50, y: 84 });
-    pointerTargetPct = { x: 50, y: 28 };
-    const totalMs = 6000;
-    setChaseTimeLeft(6.0);
-    let last = performance.now();
-    let elapsed = 0;
-
-    const tick = (now: number) => {
-      if (washPhase() !== 'chase') return;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      elapsed += dt * 1000;
-      const rem = Math.max(0, (totalMs - elapsed) / 1000);
-      setChaseTimeLeft(Number(rem.toFixed(1)));
-
-      // Move sock smoothly toward pointer target
-      const sp = sockPos();
-      const target = pointerTargetPct ?? sp;
-      const nextSockX = sp.x + (target.x - sp.x) * Math.min(1, dt * 10);
-      const nextSockY = sp.y + (target.y - sp.y) * Math.min(1, dt * 10);
-      setSockPos({
-        x: Math.max(12, Math.min(88, nextSockX)),
-        y: Math.max(14, Math.min(86, nextSockY)),
-      });
-
-      // Chase washer toward sock (in % per sec, scaled by level)
-      const wp = washerPos();
-      const dx = nextSockX - wp.x;
-      const dy = nextSockY - wp.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const washerSpeed = 24 + currentLevel().levelNumber * 0.9; // % of arena per sec
-      let nwx = wp.x + (dx / dist) * washerSpeed * dt;
-      let nwy = wp.y + (dy / dist) * washerSpeed * dt;
-
-      if (dist < 14 && !caughtFlash()) {
-        setMisses((m) => m + 1);
-        setCaughtFlash(true);
-        setFeedbackKind('bad');
-        setFeedbackText('🧼 Almost washed!');
-        // Push washer back slightly so player can escape
-        nwx = Math.max(12, Math.min(88, wp.x - (dx / dist) * 18));
-        nwy = Math.max(14, Math.min(86, wp.y - (dy / dist) * 18));
-        if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
-        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 950);
-        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
-      }
-
-      setWasherPos({ x: nwx, y: nwy });
-
-      if (elapsed >= totalMs) {
-        setFeedbackKind('good');
-        setFeedbackText('💨 ESCAPED! Stinky Forever!');
-        winTimer = window.setTimeout(() => {
-          completeSockLevel(misses());
-        }, 650);
-        return;
-      }
-      chaseRaf = requestAnimationFrame(tick);
-    };
-
-    chaseRaf = requestAnimationFrame(tick);
-  };
-
-  const updateArenaPointer = (clientX: number, clientY: number) => {
-    if (!arenaRef) return;
-    const r = arenaRef.getBoundingClientRect();
-    const px = ((clientX - r.left) / Math.max(1, r.width)) * 100;
-    const py = ((clientY - r.top) / Math.max(1, r.height)) * 100;
-    pointerTargetPct = {
-      x: Math.max(12, Math.min(88, px)),
-      y: Math.max(14, Math.min(86, py)),
-    };
-  };
-
   const handlePointerMove = (e: PointerEvent) => {
-    if (washPhase() === 'chase') {
+    if (currentLevel().isBoss && currentLevel().bossMode === 'run') {
       updateArenaPointer(e.clientX, e.clientY);
       return;
     }
@@ -320,9 +487,7 @@ export function StinkySockView() {
   };
 
   const handlePointerUp = (e: PointerEvent) => {
-    if (washPhase() === 'chase') {
-      return;
-    }
+    if (currentLevel().isBoss) return;
 
     const d = dragging();
     if (!d) return;
@@ -338,7 +503,7 @@ export function StinkySockView() {
           e.clientX,
           e.clientY - 54,
           sr.left + sr.width * 0.45,
-          sr.top + sr.height * 0.18,
+          sr.top + sr.height * 0.25,
           'eat'
         );
       } else {
@@ -352,24 +517,77 @@ export function StinkySockView() {
 
   return (
     <>
-      <Show when={sockScreen() === 'levels'}>
+      {/* Worlds Screen */}
+      <Show when={sockScreen() === 'worlds'}>
         <div class="sock-levels-screen">
+          <div class="shape-browser-header">
+            <h1 class="shape-browser-title">Stinky Stuff</h1>
+            <div class="total-stars-pill" aria-label={`Total stars ${getTotalSockStars(sockProgress())}`}>
+              ⭐ {getTotalSockStars(sockProgress())} / {SOCK_WORLDS.length * 30}
+            </div>
+          </div>
+
+          <div class="worlds-grid">
+            <For each={SOCK_WORLDS}>
+              {(world) => {
+                const totalStars = () => getTotalSockStars(sockProgress());
+                const worldStars = () => getSockWorldStars(sockProgress(), world.id);
+                const unlocked = () => devMode() || totalStars() >= world.requiredStars;
+                const needed = () => Math.max(0, world.requiredStars - totalStars());
+
+                return (
+                  <button
+                    type="button"
+                    class={`world-card ${unlocked() ? '' : 'is-locked'}`}
+                    style={{
+                      background: `linear-gradient(155deg, ${world.bgGradient[0]}, ${world.bgGradient[1]})`,
+                    }}
+                    disabled={!unlocked()}
+                    onClick={() => openSockWorld(world.id)}
+                  >
+                    <StinkyClothingArt kind={world.clothingKind} stinkLevel={0.75} size={78} />
+                    <span class="world-card__name">{world.name}</span>
+                    <span class="order-level-card__cat">{world.seasonLabel}</span>
+                    <Show
+                      when={unlocked()}
+                      fallback={
+                        <span class="world-card__lock-reason">Need {needed()} more ⭐</span>
+                      }
+                    >
+                      <span class="world-card__stars">⭐ {worldStars()} / 30</span>
+                    </Show>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
+      {/* Levels Screen */}
+      <Show when={sockScreen() === 'levels'}>
+        <div
+          class="sock-levels-screen"
+          style={{
+            background: `linear-gradient(160deg, ${currentWorld().bgGradient[0]}, ${currentWorld().bgGradient[1]})`,
+          }}
+        >
           <div class="levels-header">
-            <h1 class="levels-title">Stinky Sock</h1>
-            <p class="levels-subtitle">Stuff stinky food into the sock — avoid fresh stuff!</p>
+            <h1 class="levels-title">{currentWorld().name}</h1>
+            <p class="levels-subtitle">{currentWorld().seasonLabel}</p>
           </div>
           <div class="order-level-grid">
-            <For each={SOCK_LEVELS}>
+            <For each={getSockWorldLevels(selectedSockWorldId())}>
               {(lvl) => {
                 const prog = () => sockProgress()[lvl.id];
-                const prevEarned = () => lvl.id === 1 || (sockProgress()[lvl.id - 1]?.stars ?? 0) > 0;
+                const prevEarned = () => lvl.levelNumber === 1 || (sockProgress()[lvl.id - 1]?.stars ?? 0) > 0;
                 const unlocked = () => devMode() || prevEarned() || (prog()?.stars ?? 0) > 0;
                 const stars = () => prog()?.stars ?? 0;
 
                 return (
                   <button
                     type="button"
-                    class={`order-level-card ${unlocked() ? '' : 'is-locked'}`}
+                    class={`order-level-card ${unlocked() ? '' : 'is-locked'} ${lvl.isBoss ? 'is-boss-card' : ''}`}
                     style={{
                       background: `linear-gradient(145deg, ${lvl.bgGradient[0]}, ${lvl.bgGradient[1]})`,
                     }}
@@ -378,11 +596,22 @@ export function StinkySockView() {
                   >
                     <div class="order-level-card__top">
                       <span class="order-level-card__num">{lvl.levelNumber}</span>
-                      <span class="order-level-card__cat">{lvl.themeLabel}</span>
+                      <span class="order-level-card__cat">
+                        {lvl.isBoss ? `👑 ${lvl.bossMode?.toUpperCase()}` : lvl.themeLabel}
+                      </span>
                     </div>
                     <div class="order-level-card__preview">
-                      <StinkySockArt stinkLevel={0.7} size={46} />
-                      <SockItemArt itemId={lvl.targets[0]} size={38} />
+                      <Show
+                        when={lvl.isBoss}
+                        fallback={
+                          <>
+                            <StinkyClothingArt kind={lvl.clothingKind} stinkLevel={0.7} size={46} />
+                            <SockItemArt itemId={lvl.targets[0]} size={38} />
+                          </>
+                        }
+                      >
+                        <WashingMachineArt tier={lvl.washerTier} size={50} />
+                      </Show>
                     </div>
                     <div class="order-level-card__title">{lvl.title}</div>
                     <div class="order-level-card__stars">
@@ -398,11 +627,12 @@ export function StinkySockView() {
         </div>
       </Show>
 
+      {/* Play Screen */}
       <Show when={sockScreen() === 'play'}>
         {(() => {
           const lvl = currentLevel;
           const wantedItem = () =>
-            lvl().targets[Math.min(stuffedCount(), lvl().targets.length - 1)];
+            lvl().targets[Math.min(stuffedCount(), Math.max(0, lvl().targets.length - 1))];
           const stinkRatio = () => stuffedCount() / Math.max(1, lvl().targets.length);
           const stinkPct = () => Math.round(stinkRatio() * 100);
 
@@ -418,7 +648,7 @@ export function StinkySockView() {
             >
               <header class="order-play-header">
                 <div class="order-play-badge">
-                  {lvl().levelNumber}. {lvl().title}
+                  {lvl().worldId}-{lvl().levelNumber} · {lvl().title}
                 </div>
                 <div class="order-play-stats">
                   <div class="order-stars-pill">
@@ -434,22 +664,175 @@ export function StinkySockView() {
                 </div>
               </header>
 
-              <div class="feed-belly-wrap">
-                <span class="feed-belly-label">
-                  Stink: {stuffedCount()} / {lvl().targets.length}
-                </span>
-                <div class="feed-belly-bar">
-                  <div class="feed-belly-bar__fill" style={{ width: `${stinkPct()}%` }} />
-                </div>
-              </div>
-
               <Show
-                when={washPhase() === 'none'}
+                when={lvl().isBoss}
                 fallback={
+                  <>
+                    <div class="feed-belly-wrap">
+                      <span class="feed-belly-label">
+                        Stink: {stuffedCount()} / {lvl().targets.length}
+                      </span>
+                      <div class="feed-belly-bar">
+                        <div class="feed-belly-bar__fill" style={{ width: `${stinkPct()}%` }} />
+                      </div>
+                    </div>
+
+                    <div class="feed-stage">
+                      <div class="feed-thought-bubble" aria-live="polite">
+                        <span class="feed-thought-title">Stuff in:</span>
+                        <SockItemArt itemId={wantedItem()} size={52} />
+                        <span class="feed-thought-name">
+                          {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
+                        </span>
+                      </div>
+
+                      <div
+                        ref={sockRef}
+                        class={`sock-stage-wrap state-${sockState()}`}
+                      >
+                        <Show when={feedbackText()}>
+                          <div class={`feed-reaction-pill is-${feedbackKind()}`}>
+                            {feedbackText()}
+                          </div>
+                        </Show>
+                        <Show when={sockState() === 'stink'}>
+                          <div class="feed-chomp-burst" aria-hidden="true">
+                            <span class="feed-crumb c1">💨</span>
+                            <span class="feed-crumb c2">🤢</span>
+                            <span class="feed-crumb c3">💨</span>
+                          </div>
+                        </Show>
+                        <StinkyClothingArt
+                          kind={lvl().clothingKind}
+                          stinkLevel={stinkRatio()}
+                          open={sockOpen()}
+                          size={184}
+                        />
+                      </div>
+                    </div>
+
+                    <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
+                      <div class="feed-tray-hint">
+                        Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} in!
+                      </div>
+                      <div class="feed-tray-grid">
+                        <For each={trayItems()}>
+                          {(itemId) => {
+                            const isBeingDragged = () =>
+                              dragging()?.moved && dragging()?.itemId === itemId;
+                            return (
+                              <button
+                                type="button"
+                                class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
+                                aria-label={SOCK_ITEMS[itemId]?.label ?? itemId}
+                                onPointerDown={(e) => handlePointerDown(itemId, e)}
+                              >
+                                <SockItemArt itemId={itemId} size={82} />
+                              </button>
+                            );
+                          }}
+                        </For>
+                      </div>
+                    </section>
+                  </>
+                }
+              >
+                {/* BOSS MODE 1: ATTACK THE WASHERS */}
+                <Show when={lvl().bossMode === 'attack'}>
                   <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        🚨 Dodge the Washer! {chaseTimeLeft()}s
+                        💥 Tap the Washer{attackWashers().length > 1 ? 's' : ''} to jam them!
+                      </span>
+                    </div>
+                    <div class="sock-chase-arena">
+                      <Show when={feedbackText()}>
+                        <div class={`feed-reaction-pill is-${feedbackKind()}`}>
+                          {feedbackText()}
+                        </div>
+                      </Show>
+                      <For each={attackWashers()}>
+                        {(w) => (
+                          <Show when={w.hp > 0}>
+                            <button
+                              type="button"
+                              class={`sock-attack-washer ${w.hitFlash ? 'is-hit' : ''}`}
+                              style={{ left: `${w.x}%`, top: `${w.y}%` }}
+                              onPointerDown={(e) => {
+                                e.preventDefault();
+                                handleHitWasher(w.id);
+                              }}
+                            >
+                              <div class="sock-hp-bar">
+                                <div
+                                  class="sock-hp-bar__fill"
+                                  style={{ width: `${(w.hp / w.maxHp) * 100}%` }}
+                                />
+                              </div>
+                              <WashingMachineArt tier={lvl().washerTier} spinning size={108} />
+                            </button>
+                          </Show>
+                        )}
+                      </For>
+                      <div class="sock-defend-garment">
+                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={96} />
+                      </div>
+                    </div>
+                  </div>
+                </Show>
+
+                {/* BOSS MODE 2: HIDE FROM THE WASHERS */}
+                <Show when={lvl().bossMode === 'hide'}>
+                  <div class="sock-chase-wrap">
+                    <div class="feed-thought-bubble" aria-live="polite">
+                      <span class="feed-thought-name">
+                        {scanState() === 'safe'
+                          ? `🤫 Sweeps left: ${sweepsLeft()} — Get ready!`
+                          : scanState() === 'warning'
+                            ? '👀 Washer coming! Tap a hiding spot!'
+                            : '🚨 SHHH! Washer scanning!'}
+                      </span>
+                    </div>
+                    <div class={`sock-hide-arena is-${scanState()}`}>
+                      <Show when={feedbackText()}>
+                        <div class={`feed-reaction-pill is-${feedbackKind()}`}>
+                          {feedbackText()}
+                        </div>
+                      </Show>
+                      <div class="sock-hide-patrol">
+                        <WashingMachineArt tier={lvl().washerTier} spinning={scanState() === 'scanning'} size={110} />
+                      </div>
+                      <Show when={hiddenIn() === null}>
+                        <div class="sock-exposed-garment">
+                          <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={110} />
+                        </div>
+                      </Show>
+                      <div class="sock-hide-spots">
+                        <For each={HIDE_SPOTS}>
+                          {(spot) => (
+                            <button
+                              type="button"
+                              class={`sock-hide-btn ${hiddenIn() === spot.id ? 'is-hidden-here' : ''}`}
+                              onClick={() => setHiddenIn(spot.id)}
+                            >
+                              <span class="sock-hide-emoji" aria-hidden="true">{spot.emoji}</span>
+                              <span class="sock-hide-label">
+                                {hiddenIn() === spot.id ? 'Hiding!' : spot.label}
+                              </span>
+                            </button>
+                          )}
+                        </For>
+                      </div>
+                    </div>
+                  </div>
+                </Show>
+
+                {/* BOSS MODE 3: RUN / STEER TO ESCAPE */}
+                <Show when={lvl().bossMode === 'run'}>
+                  <div class="sock-chase-wrap">
+                    <div class="feed-thought-bubble" aria-live="polite">
+                      <span class="feed-thought-name">
+                        🚨 Dodge the Washer{runWashers().length > 1 ? 's' : ''}! {chaseTimeLeft()}s
                       </span>
                     </div>
                     <div
@@ -472,73 +855,21 @@ export function StinkySockView() {
                           top: `${sockPos().y}%`,
                         }}
                       >
-                        <StinkySockArt stinkLevel={1} size={112} />
+                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={104} />
                       </div>
-                      <div
-                        class="sock-chase-washer"
-                        style={{
-                          left: `${washerPos().x}%`,
-                          top: `${washerPos().y}%`,
-                        }}
-                      >
-                        <WashingMachineArt spinning size={108} />
-                      </div>
+                      <For each={runWashers()}>
+                        {(wp) => (
+                          <div
+                            class="sock-chase-washer"
+                            style={{ left: `${wp.x}%`, top: `${wp.y}%` }}
+                          >
+                            <WashingMachineArt tier={lvl().washerTier} spinning size={102} />
+                          </div>
+                        )}
+                      </For>
                     </div>
                   </div>
-                }
-              >
-                <div class="feed-stage">
-                  <div class="feed-thought-bubble" aria-live="polite">
-                    <span class="feed-thought-title">Stuff in:</span>
-                    <SockItemArt itemId={wantedItem()} size={52} />
-                    <span class="feed-thought-name">
-                      {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
-                    </span>
-                  </div>
-
-                  <div
-                    ref={sockRef}
-                    class={`sock-stage-wrap state-${sockState()}`}
-                  >
-                    <Show when={feedbackText()}>
-                      <div class={`feed-reaction-pill is-${feedbackKind()}`}>
-                        {feedbackText()}
-                      </div>
-                    </Show>
-                    <Show when={sockState() === 'stink'}>
-                      <div class="feed-chomp-burst" aria-hidden="true">
-                        <span class="feed-crumb c1">💨</span>
-                        <span class="feed-crumb c2">🤢</span>
-                        <span class="feed-crumb c3">💨</span>
-                      </div>
-                    </Show>
-                    <StinkySockArt stinkLevel={stinkRatio()} open={sockOpen()} size={184} />
-                  </div>
-                </div>
-
-                <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
-                  <div class="feed-tray-hint">
-                    Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} into the sock!
-                  </div>
-                  <div class="feed-tray-grid">
-                    <For each={trayItems()}>
-                      {(itemId) => {
-                        const isBeingDragged = () =>
-                          dragging()?.moved && dragging()?.itemId === itemId;
-                        return (
-                          <button
-                            type="button"
-                            class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
-                            aria-label={SOCK_ITEMS[itemId]?.label ?? itemId}
-                            onPointerDown={(e) => handlePointerDown(itemId, e)}
-                          >
-                            <SockItemArt itemId={itemId} size={82} />
-                          </button>
-                        );
-                      }}
-                    </For>
-                  </div>
-                </section>
+                </Show>
               </Show>
 
               <Show when={dragging()?.moved ? dragging() : null}>
@@ -585,7 +916,7 @@ export function StinkySockView() {
             }
             isNewBest={res().isNewBest}
             hasNext={res().hasNext}
-            nextLabel="Next Sock"
+            nextLabel="Next Level"
             onBack={() => backToSockLevels()}
             onNext={() => startSockLevel(res().levelId + 1)}
             onReplay={() => startSockLevel(res().levelId)}

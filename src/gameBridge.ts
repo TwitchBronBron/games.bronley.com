@@ -165,7 +165,8 @@ const [feedLevelResult, setFeedLevelResult] = createSignal<FeedLevelResult | nul
 const [feedPlayKey, setFeedPlayKey] = createSignal<number>(0);
 
 // Stinky Sock state
-const [sockScreen, setSockScreen] = createSignal<'levels' | 'play'>('levels');
+const [sockScreen, setSockScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedSockWorldId, setSelectedSockWorldId] = createSignal<number>(1);
 const [selectedSockLevelId, setSelectedSockLevelId] = createSignal<number>(1);
 const [sockProgress, setSockProgress] = createSignal<Record<number, SockLevelProgress>>(loadSockProgress());
 const [sockLevelResult, setSockLevelResult] = createSignal<SockLevelResult | null>(null);
@@ -513,9 +514,23 @@ export function backToFeedLevels(fromPopState = false) {
   }
 }
 
+export function openSockWorld(worldId: number, fromPopState = false) {
+  const wasLevels = sockScreen() === 'levels';
+  setSelectedSockWorldId(worldId);
+  setSockScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.StinkySockScene, sockScreen: 'levels', worldId },
+      { game: SceneName.StinkySockScene, world: worldId },
+      wasLevels
+    );
+  }
+}
+
 export function startSockLevel(levelId: number, fromPopState = false) {
   const wasPlaying = sockScreen() === 'play';
   const level = getSockLevel(levelId);
+  setSelectedSockWorldId(level.worldId);
   setSelectedSockLevelId(level.id);
   setPauseMenuOpen(false);
   setSockLevelResult(null);
@@ -524,8 +539,13 @@ export function startSockLevel(levelId: number, fromPopState = false) {
 
   if (!fromPopState) {
     pushNavState(
-      { scene: SceneName.StinkySockScene, sockScreen: 'play', levelId: level.id },
-      { game: SceneName.StinkySockScene, level: level.id },
+      {
+        scene: SceneName.StinkySockScene,
+        sockScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.StinkySockScene, world: level.worldId, level: level.id },
       wasPlaying
     );
   }
@@ -549,8 +569,20 @@ export function backToSockLevels(fromPopState = false) {
   setSockLevelResult(null);
   setSockScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedSockWorldId();
     pushNavState(
-      { scene: SceneName.StinkySockScene, sockScreen: 'levels' },
+      { scene: SceneName.StinkySockScene, sockScreen: 'levels', worldId },
+      { game: SceneName.StinkySockScene, world: worldId }
+    );
+  }
+}
+
+export function backToSockWorlds(fromPopState = false) {
+  setSockLevelResult(null);
+  setSockScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.StinkySockScene, sockScreen: 'worlds' },
       { game: SceneName.StinkySockScene }
     );
   }
@@ -620,8 +652,10 @@ export function restoreFromUrl(search: string) {
     }
     if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= SOCK_LEVELS.length) {
       startSockLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openSockWorld(worldParam, true);
     } else {
-      backToSockLevels(true);
+      backToSockWorlds(true);
     }
     return;
   }
@@ -685,7 +719,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     } else if (scene === SceneName.FeedAnimalsScene) {
       setFeedScreen('levels');
     } else if (scene === SceneName.StinkySockScene) {
-      setSockScreen('levels');
+      setSockScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -731,7 +765,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     } else if (scene === SceneName.FeedAnimalsScene) {
       setFeedScreen('levels');
     } else if (scene === SceneName.StinkySockScene) {
-      setSockScreen('levels');
+      setSockScreen('worlds');
     }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
@@ -792,6 +826,7 @@ export {
   feedLevelResult,
   feedPlayKey,
   sockScreen,
+  selectedSockWorldId,
   selectedSockLevelId,
   sockProgress,
   sockLevelResult,

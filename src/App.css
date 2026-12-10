@@ -2269,12 +2269,12 @@ body,
 
 .feed-food-btn {
   appearance: none;
-  width: clamp(78px, 19vw, 108px);
-  min-height: clamp(78px, 11dvh, 96px);
+  width: clamp(92px, 23vw, 128px);
+  min-height: clamp(92px, 13dvh, 116px);
   border: none;
   border-radius: 18px;
   background: transparent;
-  padding: 0.2rem;
+  padding: 0.15rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2474,4 +2474,119 @@ body,
 .sock-chase-actor.is-caught {
   opacity: 0.45;
   animation: orderShake 0.25s ease infinite;
+}
+
+.order-level-card.is-boss-card {
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.45), 0 7px 0 rgba(0, 0, 0, 0.25);
+}
+
+.sock-attack-washer {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  touch-action: manipulation;
+  transition: transform 0.1s ease;
+}
+
+.sock-attack-washer:active,
+.sock-attack-washer.is-hit {
+  transform: translate(-50%, -50%) scale(0.9);
+}
+
+.sock-hp-bar {
+  width: 78px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #ffffff;
+  overflow: hidden;
+}
+
+.sock-hp-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #facc15);
+  transition: width 0.12s ease;
+}
+
+.sock-defend-garment {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.sock-hide-arena {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 260px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 4px solid rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.sock-hide-arena.is-warning {
+  background: rgba(250, 204, 21, 0.28);
+  border-color: #fde047;
+}
+
+.sock-hide-arena.is-scanning {
+  background: rgba(239, 68, 68, 0.32);
+  border-color: #ef4444;
+}
+
+.sock-hide-spots {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sock-hide-btn {
+  appearance: none;
+  border: 4px solid #ffffff;
+  border-radius: 20px;
+  padding: 0.65rem 1rem;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+  font-family: inherit;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 96px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.2);
+}
+
+.sock-hide-btn.is-hidden-here {
+  background: #bbf7d0;
+  border-color: #16a34a;
+  transform: translateY(-4px);
+}
+
+.sock-hide-emoji {
+  font-size: 2rem;
+}
+
+.sock-hide-label {
+  font-size: 0.85rem;
 }

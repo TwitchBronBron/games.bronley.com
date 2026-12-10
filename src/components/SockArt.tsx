@@ -1,25 +1,148 @@
 import { Show } from 'solid-js';
+import type { StinkyClothingKind, WasherTier } from '../sockLevels';
 import { FeedFoodArt } from './FeedArt';
 import { OrderItemArt } from './OrderItemArt';
 
-export function StinkySockArt(props: { stinkLevel: number; open?: boolean; size?: number }) {
+function getGarmentFill(lvl: number, baseColor: string): string {
+  if (lvl < 0.2) return baseColor;
+  if (lvl < 0.5) return '#ecfccb';
+  if (lvl < 0.8) return '#d9f99d';
+  return '#bef264';
+}
+
+export function StinkyClothingArt(props: {
+  kind: StinkyClothingKind;
+  stinkLevel: number;
+  open?: boolean;
+  size?: number;
+}) {
   const size = () => props.size ?? 190;
   const lvl = () => Math.max(0, Math.min(1, props.stinkLevel));
 
-  const sockFill = () => {
+  const renderGarment = () => {
     const t = lvl();
-    if (t < 0.2) return '#f8fafc';
-    if (t < 0.5) return '#ecfccb';
-    if (t < 0.8) return '#d9f99d';
-    return '#bef264';
+    switch (props.kind) {
+      case 'shirt': {
+        const fill = getGarmentFill(t, '#f8fafc');
+        return (
+          <g>
+            <path
+              d="M54 34 L22 56 L36 86 L52 76 L52 172 L128 172 L128 76 L144 86 L158 56 L126 34 Q90 48 54 34 Z"
+              fill={fill}
+              stroke="#334155"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <ellipse
+              cx="90"
+              cy="36"
+              rx={props.open ? 28 : 20}
+              ry={props.open ? 13 : 7}
+              fill={props.open ? '#1e293b' : '#cbd5e1'}
+              stroke="#334155"
+              stroke-width="3.5"
+            />
+            <Show when={t >= 0.3}>
+              <circle cx="76" cy="108" r="10" fill="#84cc16" opacity="0.65" />
+              <circle cx="106" cy="136" r="12" fill="#65a30d" opacity="0.55" />
+            </Show>
+          </g>
+        );
+      }
+      case 'shoes': {
+        const fill = getGarmentFill(t, '#ef4444');
+        return (
+          <g>
+            <path
+              d="M28 148 L28 110 L58 64 L88 86 L144 106 C162 112 162 148 144 148 Z"
+              fill={fill}
+              stroke="#334155"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <rect x="24" y="148" width="136" height="20" rx="8" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+            <ellipse
+              cx="66"
+              cy="76"
+              rx={props.open ? 26 : 18}
+              ry={props.open ? 12 : 7}
+              fill={props.open ? '#1e293b' : '#cbd5e1'}
+              stroke="#334155"
+              stroke-width="3"
+            />
+            <Show when={t >= 0.3}>
+              <circle cx="96" cy="126" r="10" fill="#84cc16" opacity="0.7" />
+              <circle cx="128" cy="132" r="8" fill="#65a30d" opacity="0.65" />
+            </Show>
+          </g>
+        );
+      }
+      case 'gloves': {
+        const fill = getGarmentFill(t, '#38bdf8');
+        return (
+          <g>
+            <path
+              d="M52 166 L52 84 A26 26 0 0 1 104 84 L104 102 L124 88 C134 82 144 96 134 110 L108 142 L108 166 Z"
+              fill={fill}
+              stroke="#334155"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <rect x="46" y="158" width="68" height="20" rx="7" fill="#e2e8f0" stroke="#334155" stroke-width="3.5" />
+            <ellipse
+              cx="80"
+              cy="176"
+              rx={props.open ? 32 : 24}
+              ry={props.open ? 12 : 7}
+              fill={props.open ? '#1e293b' : '#cbd5e1'}
+              stroke="#334155"
+              stroke-width="3"
+            />
+            <Show when={t >= 0.3}>
+              <circle cx="76" cy="108" r="9" fill="#84cc16" opacity="0.7" />
+              <circle cx="96" cy="134" r="8" fill="#65a30d" opacity="0.6" />
+            </Show>
+          </g>
+        );
+      }
+      case 'sock':
+      default: {
+        const fill = getGarmentFill(t, '#f8fafc');
+        return (
+          <g>
+            <path
+              d="M54 34 L106 34 L106 112 L138 134 C156 146 148 178 120 176 L62 162 C50 158 46 144 48 128 Z"
+              fill={fill}
+              stroke="#334155"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <path d="M48 120 Q72 124 72 150 L54 156 Q46 144 48 120 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+            <path d="M124 125 C146 138 144 176 120 176 L112 174 C122 158 120 140 124 125 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+            <line x1="55" y1="52" x2="105" y2="52" stroke="#ef4444" stroke-width="6" />
+            <line x1="55" y1="64" x2="105" y2="64" stroke="#3b82f6" stroke-width="6" />
+            <ellipse
+              cx="80"
+              cy="34"
+              rx={props.open ? 34 : 27}
+              ry={props.open ? 14 : 9}
+              fill={props.open ? '#1e293b' : '#cbd5e1'}
+              stroke="#334155"
+              stroke-width="3.5"
+            />
+            <Show when={t >= 0.3}>
+              <circle cx="72" cy="98" r="8" fill="#84cc16" opacity="0.65" />
+              <circle cx="94" cy="134" r="10" fill="#65a30d" opacity="0.55" />
+            </Show>
+          </g>
+        );
+      }
+    }
   };
 
   return (
     <svg width={size()} height={size() * 1.1} viewBox="0 0 180 200" aria-hidden="true">
-      {/* Ground shadow */}
-      <ellipse cx="98" cy="186" rx="54" ry="10" fill="rgba(0,0,0,0.22)" />
-
-      {/* Stink clouds behind sock as stinkLevel rises */}
+      <ellipse cx="94" cy="186" rx="54" ry="10" fill="rgba(0,0,0,0.22)" />
       <Show when={lvl() >= 0.2}>
         <g opacity={Math.min(1, lvl() * 1.1)}>
           <path d="M46 42 Q38 26 48 14" fill="none" stroke="#84cc16" stroke-width="4" stroke-linecap="round" />
@@ -27,44 +150,8 @@ export function StinkySockArt(props: { stinkLevel: number; open?: boolean; size?
           <path d="M126 44 Q134 28 124 14" fill="none" stroke="#84cc16" stroke-width="4" stroke-linecap="round" />
         </g>
       </Show>
-
-      {/* Main sock body */}
-      <path
-        d="M54 34 L106 34 L106 112 L138 134 C156 146 148 178 120 176 L62 162 C50 158 46 144 48 128 Z"
-        fill={sockFill()}
-        stroke="#334155"
-        stroke-width="4"
-        stroke-linejoin="round"
-      />
-
-      {/* Heel & toe patches */}
-      <path d="M48 120 Q72 124 72 150 L54 156 Q46 144 48 120 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
-      <path d="M124 125 C146 138 144 176 120 176 L112 174 C122 158 120 140 124 125 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
-
-      {/* Stripes near cuff */}
-      <line x1="55" y1="52" x2="105" y2="52" stroke="#ef4444" stroke-width="6" />
-      <line x1="55" y1="64" x2="105" y2="64" stroke="#3b82f6" stroke-width="6" />
-
-      {/* Sock opening / cuff (stretches wider when open) */}
-      <ellipse
-        cx="80"
-        cy="34"
-        rx={props.open ? 34 : 27}
-        ry={props.open ? 14 : 9}
-        fill={props.open ? '#1e293b' : '#cbd5e1'}
-        stroke="#334155"
-        stroke-width="3.5"
-      />
-
-      {/* Stink splats & buzzing flies */}
-      <Show when={lvl() >= 0.3}>
-        <circle cx="72" cy="98" r="8" fill="#84cc16" opacity="0.65" />
-        <circle cx="94" cy="134" r="10" fill="#65a30d" opacity="0.55" />
-      </Show>
+      {renderGarment()}
       <Show when={lvl() >= 0.65}>
-        <circle cx="116" cy="148" r="9" fill="#84cc16" opacity="0.7" />
-        <circle cx="66" cy="138" r="6" fill="#4d7c0f" opacity="0.6" />
-        {/* Buzzing fly */}
         <g transform="translate(132, 68)">
           <ellipse cx="-5" cy="-4" rx="5" ry="3" fill="#e0f2fe" />
           <ellipse cx="5" cy="-4" rx="5" ry="3" fill="#e0f2fe" />
@@ -72,6 +159,17 @@ export function StinkySockArt(props: { stinkLevel: number; open?: boolean; size?
         </g>
       </Show>
     </svg>
+  );
+}
+
+export function StinkySockArt(props: { stinkLevel: number; open?: boolean; size?: number }) {
+  return (
+    <StinkyClothingArt
+      kind="sock"
+      stinkLevel={props.stinkLevel}
+      open={props.open}
+      size={props.size}
+    />
   );
 }
 
@@ -89,7 +187,54 @@ export function SockItemArt(props: { itemId: string; size?: number }) {
             <path d="M50 18 C32 18 22 44 24 64 C26 80 38 88 50 88 C62 88 74 80 76 64 C78 44 68 18 50 18 Z" fill="#d9f99d" stroke="#4d7c0f" stroke-width="3" />
             <path d="M28 52 L42 46 L50 56 L62 44 L72 52" fill="none" stroke="#365314" stroke-width="3" stroke-linejoin="round" />
             <circle cx="48" cy="68" r="11" fill="#84cc16" />
-            <path d="M38 14 Q34 6 40 2 M62 14 Q66 6 60 2" fill="none" stroke="#65a30d" stroke-width="3" stroke-linecap="round" />
+          </g>
+        );
+      case 'mushy_banana':
+        return (
+          <g>
+            <path d="M22 66 C34 86 72 80 82 36 C84 26 78 20 74 24 C68 54 44 64 26 58 C20 56 18 60 22 66 Z" fill="#a16207" stroke="#451a03" stroke-width="3" stroke-linejoin="round" />
+            <circle cx="54" cy="64" r="6" fill="#451a03" opacity="0.65" />
+            <circle cx="70" cy="46" r="5" fill="#4d7c0f" opacity="0.7" />
+          </g>
+        );
+      case 'sour_apple':
+        return (
+          <g>
+            <path d="M50 26 C32 22 18 36 20 58 C22 78 36 88 48 84 C50 83 50 83 52 84 C64 88 78 78 80 58 C82 36 68 22 50 26 Z" fill="#84cc16" stroke="#3f6212" stroke-width="3" />
+            <circle cx="62" cy="54" r="10" fill="#78350f" opacity="0.75" />
+            <path d="M50 26 Q52 14 58 10" fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+          </g>
+        );
+      case 'rotten_strawberry':
+        return (
+          <g>
+            <path d="M50 86 C32 82 22 56 26 38 C29 28 38 24 50 24 C62 24 71 28 74 38 C78 56 68 82 50 86 Z" fill="#9f1239" stroke="#4c0519" stroke-width="3" />
+            <circle cx="42" cy="52" r="9" fill="#84cc16" opacity="0.8" />
+            <circle cx="60" cy="64" r="7" fill="#65a30d" opacity="0.8" />
+          </g>
+        );
+      case 'rotten_pumpkin':
+        return (
+          <g>
+            <rect x="45" y="14" width="10" height="14" rx="3" fill="#3f6212" />
+            <ellipse cx="50" cy="56" rx="32" ry="26" fill="#c2410c" stroke="#431407" stroke-width="3" />
+            <circle cx="38" cy="54" r="9" fill="#65a30d" opacity="0.8" />
+            <circle cx="62" cy="60" r="8" fill="#365314" opacity="0.75" />
+          </g>
+        );
+      case 'rotting_leaves':
+        return (
+          <g>
+            <path d="M22 68 Q34 26 76 22 Q72 64 22 68 Z" fill="#b45309" stroke="#451a03" stroke-width="3" />
+            <path d="M34 78 Q52 44 82 46 Q74 82 34 78 Z" fill="#65a30d" stroke="#365314" stroke-width="3" />
+          </g>
+        );
+      case 'muddy_acorn':
+        return (
+          <g>
+            <path d="M28 42 C28 68 42 84 50 86 C58 84 72 68 72 42 Z" fill="#78350f" stroke="#451a03" stroke-width="3" />
+            <path d="M22 42 A28 18 0 0 1 78 42 Z" fill="#451a03" />
+            <circle cx="52" cy="64" r="8" fill="#65a30d" opacity="0.75" />
           </g>
         );
       case 'garlic':
@@ -106,7 +251,6 @@ export function SockItemArt(props: { itemId: string; size?: number }) {
             <circle cx="38" cy="58" r="5" fill="#84cc16" />
             <circle cx="60" cy="62" r="6" fill="#65a30d" />
             <circle cx="72" cy="50" r="4" fill="#84cc16" />
-            <path d="M46 18 Q42 10 48 4 M66 24 Q70 16 64 10" fill="none" stroke="#84cc16" stroke-width="3" stroke-linecap="round" />
           </g>
         );
       case 'sardines':
@@ -220,33 +364,36 @@ export function SockItemArt(props: { itemId: string; size?: number }) {
   );
 }
 
-export function StinkySockTileArt() {
-  return (
-    <svg viewBox="0 0 180 130" width="100%" height="100%" aria-hidden="true">
-      <g transform="translate(10, 4) scale(0.58)">
-        <StinkySockArt stinkLevel={0.8} size={180} />
-      </g>
-      <g transform="translate(110, 18) scale(0.54)">
-        <OrderItemArt itemId="onion" size={100} />
-      </g>
-      <g transform="translate(114, 66) scale(0.5)">
-        <SockItemArt itemId="rotten_egg" size={100} />
-      </g>
-    </svg>
-  );
-}
-
-export function WashingMachineArt(props: { open?: boolean; spinning?: boolean; size?: number }) {
+export function WashingMachineArt(props: {
+  tier?: WasherTier;
+  open?: boolean;
+  spinning?: boolean;
+  size?: number;
+}) {
   const size = () => props.size ?? 150;
+  const tier = () => props.tier ?? 'medium';
+
+  const bodyFill = () =>
+    tier() === 'old' ? '#d6d3d1' : tier() === 'new' ? '#1e293b' : '#f8fafc';
+  const topFill = () =>
+    tier() === 'old' ? '#a8a29e' : tier() === 'new' ? '#334155' : '#cbd5e1';
+  const strokeCol = () =>
+    tier() === 'old' ? '#57534e' : tier() === 'new' ? '#38bdf8' : '#334155';
+  const ringCol = () =>
+    tier() === 'old' ? '#78716c' : tier() === 'new' ? '#0ea5e9' : '#94a3b8';
+
   return (
     <svg width={size()} height={size()} viewBox="0 0 160 160" aria-hidden="true">
-      <rect x="20" y="14" width="120" height="134" rx="18" fill="#f8fafc" stroke="#334155" stroke-width="4.5" />
-      <rect x="20" y="14" width="120" height="30" rx="14" fill="#cbd5e1" stroke="#334155" stroke-width="4" />
-      <rect x="32" y="22" width="30" height="14" rx="4" fill="#94a3b8" />
-      <circle cx="96" cy="29" r="5" fill="#22c55e" />
-      <circle cx="114" cy="29" r="6" fill="#3b82f6" />
-      {/* Drum / Door */}
-      <circle cx="80" cy="92" r="40" fill="#94a3b8" stroke="#334155" stroke-width="4" />
+      <rect x="20" y="14" width="120" height="134" rx="18" fill={bodyFill()} stroke={strokeCol()} stroke-width="4.5" />
+      <rect x="20" y="14" width="120" height="30" rx="14" fill={topFill()} stroke={strokeCol()} stroke-width="4" />
+      <rect x="32" y="22" width="30" height="14" rx="4" fill="#64748b" />
+      <circle cx="96" cy="29" r="5" fill={tier() === 'new' ? '#ef4444' : '#22c55e'} />
+      <circle cx="114" cy="29" r="6" fill={tier() === 'new' ? '#38bdf8' : '#3b82f6'} />
+      <Show when={tier() === 'old'}>
+        <circle cx="34" cy="130" r="6" fill="#92400e" opacity="0.6" />
+        <circle cx="124" cy="60" r="5" fill="#92400e" opacity="0.5" />
+      </Show>
+      <circle cx="80" cy="92" r="40" fill={ringCol()} stroke={strokeCol()} stroke-width="4" />
       <circle
         cx="80"
         cy="92"
@@ -263,9 +410,22 @@ export function WashingMachineArt(props: { open?: boolean; spinning?: boolean; s
           <path d="M62 96 Q80 86 98 96" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
         </g>
       </Show>
-      <Show when={!props.open && !props.spinning}>
-        <path d="M62 82 Q72 72 84 74" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.7" />
-      </Show>
+    </svg>
+  );
+}
+
+export function StinkySockTileArt() {
+  return (
+    <svg viewBox="0 0 180 130" width="100%" height="100%" aria-hidden="true">
+      <g transform="translate(10, 4) scale(0.58)">
+        <StinkySockArt stinkLevel={0.8} size={180} />
+      </g>
+      <g transform="translate(110, 18) scale(0.54)">
+        <OrderItemArt itemId="onion" size={100} />
+      </g>
+      <g transform="translate(114, 66) scale(0.5)">
+        <SockItemArt itemId="rotten_egg" size={100} />
+      </g>
     </svg>
   );
 }

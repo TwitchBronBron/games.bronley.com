@@ -389,7 +389,7 @@ export function FeedAnimalsView() {
                           aria-label={FEED_FOODS[foodId]?.label ?? foodId}
                           onPointerDown={(e) => handlePointerDown(foodId, e)}
                         >
-                          <FeedFoodArt foodId={foodId} size={82} />
+                          <FeedFoodArt foodId={foodId} size={104} />
                         </button>
                       );
                     }}
@@ -406,7 +406,7 @@ export function FeedAnimalsView() {
                       top: `${d().y - 54}px`,
                     }}
                   >
-                    <FeedFoodArt foodId={d().foodId} size={116} />
+                    <FeedFoodArt foodId={d().foodId} size={132} />
                   </div>
                 )}
               </Show>
