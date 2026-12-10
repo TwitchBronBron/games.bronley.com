@@ -252,10 +252,23 @@ function pushNavState(
   replace = false
 ) {
   if (typeof window === 'undefined') return;
+  const fullState = { ...state, inApp: true };
   if (replace) {
-    window.history.replaceState(state, '', buildNavUrl(params));
+    window.history.replaceState(fullState, '', buildNavUrl(params));
   } else {
-    window.history.pushState(state, '', buildNavUrl(params));
+    window.history.pushState(fullState, '', buildNavUrl(params));
+  }
+}
+
+function stepBackOrReplace(
+  fallbackState: Record<string, unknown>,
+  fallbackParams: { game?: SceneName | null; world?: number | null; level?: number | null }
+) {
+  if (typeof window === 'undefined') return;
+  if ((window.history.state as { inApp?: boolean } | null)?.inApp) {
+    window.history.back();
+  } else {
+    window.history.replaceState(fallbackState, '', buildNavUrl(fallbackParams));
   }
 }
 
@@ -321,7 +334,7 @@ export function backToBubbleLevels(fromPopState = false) {
   setBubbleScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
     const worldId = selectedBubbleWorldId();
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.BubblePopScene, bubbleScreen: 'levels', worldId },
       { game: SceneName.BubblePopScene, world: worldId }
     );
@@ -333,7 +346,7 @@ export function backToBubbleWorlds(fromPopState = false) {
   setBubbleLevelResult(null);
   setBubbleScreen('worlds');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.BubblePopScene, bubbleScreen: 'worlds' },
       { game: SceneName.BubblePopScene }
     );
@@ -436,7 +449,7 @@ export function backToShapeLevels(fromPopState = false) {
   setShapeScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
     const worldId = selectedWorldId();
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.ShapeRepairScene, shapeScreen: 'levels', worldId },
       { game: SceneName.ShapeRepairScene, world: worldId }
     );
@@ -449,7 +462,7 @@ export function backToShapeWorlds(fromPopState = false) {
   setShapeLevelResult(null);
   setShapeScreen('worlds');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.ShapeRepairScene, shapeScreen: 'worlds' },
       { game: SceneName.ShapeRepairScene }
     );
@@ -492,7 +505,7 @@ export function backToOrderLevels(fromPopState = false) {
   setOrderLevelResult(null);
   setOrderScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.MemoryOrderScene, orderScreen: 'levels' },
       { game: SceneName.MemoryOrderScene }
     );
@@ -550,7 +563,7 @@ export function backToFeedLevels(fromPopState = false) {
   setFeedLevelResult(null);
   setFeedScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.FeedAnimalsScene, feedScreen: 'levels' },
       { game: SceneName.FeedAnimalsScene }
     );
@@ -613,7 +626,7 @@ export function backToSockLevels(fromPopState = false) {
   setSockScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
     const worldId = selectedSockWorldId();
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.StinkySockScene, sockScreen: 'levels', worldId },
       { game: SceneName.StinkySockScene, world: worldId }
     );
@@ -624,7 +637,7 @@ export function backToSockWorlds(fromPopState = false) {
   setSockLevelResult(null);
   setSockScreen('worlds');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.StinkySockScene, sockScreen: 'worlds' },
       { game: SceneName.StinkySockScene }
     );
@@ -667,7 +680,7 @@ export function backToDecorateLevels(fromPopState = false) {
   setDecorateLevelResult(null);
   setDecorateScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
-    pushNavState(
+    stepBackOrReplace(
       { scene: SceneName.DecorateScene, decorateScreen: 'levels' },
       { game: SceneName.DecorateScene }
     );
@@ -793,6 +806,20 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
   const prev = activeScene();
   if (prev === scene) return;
 
+  if (!fromPopState && scene === SceneName.TitleScene && typeof window !== 'undefined') {
+    const atTopLevelOfGame =
+      (prev === SceneName.BubblePopScene && bubbleScreen() === 'worlds') ||
+      (prev === SceneName.ShapeRepairScene && shapeScreen() === 'worlds') ||
+      (prev === SceneName.StinkySockScene && sockScreen() === 'worlds') ||
+      (prev === SceneName.MemoryOrderScene && orderScreen() === 'levels') ||
+      (prev === SceneName.FeedAnimalsScene && feedScreen() === 'levels') ||
+      (prev === SceneName.DecorateScene && decorateScreen() === 'levels');
+    if (atTopLevelOfGame && (window.history.state as { inApp?: boolean } | null)?.inApp) {
+      window.history.back();
+      return;
+    }
+  }
+
   const clearAndSetUrl = () => {
     setVictoryAction(null);
     setPauseMenuOpen(false);
@@ -825,7 +852,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setActiveScene(scene);
 
     if (typeof window !== 'undefined') {
-      if (fromPopState) {
+      if (fromPopState || scene === SceneName.TitleScene) {
         window.history.replaceState(
           { scene },
           '',
@@ -834,7 +861,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       } else {
         pushNavState(
           { scene, shapeScreen: scene === SceneName.ShapeRepairScene ? 'worlds' : undefined },
-          { game: scene === SceneName.TitleScene ? null : scene }
+          { game: scene }
         );
       }
     }
