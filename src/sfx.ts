@@ -76,6 +76,13 @@ export const sfx = {
     playTone('sine', 520, 260, 0.08, 0.14);
   },
 
+  /** Electric short-circuit fizzle & power-down when a washer burns out */
+  fizzle() {
+    playTone('sawtooth', 460, 70, 0.45, 0.2);
+    playTone('square', 680, 140, 0.12, 0.12, 0.06);
+    playTone('square', 520, 90, 0.15, 0.1, 0.18);
+  },
+
   /** Soft swoosh for ready / peek transitions */
   whoosh() {
     playTone('sine', 280, 560, 0.12, 0.12);

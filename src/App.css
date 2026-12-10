@@ -3083,3 +3083,57 @@ body,
   0%, 100% { margin-bottom: 0; }
   50% { margin-bottom: 5px; }
 }
+
+.sock-ammo-pickup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  border: 3px solid #fef08a;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.25), 0 0 18px rgba(250, 204, 21, 0.55);
+  font-size: 2.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  animation: ammo-bob 1.1s ease-in-out infinite;
+}
+
+@keyframes ammo-bob {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -58%) scale(1.08); }
+}
+
+.sock-attack-washer.is-burnt-out {
+  filter: brightness(0.45) contrast(1.15) grayscale(0.45);
+  pointer-events: none;
+  animation: burnout-jitter 0.14s ease-in-out 4;
+}
+
+.sock-burnout-fx {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sock-smoke-puff {
+  display: inline-block;
+  font-size: 2.1rem;
+  animation: smoke-rise 0.95s ease-out forwards;
+}
+
+@keyframes smoke-rise {
+  0% { opacity: 1; transform: translateY(0) scale(0.7); }
+  100% { opacity: 0; transform: translateY(-42px) scale(1.7); }
+}
+
+@keyframes burnout-jitter {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, -50%) rotate(4deg); }
+}

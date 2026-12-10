@@ -80,6 +80,15 @@ interface AttackWasher {
   hitFlash: boolean;
 }
 
+interface AmmoPickup {
+  id: number;
+  x: number;
+  y: number;
+  emoji: string;
+}
+
+const AMMO_EMOJIS = ['🧺', '🧦', '🧼'];
+
 interface HideSpot {
   id: number;
   emoji: string;
@@ -109,6 +118,8 @@ export function StinkySockView() {
 
   // Boss: Attack mode
   const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
+  const [attackAmmo, setAttackAmmo] = createSignal(2);
+  const [ammoPickups, setAmmoPickups] = createSignal<AmmoPickup[]>([]);
   // Boss: Hide mode
   const [hideBeamX, setHideBeamX] = createSignal(50);
   const [hideTimeLeft, setHideTimeLeft] = createSignal(9.0);
@@ -176,10 +187,18 @@ export function StinkySockView() {
   const currentWorld = () =>
     SOCK_WORLDS.find((w) => w.id === selectedSockWorldId()) ?? SOCK_WORLDS[0];
 
+  let nextAmmoUid = 1;
+  const spawnAmmoPickup = (): AmmoPickup => ({
+    id: nextAmmoUid++,
+    x: 16 + Math.random() * 68,
+    y: 62 + Math.random() * 22,
+    emoji: AMMO_EMOJIS[Math.floor(Math.random() * AMMO_EMOJIS.length)],
+  });
+
   const startAttackBoss = () => {
     const lvl = currentLevel();
     const count = lvl.washerCount ?? 1;
-    const hpEach = lvl.worldId === 1 ? 6 : lvl.worldId === 2 ? 7 : 8;
+    const hpEach = lvl.worldId === 1 ? 5 : lvl.worldId === 2 ? 6 : 7;
     const initial: AttackWasher[] = Array.from({ length: count }, (_, i) => ({
       id: i,
       x: count === 1 ? 50 : count === 2 ? (i === 0 ? 28 : 72) : 22 + i * 28,
@@ -189,6 +208,8 @@ export function StinkySockView() {
       hitFlash: false,
     }));
     setAttackWashers(initial);
+    setAttackAmmo(2);
+    setAmmoPickups([spawnAmmoPickup(), spawnAmmoPickup()]);
 
     let last = performance.now();
     const speed = 7 + lvl.worldId * 2.2; // % down per sec
@@ -464,23 +485,66 @@ export function StinkySockView() {
     }
   });
 
+  const handleCollectAmmo = (pickupId: number) => {
+    if (currentLevel().bossMode !== 'attack') return;
+    sfx.pop();
+    setAttackAmmo((a) => Math.min(4, a + 2));
+    setAmmoPickups((prev) => prev.map((p) => (p.id === pickupId ? spawnAmmoPickup() : p)));
+    setFeedbackKind('good');
+    setFeedbackText('+2 Ammo! 🧺');
+    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 600);
+  };
+
+  const handleMissWasherShot = () => {
+    if (currentLevel().bossMode !== 'attack') return;
+    sfx.yuck();
+    setMisses((m) => m + 1);
+    setAttackWashers((prev) =>
+      prev.map((w) => (w.hp > 0 ? { ...w, y: Math.min(72, w.y + 6) } : w))
+    );
+    setFeedbackKind('bad');
+    setFeedbackText('Missed! Washer surged!');
+    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 650);
+  };
+
   const handleHitWasher = (id: number) => {
     if (currentLevel().bossMode !== 'attack') return;
+    if (attackAmmo() <= 0) {
+      sfx.yuck();
+      setMisses((m) => m + 1);
+      setAttackWashers((prev) =>
+        prev.map((w) => (w.id === id && w.hp > 0 ? { ...w, y: Math.min(72, w.y + 5) } : w))
+      );
+      setFeedbackKind('bad');
+      setFeedbackText('Out of Ammo! Grab 🧺!');
+      if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 700);
+      return;
+    }
+
+    setAttackAmmo((a) => Math.max(0, a - 1));
     sfx.bonk();
     let allDefeated = false;
+    let justFizzled = false;
     setAttackWashers((prev) => {
       const next = prev.map((w) => {
         if (w.id !== id || w.hp <= 0) return w;
         const nhp = w.hp - 1;
+        if (nhp === 0) justFizzled = true;
         return { ...w, hp: nhp, y: Math.max(14, w.y - 6), hitFlash: true };
       });
       allDefeated = next.every((w) => w.hp <= 0);
       return next;
     });
+    if (justFizzled) {
+      sfx.fizzle();
+    }
     setFeedbackKind('good');
-    setFeedbackText('BONK! 💨');
+    setFeedbackText(justFizzled ? '⚡ FIZZLED OUT! 💨' : 'BONK! 🧺');
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 500);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 650);
 
     window.setTimeout(() => {
       setAttackWashers((prev) => prev.map((w) => (w.id === id ? { ...w, hitFlash: false } : w)));
@@ -488,10 +552,10 @@ export function StinkySockView() {
 
     if (allDefeated) {
       if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
-      setFeedbackText('💥 WASHER JAMMED!');
+      setFeedbackText('⚡ NO POWER! BURNT OUT! 💨');
       winTimer = window.setTimeout(() => {
         completeSockLevel(misses());
-      }, 650);
+      }, 950);
     }
   };
 
@@ -889,10 +953,18 @@ export function StinkySockView() {
                   <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        💥 Tap the Washer{attackWashers().length > 1 ? 's' : ''} to jam them!
+                        🧺 Ammo: {attackAmmo()} · Grab ammo & throw at the Washer!
                       </span>
                     </div>
-                    <div class="sock-chase-arena">
+                    <div
+                      class="sock-chase-arena"
+                      onPointerDown={(e) => {
+                        if (e.target === e.currentTarget) {
+                          e.preventDefault();
+                          handleMissWasherShot();
+                        }
+                      }}
+                    >
                       <Show when={feedbackText()}>
                         <div class={`feed-reaction-pill is-${feedbackKind()}`}>
                           {feedbackText()}
@@ -900,15 +972,26 @@ export function StinkySockView() {
                       </Show>
                       <For each={attackWashers()}>
                         {(w) => (
-                          <Show when={w.hp > 0}>
-                            <button
-                              type="button"
-                              class={`sock-attack-washer ${w.hitFlash ? 'is-hit' : ''}`}
-                              style={{ left: `${w.x}%`, top: `${w.y}%` }}
-                              onPointerDown={(e) => {
-                                e.preventDefault();
-                                handleHitWasher(w.id);
-                              }}
+                          <button
+                            type="button"
+                            class={`sock-attack-washer ${w.hitFlash ? 'is-hit' : ''} ${
+                              w.hp <= 0 ? 'is-burnt-out' : ''
+                            }`}
+                            style={{ left: `${w.x}%`, top: `${w.y}%` }}
+                            disabled={w.hp <= 0}
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              handleHitWasher(w.id);
+                            }}
+                          >
+                            <Show
+                              when={w.hp > 0}
+                              fallback={
+                                <div class="sock-burnout-fx" aria-hidden="true">
+                                  <span class="sock-smoke-puff">💨☁️⚡</span>
+                                </div>
+                              }
                             >
                               <div class="sock-hp-bar">
                                 <div
@@ -916,9 +999,30 @@ export function StinkySockView() {
                                   style={{ width: `${(w.hp / w.maxHp) * 100}%` }}
                                 />
                               </div>
-                              <WashingMachineArt tier={lvl().washerTier} spinning size={108} />
-                            </button>
-                          </Show>
+                            </Show>
+                            <WashingMachineArt
+                              tier={lvl().washerTier}
+                              spinning={!w.hitFlash && w.hp > 0}
+                              size={108}
+                            />
+                          </button>
+                        )}
+                      </For>
+                      <For each={ammoPickups()}>
+                        {(p) => (
+                          <button
+                            type="button"
+                            class="sock-ammo-pickup"
+                            style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              handleCollectAmmo(p.id);
+                            }}
+                            aria-label="Collect Ammo"
+                          >
+                            {p.emoji}
+                          </button>
                         )}
                       </For>
                       <div class="sock-defend-garment">
