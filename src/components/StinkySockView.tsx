@@ -44,15 +44,11 @@ export function StinkySockView() {
   const [trayItems, setTrayItems] = createSignal<string[]>([]);
   const [sockOpen, setSockOpen] = createSignal(false);
   const [sockState, setSockState] = createSignal<'idle' | 'stink' | 'fresh'>('idle');
-  const [washPhase, setWashPhase] = createSignal<'none' | 'ready' | 'spinning'>('none');
-  const [washerOpen, setWasherOpen] = createSignal(false);
-  const [draggingSock, setDraggingSock] = createSignal<{
-    x: number;
-    y: number;
-    startX: number;
-    startY: number;
-    moved: boolean;
-  } | null>(null);
+  const [washPhase, setWashPhase] = createSignal<'none' | 'chase'>('none');
+  const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
+  const [sockPos, setSockPos] = createSignal({ x: 50, y: 32 });
+  const [washerPos, setWasherPos] = createSignal({ x: 50, y: 82 });
+  const [caughtFlash, setCaughtFlash] = createSignal(false);
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
   const [feedbackKind, setFeedbackKind] = createSignal<'good' | 'bad'>('good');
   const [dragging, setDragging] = createSignal<{
@@ -76,21 +72,29 @@ export function StinkySockView() {
   } | null>(null);
 
   let sockRef: HTMLDivElement | undefined;
-  let washerRef: HTMLDivElement | undefined;
+  let arenaRef: HTMLDivElement | undefined;
   let stateTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
   let flyTimer: number | undefined;
+  let chaseRaf: number | undefined;
+  let caughtTimer: number | undefined;
+  let pointerTargetPct: { x: number; y: number } | null = null;
 
   const clearTimers = () => {
     if (stateTimer !== undefined) window.clearTimeout(stateTimer);
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
     if (winTimer !== undefined) window.clearTimeout(winTimer);
     if (flyTimer !== undefined) window.clearTimeout(flyTimer);
+    if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
+    if (chaseRaf !== undefined) cancelAnimationFrame(chaseRaf);
     stateTimer = undefined;
     feedbackTimer = undefined;
     winTimer = undefined;
     flyTimer = undefined;
+    caughtTimer = undefined;
+    chaseRaf = undefined;
+    pointerTargetPct = null;
   };
 
   onCleanup(clearTimers);
@@ -105,8 +109,9 @@ export function StinkySockView() {
     setSockOpen(false);
     setSockState('idle');
     setWashPhase('none');
-    setWasherOpen(false);
-    setDraggingSock(null);
+    setCaughtFlash(false);
+    setSockPos({ x: 50, y: 32 });
+    setWasherPos({ x: 50, y: 82 });
     setFeedbackText(null);
     setDragging(null);
     setFlyingItem(null);
@@ -180,8 +185,8 @@ export function StinkySockView() {
       if (next >= lvl.targets.length) {
         if (lvl.washAfter) {
           winTimer = window.setTimeout(() => {
-            setWashPhase('ready');
-          }, 550);
+            startChasePhase();
+          }, 500);
         } else {
           winTimer = window.setTimeout(() => {
             completeSockLevel(misses());
@@ -221,39 +226,88 @@ export function StinkySockView() {
     });
   };
 
-  const isNearWasher = (clientX: number, clientY: number) => {
-    if (!washerRef) return false;
-    const r = washerRef.getBoundingClientRect();
-    const sockX = clientX;
-    const sockY = clientY - 40;
-    return (
-      sockX >= r.left - 24 &&
-      sockX <= r.right + 24 &&
-      sockY >= r.top - 24 &&
-      sockY <= r.bottom + 24
-    );
+  const startChasePhase = () => {
+    setWashPhase('chase');
+    setCaughtFlash(false);
+    setSockPos({ x: 50, y: 28 });
+    setWasherPos({ x: 50, y: 84 });
+    pointerTargetPct = { x: 50, y: 28 };
+    const totalMs = 6000;
+    setChaseTimeLeft(6.0);
+    let last = performance.now();
+    let elapsed = 0;
+
+    const tick = (now: number) => {
+      if (washPhase() !== 'chase') return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt * 1000;
+      const rem = Math.max(0, (totalMs - elapsed) / 1000);
+      setChaseTimeLeft(Number(rem.toFixed(1)));
+
+      // Move sock smoothly toward pointer target
+      const sp = sockPos();
+      const target = pointerTargetPct ?? sp;
+      const nextSockX = sp.x + (target.x - sp.x) * Math.min(1, dt * 10);
+      const nextSockY = sp.y + (target.y - sp.y) * Math.min(1, dt * 10);
+      setSockPos({
+        x: Math.max(12, Math.min(88, nextSockX)),
+        y: Math.max(14, Math.min(86, nextSockY)),
+      });
+
+      // Chase washer toward sock (in % per sec, scaled by level)
+      const wp = washerPos();
+      const dx = nextSockX - wp.x;
+      const dy = nextSockY - wp.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const washerSpeed = 24 + currentLevel().levelNumber * 0.9; // % of arena per sec
+      let nwx = wp.x + (dx / dist) * washerSpeed * dt;
+      let nwy = wp.y + (dy / dist) * washerSpeed * dt;
+
+      if (dist < 14 && !caughtFlash()) {
+        setMisses((m) => m + 1);
+        setCaughtFlash(true);
+        setFeedbackKind('bad');
+        setFeedbackText('🧼 Almost washed!');
+        // Push washer back slightly so player can escape
+        nwx = Math.max(12, Math.min(88, wp.x - (dx / dist) * 18));
+        nwy = Math.max(14, Math.min(86, wp.y - (dy / dist) * 18));
+        if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 950);
+        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+      }
+
+      setWasherPos({ x: nwx, y: nwy });
+
+      if (elapsed >= totalMs) {
+        setFeedbackKind('good');
+        setFeedbackText('💨 ESCAPED! Stinky Forever!');
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 650);
+        return;
+      }
+      chaseRaf = requestAnimationFrame(tick);
+    };
+
+    chaseRaf = requestAnimationFrame(tick);
   };
 
-  const handleSockPointerDown = (e: PointerEvent) => {
-    if (washPhase() !== 'ready') return;
-    e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    setDraggingSock({
-      x: e.clientX,
-      y: e.clientY,
-      startX: e.clientX,
-      startY: e.clientY,
-      moved: false,
-    });
+  const updateArenaPointer = (clientX: number, clientY: number) => {
+    if (!arenaRef) return;
+    const r = arenaRef.getBoundingClientRect();
+    const px = ((clientX - r.left) / Math.max(1, r.width)) * 100;
+    const py = ((clientY - r.top) / Math.max(1, r.height)) * 100;
+    pointerTargetPct = {
+      x: Math.max(12, Math.min(88, px)),
+      y: Math.max(14, Math.min(86, py)),
+    };
   };
 
   const handlePointerMove = (e: PointerEvent) => {
-    const ds = draggingSock();
-    if (ds) {
-      const dist = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY);
-      const moved = ds.moved || dist > 8;
-      setDraggingSock({ ...ds, x: e.clientX, y: e.clientY, moved });
-      setWasherOpen(moved && isNearWasher(e.clientX, e.clientY));
+    if (washPhase() === 'chase') {
+      updateArenaPointer(e.clientX, e.clientY);
       return;
     }
 
@@ -266,18 +320,7 @@ export function StinkySockView() {
   };
 
   const handlePointerUp = (e: PointerEvent) => {
-    const ds = draggingSock();
-    if (ds) {
-      setDraggingSock(null);
-      setWasherOpen(false);
-      if (ds.moved && isNearWasher(e.clientX, e.clientY)) {
-        setWashPhase('spinning');
-        setFeedbackKind('good');
-        setFeedbackText('WASHING! 🫧✨');
-        winTimer = window.setTimeout(() => {
-          completeSockLevel(misses());
-        }, 1050);
-      }
+    if (washPhase() === 'chase') {
       return;
     }
 
@@ -400,19 +443,51 @@ export function StinkySockView() {
                 </div>
               </div>
 
-              <div class="feed-stage">
-                <Show
-                  when={washPhase() === 'none'}
-                  fallback={
+              <Show
+                when={washPhase() === 'none'}
+                fallback={
+                  <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        {washPhase() === 'spinning'
-                          ? '🫧 Spinning clean!'
-                          : '🚨 Too Stinky! Throw sock in the washer!'}
+                        🚨 Dodge the Washer! {chaseTimeLeft()}s
                       </span>
                     </div>
-                  }
-                >
+                    <div
+                      ref={arenaRef}
+                      class="sock-chase-arena"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        updateArenaPointer(e.clientX, e.clientY);
+                      }}
+                    >
+                      <Show when={feedbackText()}>
+                        <div class={`feed-reaction-pill is-${feedbackKind()}`}>
+                          {feedbackText()}
+                        </div>
+                      </Show>
+                      <div
+                        class={`sock-chase-actor ${caughtFlash() ? 'is-caught' : ''}`}
+                        style={{
+                          left: `${sockPos().x}%`,
+                          top: `${sockPos().y}%`,
+                        }}
+                      >
+                        <StinkySockArt stinkLevel={1} size={112} />
+                      </div>
+                      <div
+                        class="sock-chase-washer"
+                        style={{
+                          left: `${washerPos().x}%`,
+                          top: `${washerPos().y}%`,
+                        }}
+                      >
+                        <WashingMachineArt spinning size={108} />
+                      </div>
+                    </div>
+                  </div>
+                }
+              >
+                <div class="feed-stage">
                   <div class="feed-thought-bubble" aria-live="polite">
                     <span class="feed-thought-title">Stuff in:</span>
                     <SockItemArt itemId={wantedItem()} size={52} />
@@ -420,15 +495,10 @@ export function StinkySockView() {
                       {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
                     </span>
                   </div>
-                </Show>
 
-                <Show when={washPhase() !== 'spinning'}>
                   <div
                     ref={sockRef}
-                    class={`sock-stage-wrap state-${sockState()} ${
-                      washPhase() === 'ready' ? 'is-washable' : ''
-                    } ${draggingSock()?.moved ? 'is-dragging' : ''}`}
-                    onPointerDown={handleSockPointerDown}
+                    class={`sock-stage-wrap state-${sockState()}`}
                   >
                     <Show when={feedbackText()}>
                       <div class={`feed-reaction-pill is-${feedbackKind()}`}>
@@ -444,28 +514,8 @@ export function StinkySockView() {
                     </Show>
                     <StinkySockArt stinkLevel={stinkRatio()} open={sockOpen()} size={184} />
                   </div>
-                </Show>
-              </div>
+                </div>
 
-              <Show
-                when={washPhase() === 'none'}
-                fallback={
-                  <section class="sock-washer-tray" aria-label="Washing Machine">
-                    <div
-                      ref={washerRef}
-                      class={`sock-washer-wrap ${washerOpen() ? 'is-open' : ''} ${
-                        washPhase() === 'spinning' ? 'is-spinning' : ''
-                      }`}
-                    >
-                      <WashingMachineArt
-                        open={washerOpen()}
-                        spinning={washPhase() === 'spinning'}
-                        size={156}
-                      />
-                    </div>
-                  </section>
-                }
-              >
                 <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
                   <div class="feed-tray-hint">
                     Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} into the sock!
@@ -489,20 +539,6 @@ export function StinkySockView() {
                     </For>
                   </div>
                 </section>
-              </Show>
-
-              <Show when={draggingSock()?.moved ? draggingSock() : null}>
-                {(ds) => (
-                  <div
-                    class="feed-drag-ghost"
-                    style={{
-                      left: `${ds().x}px`,
-                      top: `${ds().y - 40}px`,
-                    }}
-                  >
-                    <StinkySockArt stinkLevel={1} size={135} />
-                  </div>
-                )}
               </Show>
 
               <Show when={dragging()?.moved ? dragging() : null}>
