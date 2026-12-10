@@ -322,25 +322,42 @@ export function StinkySockView() {
 
       const sp = sockPos();
       const target = pointerTargetPct ?? sp;
-      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 10)));
-      const ny = Math.max(14, Math.min(86, sp.y + (target.y - sp.y) * Math.min(1, dt * 10)));
+      const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 18)));
+      const ny = Math.max(12, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 18)));
       setSockPos({ x: nx, y: ny });
 
-      const washerSpeed = 20 + lvl.worldId * 3.5;
+      const washerSpeed = (16 + lvl.worldId * 2.5) * (count > 1 ? 0.82 : 1);
       let hit = false;
       setRunWashers((prev) =>
-        prev.map((wp) => {
+        prev.map((wp, idx) => {
           const dx = nx - wp.x;
           const dy = ny - wp.y;
           const dist = Math.hypot(dx, dy) || 1;
           let wx = wp.x + (dx / dist) * washerSpeed * dt;
           let wy = wp.y + (dy / dist) * washerSpeed * dt;
-          if (dist < 14 && !caughtFlash()) {
-            hit = true;
-            wx = Math.max(12, Math.min(88, wp.x - (dx / dist) * 18));
-            wy = Math.max(14, Math.min(86, wp.y - (dy / dist) * 18));
+
+          // Keep multiple washers separated so the player always has room to juke around them
+          for (let j = 0; j < prev.length; j++) {
+            if (j === idx) continue;
+            const other = prev[j];
+            const ox = wp.x - other.x;
+            const oy = wp.y - other.y;
+            const od = Math.hypot(ox, oy) || 0.1;
+            if (od < 20) {
+              wx += (ox / od) * 16 * dt;
+              wy += (oy / od) * 16 * dt;
+            }
           }
-          return { x: wx, y: wy };
+
+          if (dist < 11.5 && !caughtFlash()) {
+            hit = true;
+            wx = Math.max(10, Math.min(90, wp.x - (dx / dist) * 18));
+            wy = Math.max(12, Math.min(88, wp.y - (dy / dist) * 18));
+          }
+          return {
+            x: Math.max(8, Math.min(92, wx)),
+            y: Math.max(10, Math.min(90, wy)),
+          };
         })
       );
 
