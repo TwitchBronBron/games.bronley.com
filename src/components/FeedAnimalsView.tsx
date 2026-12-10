@@ -259,6 +259,7 @@ export function FeedAnimalsView() {
     toX: number,
     toY: number,
     kind: 'eat' | 'return',
+    durationMs: number,
     onArrive?: () => void
   ) => {
     const id = nextFlyId++;
@@ -271,7 +272,7 @@ export function FeedAnimalsView() {
     window.setTimeout(() => {
       setFlyingFoods((prev) => prev.filter((f) => f.id !== id));
       onArrive?.();
-    }, 240);
+    }, durationMs);
   };
 
   const isFlickTowardAnimal = (d: DragState, clientX: number, clientY: number) => {
@@ -362,24 +363,26 @@ export function FeedAnimalsView() {
       const wanted = lvl.cravings[bitesFed()];
       if ((lvl.isGoat || d.foodId === wanted) && animalRef) {
         const ar = animalRef.getBoundingClientRect();
+        setMood('open');
         launchFly(
           d.foodId,
           e.clientX,
           e.clientY - 54,
           ar.left + ar.width / 2,
-          ar.top + ar.height * 0.42,
+          ar.top + ar.height * 0.41,
           'eat',
-          flicked ? () => feedAttempt(d.foodId) : undefined
+          flicked ? 320 : 240,
+          () => feedAttempt(d.foodId)
         );
-        if (!flicked) {
+      } else {
+        if (droppedNear) {
+          // Bounce off the animal's mouth back to the tray!
           feedAttempt(d.foodId);
         }
-      } else {
-        launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
-        if (droppedNear) feedAttempt(d.foodId);
+        launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 360);
       }
     } else {
-      launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return');
+      launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 340);
     }
   };
 
