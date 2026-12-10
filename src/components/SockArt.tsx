@@ -235,3 +235,37 @@ export function StinkySockTileArt() {
     </svg>
   );
 }
+
+export function WashingMachineArt(props: { open?: boolean; spinning?: boolean; size?: number }) {
+  const size = () => props.size ?? 150;
+  return (
+    <svg width={size()} height={size()} viewBox="0 0 160 160" aria-hidden="true">
+      <rect x="20" y="14" width="120" height="134" rx="18" fill="#f8fafc" stroke="#334155" stroke-width="4.5" />
+      <rect x="20" y="14" width="120" height="30" rx="14" fill="#cbd5e1" stroke="#334155" stroke-width="4" />
+      <rect x="32" y="22" width="30" height="14" rx="4" fill="#94a3b8" />
+      <circle cx="96" cy="29" r="5" fill="#22c55e" />
+      <circle cx="114" cy="29" r="6" fill="#3b82f6" />
+      {/* Drum / Door */}
+      <circle cx="80" cy="92" r="40" fill="#94a3b8" stroke="#334155" stroke-width="4" />
+      <circle
+        cx="80"
+        cy="92"
+        r="30"
+        fill={props.open ? '#0f172a' : props.spinning ? '#38bdf8' : '#bae6fd'}
+        stroke="#475569"
+        stroke-width="3"
+      />
+      <Show when={props.spinning}>
+        <g class="sock-washer-drum">
+          <circle cx="68" cy="84" r="9" fill="#ffffff" opacity="0.85" />
+          <circle cx="90" cy="100" r="8" fill="#ffffff" opacity="0.85" />
+          <circle cx="92" cy="80" r="6" fill="#bef264" opacity="0.9" />
+          <path d="M62 96 Q80 86 98 96" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+        </g>
+      </Show>
+      <Show when={!props.open && !props.spinning}>
+        <path d="M62 82 Q72 72 84 74" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+      </Show>
+    </svg>
+  );
+}

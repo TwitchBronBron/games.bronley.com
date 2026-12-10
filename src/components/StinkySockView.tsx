@@ -11,7 +11,7 @@ import {
   startSockLevel,
 } from '../gameBridge';
 import { getSockLevel, SOCK_ITEMS, SOCK_LEVELS } from '../sockLevels';
-import { SockItemArt, StinkySockArt } from './SockArt';
+import { SockItemArt, StinkySockArt, WashingMachineArt } from './SockArt';
 
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
@@ -43,6 +43,15 @@ export function StinkySockView() {
   const [trayItems, setTrayItems] = createSignal<string[]>([]);
   const [sockOpen, setSockOpen] = createSignal(false);
   const [sockState, setSockState] = createSignal<'idle' | 'stink' | 'fresh'>('idle');
+  const [washPhase, setWashPhase] = createSignal<'none' | 'ready' | 'spinning'>('none');
+  const [washerOpen, setWasherOpen] = createSignal(false);
+  const [draggingSock, setDraggingSock] = createSignal<{
+    x: number;
+    y: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
   const [feedbackText, setFeedbackText] = createSignal<string | null>(null);
   const [feedbackKind, setFeedbackKind] = createSignal<'good' | 'bad'>('good');
   const [dragging, setDragging] = createSignal<{
@@ -66,6 +75,7 @@ export function StinkySockView() {
   } | null>(null);
 
   let sockRef: HTMLDivElement | undefined;
+  let washerRef: HTMLDivElement | undefined;
   let stateTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let winTimer: number | undefined;
@@ -93,6 +103,9 @@ export function StinkySockView() {
     setMisses(0);
     setSockOpen(false);
     setSockState('idle');
+    setWashPhase('none');
+    setWasherOpen(false);
+    setDraggingSock(null);
     setFeedbackText(null);
     setDragging(null);
     setFlyingItem(null);
@@ -164,12 +177,15 @@ export function StinkySockView() {
       feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
 
       if (next >= lvl.targets.length) {
-        winTimer = window.setTimeout(() => {
-          completeSockLevel(misses());
-        }, 850);
-      } else if (lvl.id >= 10) {
-        const unique = Array.from(new Set([...lvl.targets, ...lvl.decoys]));
-        setTrayItems(shuffleIds(unique));
+        if (lvl.washAfter) {
+          winTimer = window.setTimeout(() => {
+            setWashPhase('ready');
+          }, 550);
+        } else {
+          winTimer = window.setTimeout(() => {
+            completeSockLevel(misses());
+          }, 850);
+        }
       }
     } else {
       setMisses((m) => m + 1);
@@ -204,7 +220,42 @@ export function StinkySockView() {
     });
   };
 
+  const isNearWasher = (clientX: number, clientY: number) => {
+    if (!washerRef) return false;
+    const r = washerRef.getBoundingClientRect();
+    const sockX = clientX;
+    const sockY = clientY - 40;
+    return (
+      sockX >= r.left - 24 &&
+      sockX <= r.right + 24 &&
+      sockY >= r.top - 24 &&
+      sockY <= r.bottom + 24
+    );
+  };
+
+  const handleSockPointerDown = (e: PointerEvent) => {
+    if (washPhase() !== 'ready') return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    setDraggingSock({
+      x: e.clientX,
+      y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+    });
+  };
+
   const handlePointerMove = (e: PointerEvent) => {
+    const ds = draggingSock();
+    if (ds) {
+      const dist = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY);
+      const moved = ds.moved || dist > 8;
+      setDraggingSock({ ...ds, x: e.clientX, y: e.clientY, moved });
+      setWasherOpen(moved && isNearWasher(e.clientX, e.clientY));
+      return;
+    }
+
     const d = dragging();
     if (!d) return;
     const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
@@ -214,6 +265,21 @@ export function StinkySockView() {
   };
 
   const handlePointerUp = (e: PointerEvent) => {
+    const ds = draggingSock();
+    if (ds) {
+      setDraggingSock(null);
+      setWasherOpen(false);
+      if (ds.moved && isNearWasher(e.clientX, e.clientY)) {
+        setWashPhase('spinning');
+        setFeedbackKind('good');
+        setFeedbackText('WASHING! 🫧✨');
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 1050);
+      }
+      return;
+    }
+
     const d = dragging();
     if (!d) return;
     setDragging(null);
@@ -334,59 +400,109 @@ export function StinkySockView() {
               </div>
 
               <div class="feed-stage">
-                <div class="feed-thought-bubble" aria-live="polite">
-                  <span class="feed-thought-title">Stuff in:</span>
-                  <SockItemArt itemId={wantedItem()} size={52} />
-                  <span class="feed-thought-name">
-                    {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
-                  </span>
-                </div>
-
-                <div
-                  ref={sockRef}
-                  class={`sock-stage-wrap state-${sockState()}`}
+                <Show
+                  when={washPhase() === 'none'}
+                  fallback={
+                    <div class="feed-thought-bubble" aria-live="polite">
+                      <span class="feed-thought-name">
+                        {washPhase() === 'spinning'
+                          ? '🫧 Spinning clean!'
+                          : '🚨 Too Stinky! Throw sock in the washer!'}
+                      </span>
+                    </div>
+                  }
                 >
-                  <Show when={feedbackText()}>
-                    <div class={`feed-reaction-pill is-${feedbackKind()}`}>
-                      {feedbackText()}
-                    </div>
-                  </Show>
-                  <Show when={sockState() === 'stink'}>
-                    <div class="feed-chomp-burst" aria-hidden="true">
-                      <span class="feed-crumb c1">💨</span>
-                      <span class="feed-crumb c2">🤢</span>
-                      <span class="feed-crumb c3">💨</span>
-                    </div>
-                  </Show>
-                  <StinkySockArt stinkLevel={stinkRatio()} open={sockOpen()} size={184} />
-                </div>
+                  <div class="feed-thought-bubble" aria-live="polite">
+                    <span class="feed-thought-title">Stuff in:</span>
+                    <SockItemArt itemId={wantedItem()} size={52} />
+                    <span class="feed-thought-name">
+                      {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()}
+                    </span>
+                  </div>
+                </Show>
+
+                <Show when={washPhase() !== 'spinning'}>
+                  <div
+                    ref={sockRef}
+                    class={`sock-stage-wrap state-${sockState()} ${
+                      washPhase() === 'ready' ? 'is-washable' : ''
+                    } ${draggingSock()?.moved ? 'is-dragging' : ''}`}
+                    onPointerDown={handleSockPointerDown}
+                  >
+                    <Show when={feedbackText()}>
+                      <div class={`feed-reaction-pill is-${feedbackKind()}`}>
+                        {feedbackText()}
+                      </div>
+                    </Show>
+                    <Show when={sockState() === 'stink'}>
+                      <div class="feed-chomp-burst" aria-hidden="true">
+                        <span class="feed-crumb c1">💨</span>
+                        <span class="feed-crumb c2">🤢</span>
+                        <span class="feed-crumb c3">💨</span>
+                      </div>
+                    </Show>
+                    <StinkySockArt stinkLevel={stinkRatio()} open={sockOpen()} size={184} />
+                  </div>
+                </Show>
               </div>
 
-              <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
-                <div class="feed-tray-hint">
-                  Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} into the sock!
-                </div>
-                <div class="feed-tray-grid">
-                  <For each={trayItems()}>
-                    {(itemId) => {
-                      const isBeingDragged = () =>
-                        dragging()?.moved && dragging()?.itemId === itemId;
-                      return (
-                        <button
-                          type="button"
-                          class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
-                          onPointerDown={(e) => handlePointerDown(itemId, e)}
-                        >
-                          <SockItemArt itemId={itemId} size={58} />
-                          <span class="feed-food-label">
-                            {SOCK_ITEMS[itemId]?.label ?? itemId}
-                          </span>
-                        </button>
-                      );
+              <Show
+                when={washPhase() === 'none'}
+                fallback={
+                  <section class="sock-washer-tray" aria-label="Washing Machine">
+                    <div
+                      ref={washerRef}
+                      class={`sock-washer-wrap ${washerOpen() ? 'is-open' : ''} ${
+                        washPhase() === 'spinning' ? 'is-spinning' : ''
+                      }`}
+                    >
+                      <WashingMachineArt
+                        open={washerOpen()}
+                        spinning={washPhase() === 'spinning'}
+                        size={156}
+                      />
+                    </div>
+                  </section>
+                }
+              >
+                <section class="feed-tray feed-tray--basket" aria-label="Laundry Basket">
+                  <div class="feed-tray-hint">
+                    Drag {SOCK_ITEMS[wantedItem()]?.label ?? wantedItem()} into the sock!
+                  </div>
+                  <div class="feed-tray-grid">
+                    <For each={trayItems()}>
+                      {(itemId) => {
+                        const isBeingDragged = () =>
+                          dragging()?.moved && dragging()?.itemId === itemId;
+                        return (
+                          <button
+                            type="button"
+                            class={`feed-food-btn ${isBeingDragged() ? 'is-dragging' : ''}`}
+                            aria-label={SOCK_ITEMS[itemId]?.label ?? itemId}
+                            onPointerDown={(e) => handlePointerDown(itemId, e)}
+                          >
+                            <SockItemArt itemId={itemId} size={82} />
+                          </button>
+                        );
+                      }}
+                    </For>
+                  </div>
+                </section>
+              </Show>
+
+              <Show when={draggingSock()?.moved ? draggingSock() : null}>
+                {(ds) => (
+                  <div
+                    class="feed-drag-ghost"
+                    style={{
+                      left: `${ds().x}px`,
+                      top: `${ds().y - 40}px`,
                     }}
-                  </For>
-                </div>
-              </section>
+                  >
+                    <StinkySockArt stinkLevel={1} size={135} />
+                  </div>
+                )}
+              </Show>
 
               <Show when={dragging()?.moved ? dragging() : null}>
                 {(d) => (

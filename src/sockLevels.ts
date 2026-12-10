@@ -15,6 +15,8 @@ export interface SockLevel {
   /** Fresh / clean decoy items to avoid */
   decoys: string[];
   stinkWord: string;
+  /** Whether the player must throw the sock in the washing machine after stuffing */
+  washAfter?: boolean;
 }
 
 export interface SockLevelProgress {
@@ -68,6 +70,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['rotten_egg', 'rotten_egg', 'rotten_egg'],
     decoys: ['soap', 'lemon'],
     stinkWord: 'PU! Rotten egg!',
+    washAfter: true,
   },
   {
     id: 3,
@@ -88,6 +91,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['limburger', 'limburger', 'onion'],
     decoys: ['soap', 'strawberry'],
     stinkWord: 'Cheesy & funky!',
+    washAfter: true,
   },
   {
     id: 5,
@@ -108,6 +112,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['broccoli', 'cabbage', 'onion', 'broccoli'],
     decoys: ['mint', 'strawberry', 'soap'],
     stinkWord: 'Steamy stink!',
+    washAfter: true,
   },
   {
     id: 7,
@@ -128,6 +133,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['pickle', 'onion', 'pickle', 'garlic'],
     decoys: ['toothpaste', 'mint', 'soap'],
     stinkWord: 'Vinegar blast!',
+    washAfter: true,
   },
   {
     id: 9,
@@ -148,6 +154,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['tuna', 'limburger', 'onion', 'tuna'],
     decoys: ['lemon', 'mint', 'toothpaste'],
     stinkWord: 'Double funk!',
+    washAfter: true,
   },
   {
     id: 11,
@@ -168,6 +175,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['mushroom', 'onion', 'mushroom', 'swamp_sauce'],
     decoys: ['strawberry', 'toothpaste', 'soap'],
     stinkWord: 'Earthy & gross!',
+    washAfter: true,
   },
   {
     id: 13,
@@ -188,6 +196,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['limburger', 'rotten_egg', 'garlic', 'sardines', 'onion'],
     decoys: ['soap', 'toothpaste', 'mint'],
     stinkWord: 'Clear the room!',
+    washAfter: true,
   },
   {
     id: 15,
@@ -208,6 +217,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['limburger', 'broccoli', 'limburger', 'garlic', 'limburger'],
     decoys: ['mint', 'flower', 'toothpaste'],
     stinkWord: 'Extra ripe!',
+    washAfter: true,
   },
   {
     id: 17,
@@ -228,6 +238,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['mushroom', 'cabbage', 'rotten_egg', 'limburger', 'sardines'],
     decoys: ['flower', 'mint', 'toothpaste'],
     stinkWord: 'Expired & funky!',
+    washAfter: true,
   },
   {
     id: 19,
@@ -248,6 +259,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     targets: ['rotten_egg', 'onion', 'limburger', 'sardines', 'durian', 'swamp_sauce'],
     decoys: ['soap', 'mint', 'flower', 'toothpaste'],
     stinkWord: 'MAXIMUM STINK!',
+    washAfter: true,
   },
 ];
 
