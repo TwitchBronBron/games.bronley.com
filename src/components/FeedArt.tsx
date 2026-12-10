@@ -832,6 +832,39 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
         );
       case 'sock':
         return <OrderItemArt itemId="socks" size={size()} />;
+      case 'tin_can':
+        return (
+          <g>
+            <ellipse cx="50" cy="78" rx="24" ry="8" fill="#94a3b8" stroke="#334155" stroke-width="3" />
+            <rect x="26" y="26" width="48" height="52" fill="#cbd5e1" stroke="#334155" stroke-width="3" />
+            <ellipse cx="50" cy="26" rx="24" ry="8" fill="#e2e8f0" stroke="#334155" stroke-width="3" />
+            <line x1="26" y1="42" x2="74" y2="42" stroke="#64748b" stroke-width="2.5" />
+            <line x1="26" y1="60" x2="74" y2="60" stroke="#64748b" stroke-width="2.5" />
+          </g>
+        );
+      case 'tire':
+        return (
+          <g>
+            <circle cx="50" cy="50" r="32" fill="#1e293b" stroke="#0f172a" stroke-width="4" />
+            <circle cx="50" cy="50" r="14" fill="#94a3b8" stroke="#334155" stroke-width="3" />
+          </g>
+        );
+      case 'sponge':
+        return (
+          <g>
+            <rect x="20" y="30" width="60" height="40" rx="10" fill="#fde047" stroke="#ca8a04" stroke-width="3" />
+            <circle cx="36" cy="44" r="4" fill="#eab308" />
+            <circle cx="56" cy="56" r="5" fill="#eab308" />
+            <circle cx="66" cy="40" r="3.5" fill="#eab308" />
+          </g>
+        );
+      case 'spoon':
+        return (
+          <g>
+            <line x1="48" y1="44" x2="76" y2="82" stroke="#92400e" stroke-width="9" stroke-linecap="round" />
+            <ellipse cx="38" cy="34" rx="14" ry="18" transform="rotate(-35 38 34)" fill="#b45309" stroke="#78350f" stroke-width="3" />
+          </g>
+        );
       case 'pencil':
       default:
         return (

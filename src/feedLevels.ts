@@ -76,6 +76,10 @@ export const FEED_FOODS: Record<string, { id: string; label: string }> = {
   icecube: { id: 'icecube', label: 'Ice Cube' },
   sock: { id: 'sock', label: 'Sock' },
   pencil: { id: 'pencil', label: 'Pencil' },
+  tin_can: { id: 'tin_can', label: 'Tin Can' },
+  tire: { id: 'tire', label: 'Old Tire' },
+  sponge: { id: 'sponge', label: 'Sponge' },
+  spoon: { id: 'spoon', label: 'Wooden Spoon' },
 };
 
 const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
@@ -103,7 +107,7 @@ const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
   {
     animalId: 'goat_baby', animalName: 'Baby Goat', habitat: 'Sunny Meadow',
     habitatKind: 'meadow', trayStyle: 'picnic', bgGradient: ['#10b981', '#fde047'],
-    cravings: ['boot', 'rock', 'soap', 'sock', 'pencil'], decoys: [],
+    cravings: ['boot', 'rock', 'soap', 'sock', 'pencil', 'tin_can', 'sponge'], decoys: [],
     chompWord: 'Maa! Junk food!', isGoat: true, goatSeconds: 30, goatStarTargets: [8, 15],
   },
   {
@@ -130,7 +134,7 @@ const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
   {
     animalId: 'goat_medium', animalName: 'Billy Goat', habitat: 'Farmyard',
     habitatKind: 'barn', trayStyle: 'crate', bgGradient: ['#d97706', '#fde047'],
-    cravings: ['soap', 'rock', 'sock', 'pencil', 'boot', 'icecube'], decoys: [],
+    cravings: ['soap', 'rock', 'sock', 'pencil', 'boot', 'icecube', 'tin_can', 'spoon'], decoys: [],
     chompWord: 'Baa! Trash feast!', isGoat: true, goatSeconds: 30, goatStarTargets: [10, 17],
   },
   {
@@ -157,7 +161,7 @@ const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
   {
     animalId: 'goat_big', animalName: 'Mountain Goat', habitat: 'Rocky Peak',
     habitatKind: 'coast', trayStyle: 'rock', bgGradient: ['#0284c7', '#a3e635'],
-    cravings: ['rock', 'icecube', 'sock', 'boot', 'soap', 'pencil'], decoys: [],
+    cravings: ['rock', 'icecube', 'sock', 'boot', 'soap', 'pencil', 'tire', 'tin_can'], decoys: [],
     chompWord: 'MEGA CRUNCH!', isGoat: true, goatSeconds: 30, goatStarTargets: [11, 18],
   },
   {
@@ -184,7 +188,7 @@ const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
   {
     animalId: 'goat_old', animalName: 'Grandpa Goat', habitat: 'Cozy Pasture',
     habitatKind: 'meadow', trayStyle: 'log', bgGradient: ['#64748b', '#fde047'],
-    cravings: ['boot', 'rock', 'soap', 'sock', 'pencil', 'icecube'], decoys: [],
+    cravings: ['boot', 'rock', 'soap', 'sock', 'pencil', 'icecube', 'spoon', 'sponge'], decoys: [],
     chompWord: 'Back in my day, YUM!', isGoat: true, goatSeconds: 30, goatStarTargets: [12, 20],
   },
   {
@@ -211,7 +215,7 @@ const RAW_FEED_LEVELS: Omit<FeedLevel, 'id' | 'levelNumber'>[] = [
   {
     animalId: 'goat_rainbow', animalName: 'Rainbow Goat', habitat: 'Party Meadow',
     habitatKind: 'garden', trayStyle: 'picnic', bgGradient: ['#ec4899', '#38bdf8'],
-    cravings: ['boot', 'rock', 'soap', 'icecube', 'sock', 'pencil'], decoys: [],
+    cravings: ['boot', 'rock', 'soap', 'icecube', 'sock', 'pencil', 'tin_can', 'tire', 'sponge'], decoys: [],
     chompWord: 'PARTY BAA!!', isGoat: true, goatSeconds: 30, goatStarTargets: [14, 22],
   },
 ];

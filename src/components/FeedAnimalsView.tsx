@@ -89,6 +89,7 @@ export function FeedAnimalsView() {
   let winTimer: number | undefined;
   let flyTimer: number | undefined;
   let goatRaf: number | undefined;
+  let goatCooldownUntil = 0;
 
   const clearTimers = () => {
     if (moodTimer !== undefined) window.clearTimeout(moodTimer);
@@ -145,6 +146,7 @@ export function FeedAnimalsView() {
     setFeedbackText(null);
     setActiveDrags([]);
     setFlyingFoods([]);
+    goatCooldownUntil = 0;
     const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
     setTrayItems(shuffleFoods(uniqueFoods));
 
@@ -263,12 +265,7 @@ export function FeedAnimalsView() {
     onArrive?: () => void
   ) => {
     const id = nextFlyId++;
-    setFlyingFoods((prev) => [...prev, { id, foodId, x: fromX, y: fromY, toX, toY, kind, active: false }]);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setFlyingFoods((prev) => prev.map((f) => (f.id === id ? { ...f, active: true } : f)));
-      });
-    });
+    setFlyingFoods((prev) => [...prev, { id, foodId, x: fromX, y: fromY, toX, toY, kind, active: true }]);
     window.setTimeout(() => {
       setFlyingFoods((prev) => prev.filter((f) => f.id !== id));
       onArrive?.();
@@ -361,7 +358,11 @@ export function FeedAnimalsView() {
     if (droppedNear || flicked) {
       const lvl = currentLevel();
       const wanted = lvl.cravings[bitesFed()];
-      if ((lvl.isGoat || d.foodId === wanted) && animalRef) {
+      const isGoatCooling = lvl.isGoat && performance.now() < goatCooldownUntil;
+      if (!isGoatCooling && (lvl.isGoat || d.foodId === wanted) && animalRef) {
+        if (lvl.isGoat) {
+          goatCooldownUntil = performance.now() + 350;
+        }
         const ar = animalRef.getBoundingClientRect();
         setMood('open');
         launchFly(
@@ -371,18 +372,17 @@ export function FeedAnimalsView() {
           ar.left + ar.width / 2,
           ar.top + ar.height * 0.41,
           'eat',
-          flicked ? 220 : 120,
+          280,
           () => feedAttempt(d.foodId)
         );
       } else {
-        if (droppedNear) {
-          // Bounce off the animal's mouth back to the tray!
+        if (droppedNear && !isGoatCooling) {
           feedAttempt(d.foodId);
         }
-        launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 360);
+        launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 320);
       }
     } else {
-      launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 340);
+      launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 320);
     }
   };
 
@@ -589,10 +589,12 @@ export function FeedAnimalsView() {
               <For each={flyingFoods()}>
                 {(f) => (
                   <div
-                    class={`feed-fly-ghost is-${f.kind} ${f.active ? 'is-active' : ''}`}
+                    class={`feed-fly-ghost is-${f.kind}`}
                     style={{
-                      left: `${f.active ? f.toX : f.x}px`,
-                      top: `${f.active ? f.toY : f.y}px`,
+                      '--from-x': `${f.x}px`,
+                      '--from-y': `${f.y}px`,
+                      '--to-x': `${f.toX}px`,
+                      '--to-y': `${f.toY}px`,
                     }}
                   >
                     <FeedFoodArt foodId={f.foodId} size={116} />
