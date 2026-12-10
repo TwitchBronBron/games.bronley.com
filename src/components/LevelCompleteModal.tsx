@@ -1,4 +1,5 @@
-import { Show, type JSX } from 'solid-js';
+import { onMount, Show, type JSX } from 'solid-js';
+import { playVictorySound } from '../util';
 
 export function BackIcon(props: { size?: number }) {
   const s = () => props.size ?? 22;
@@ -51,6 +52,10 @@ export interface LevelCompleteModalProps {
 }
 
 export function LevelCompleteModal(props: LevelCompleteModalProps) {
+  onMount(() => {
+    playVictorySound();
+  });
+
   return (
     <div class="victory-overlay" role="dialog" aria-modal="true" aria-label={props.title}>
       <div class="victory-card">

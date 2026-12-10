@@ -640,11 +640,11 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
       case 'bone':
         return (
           <g>
-            <circle cx="24" cy="38" r="10" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
-            <circle cx="24" cy="62" r="10" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
-            <circle cx="76" cy="38" r="10" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
-            <circle cx="76" cy="62" r="10" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
-            <rect x="24" y="42" width="52" height="16" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
+            <circle cx="24" cy="38" r="10" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
+            <circle cx="24" cy="62" r="10" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
+            <circle cx="76" cy="38" r="10" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
+            <circle cx="76" cy="62" r="10" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
+            <rect x="24" y="42" width="52" height="16" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
           </g>
         );
       case 'milk':
@@ -703,8 +703,9 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
       case 'drumstick':
         return (
           <g>
-            <line x1="56" y1="56" x2="78" y2="78" stroke="#ffffff" stroke-width="10" stroke-linecap="round" />
-            <circle cx="42" cy="42" r="24" fill="#d97706" stroke="#78350f" stroke-width="3" />
+            <line x1="56" y1="56" x2="78" y2="78" stroke="#451a03" stroke-width="15" stroke-linecap="round" />
+            <line x1="56" y1="56" x2="78" y2="78" stroke="#ffffff" stroke-width="9" stroke-linecap="round" />
+            <circle cx="42" cy="42" r="24" fill="#d97706" stroke="#78350f" stroke-width="3.5" />
           </g>
         );
       case 'berries':
@@ -725,8 +726,8 @@ export function FeedFoodArt(props: { foodId: string; size?: number }) {
       case 'marshmallow':
         return (
           <g>
-            <rect x="28" y="24" width="44" height="52" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="3" />
-            <ellipse cx="50" cy="30" rx="18" ry="6" fill="#f8fafc" />
+            <rect x="28" y="24" width="44" height="52" rx="14" fill="#ffffff" stroke="#475569" stroke-width="3.5" />
+            <ellipse cx="50" cy="30" rx="18" ry="6" fill="#e2e8f0" />
           </g>
         );
       case 'boot':

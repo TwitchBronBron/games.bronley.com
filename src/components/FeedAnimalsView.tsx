@@ -11,6 +11,7 @@ import {
   startFeedLevel,
 } from '../gameBridge';
 import { FEED_FOODS, FEED_LEVELS, getFeedLevel } from '../feedLevels';
+import { playCrunchSound, playYuckSound } from '../util';
 import { AnimalArt, type AnimalMood, FeedFoodArt, HabitatBackdrop } from './FeedArt';
 import { LevelCompleteModal } from './LevelCompleteModal';
 
@@ -139,30 +140,32 @@ export function FeedAnimalsView() {
       setBitesFed(next);
       setMood('eating');
       setFeedbackKind('good');
-      setFeedbackText(lvl.chompWord);
+      setFeedbackText(next >= lvl.cravings.length ? 'FULL! 🎉' : lvl.chompWord);
+      playCrunchSound();
 
       if (moodTimer !== undefined) window.clearTimeout(moodTimer);
       if (happyTimer !== undefined) window.clearTimeout(happyTimer);
       moodTimer = window.setTimeout(() => {
         setMood('happy');
         if (next < lvl.cravings.length) {
-          happyTimer = window.setTimeout(() => setMood('idle'), 380);
+          happyTimer = window.setTimeout(() => setMood('idle'), 340);
         }
-      }, 620);
+      }, 480);
 
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 950);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 850);
 
       if (next >= lvl.cravings.length) {
         winTimer = window.setTimeout(() => {
           completeFeedLevel(misses());
-        }, 950);
+        }, 480);
       }
     } else {
       setMisses((m) => m + 1);
       setMood('yuck');
       setFeedbackKind('bad');
       setFeedbackText('Yuck! Not that!');
+      playYuckSound();
 
       if (moodTimer !== undefined) window.clearTimeout(moodTimer);
       moodTimer = window.setTimeout(() => setMood('idle'), 650);
@@ -389,7 +392,7 @@ export function FeedAnimalsView() {
                           aria-label={FEED_FOODS[foodId]?.label ?? foodId}
                           onPointerDown={(e) => handlePointerDown(foodId, e)}
                         >
-                          <FeedFoodArt foodId={foodId} size={104} />
+                          <FeedFoodArt foodId={foodId} size={118} />
                         </button>
                       );
                     }}
