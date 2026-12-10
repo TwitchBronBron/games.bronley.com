@@ -79,11 +79,11 @@ export const DECORATE_LEVELS: DecorateLevel[] = [
     storyEmoji: '⭐',
     bgGradient: ['#1d4ed8', '#60a5fa'],
     slots: [
-      { id: 's1', shape: 'star', label: 'Tree Star', x: 50, y: 12 },
-      { id: 's2', shape: 'candy_cane', label: 'Candy Cane', x: 40, y: 44 },
-      { id: 's3', shape: 'candy_cane', label: 'Candy Cane', x: 60, y: 46 },
-      { id: 's4', shape: 'ball_gold', label: 'Gold Ball', x: 36, y: 68 },
-      { id: 's5', shape: 'ball_blue', label: 'Blue Ball', x: 62, y: 70 },
+      { id: 's1', shape: 'star', label: 'Tree Star', x: 50, y: 11 },
+      { id: 's2', shape: 'candy_cane', label: 'Candy Cane', x: 31, y: 52 },
+      { id: 's3', shape: 'candy_cane', label: 'Candy Cane', x: 69, y: 54 },
+      { id: 's4', shape: 'ball_gold', label: 'Gold Ball', x: 24, y: 72 },
+      { id: 's5', shape: 'ball_blue', label: 'Blue Ball', x: 76, y: 72 },
     ],
   },
   {

@@ -2891,8 +2891,8 @@ body,
 
 .decorate-tree-stage {
   position: relative;
-  width: 250px;
-  height: 292px;
+  width: 310px;
+  height: 362px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2926,17 +2926,17 @@ body,
 
 .decorate-tray {
   width: min(680px, 100%);
-  min-height: 76px;
+  min-height: 88px;
   background: rgba(255, 255, 255, 0.92);
   border-radius: 24px;
   border: 3px solid #cbd5e1;
   box-shadow: 0 8px 0 rgba(15, 23, 42, 0.28);
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .decorate-tray-item {

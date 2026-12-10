@@ -33,6 +33,49 @@ interface ActiveDrag {
   y: number;
 }
 
+const BASELINE_STORAGE_KEY = 'bronleyGames_decorateBaseline_v1';
+
+function loadBaselineMap(): Record<number, Record<string, TreeSlotShape>> {
+  try {
+    const raw = localStorage.getItem(BASELINE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBaselineForLevel(levelId: number, shapes: Record<string, TreeSlotShape>) {
+  try {
+    const map = loadBaselineMap();
+    map[levelId] = shapes;
+    localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getBaselineDecorations(levelId: number): Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> {
+  // Levels 1 -> 2 -> 3 cumulatively build the same Christmas tree before Level 4 chops it down
+  if (levelId !== 2 && levelId !== 3) return [];
+  const saved = loadBaselineMap();
+  const priorIds = levelId === 2 ? [1] : [1, 2];
+  const result: Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> = [];
+  for (const pid of priorIds) {
+    const lvl = DECORATE_LEVELS.find((l) => l.id === pid);
+    if (!lvl) continue;
+    const savedShapes = saved[pid] ?? {};
+    for (const slot of lvl.slots) {
+      result.push({
+        id: `base-${pid}-${slot.id}`,
+        x: slot.x,
+        y: slot.y,
+        shape: savedShapes[slot.id] ?? slot.shape,
+      });
+    }
+  }
+  return result;
+}
+
 function shapeFamily(shape: TreeSlotShape): string {
   if (shape.startsWith('light_')) return 'light';
   if (shape.startsWith('ball_')) return 'ball';
@@ -114,7 +157,7 @@ export function DecorateView(): JSX.Element {
     const placed = placedShapes();
 
     let closestSlot: TreeSlot | null = null;
-    let closestDist = 58;
+    let closestDist = 82;
 
     for (const slot of lvl.slots) {
       if (placed[slot.id]) continue;
@@ -138,6 +181,7 @@ export function DecorateView(): JSX.Element {
       );
 
       if (Object.keys(nextPlaced).length >= lvl.slots.length) {
+        saveBaselineForLevel(lvl.id, nextPlaced);
         const finalMisses = misses();
         finishTimer = window.setTimeout(() => {
           completeDecorateLevel(finalMisses);
@@ -186,6 +230,7 @@ export function DecorateView(): JSX.Element {
   const remainingItems = createMemo(() => trayItems().filter((i) => !i.placed));
   const totalSlots = createMemo(() => level().slots.length);
   const placedCount = createMemo(() => Object.keys(placedShapes()).length);
+  const baselineItems = createMemo(() => getBaselineDecorations(level().id));
 
   return (
     <>
@@ -253,13 +298,29 @@ export function DecorateView(): JSX.Element {
           <Show when={!level().isChopBonus}>
             <div class="decorate-stage-wrap">
               <div class="decorate-tree-stage" ref={stageEl}>
-                <ChristmasTreeArt size={250} />
+                <ChristmasTreeArt size={310} />
+                <For each={baselineItems()}>
+                  {(base) => (
+                    <div
+                      class="decorate-slot decorate-slot--baseline"
+                      style={{
+                        left: `${base.x}%`,
+                        top: `${base.y}%`,
+                      }}
+                    >
+                      <DecorItemArt
+                        shape={base.shape}
+                        size={base.shape === 'star' ? 62 : 48}
+                      />
+                    </div>
+                  )}
+                </For>
                 <For each={level().slots}>
                   {(slot) => {
                     const placedShape = () => placedShapes()[slot.id];
                     const isPlaced = () => Boolean(placedShape());
                     const isWrong = () => wrongSlotId() === slot.id;
-                    const itemSize = slot.shape === 'star' ? 50 : 38;
+                    const itemSize = slot.shape === 'star' ? 62 : 48;
                     return (
                       <div
                         class={`decorate-slot ${isPlaced() ? 'decorate-slot--placed' : ''} ${
@@ -301,7 +362,7 @@ export function DecorateView(): JSX.Element {
                         });
                       }}
                     >
-                      <DecorItemArt shape={item.shape} size={50} />
+                      <DecorItemArt shape={item.shape} size={62} />
                     </button>
                   );
                 }}
@@ -357,7 +418,7 @@ export function DecorateView(): JSX.Element {
                   transform: 'translate(-50%, -50%) scale(1.22)',
                 }}
               >
-                <DecorItemArt shape={drag().shape} size={56} />
+                <DecorItemArt shape={drag().shape} size={72} />
               </div>
             )}
           </Show>
