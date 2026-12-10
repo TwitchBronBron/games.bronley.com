@@ -157,7 +157,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     id: 6, worldId: 1, levelNumber: 6, title: 'Rusty Spin Cycle', themeLabel: 'BOSS FIGHT',
     clothingKind: 'sock', bgGradient: ['#92400e', '#a3e635'],
     targets: [], decoys: [], stinkWord: 'ESCAPED!',
-    isBoss: true, bossMode: 'hide', washerTier: 'old', washerCount: 1, chaseSeconds: 7,
+    isBoss: true, bossMode: 'hide', washerTier: 'old', washerCount: 1, chaseSeconds: 17,
   },
   {
     id: 7, worldId: 1, levelNumber: 7, title: 'Berry Rot', themeLabel: 'Overripe Fruit',
@@ -219,7 +219,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     id: 16, worldId: 2, levelNumber: 6, title: 'Medium Spin Duo', themeLabel: 'BOSS FIGHT',
     clothingKind: 'shirt', bgGradient: ['#0284c7', '#65a30d'],
     targets: [], decoys: [], stinkWord: 'ESCAPED!',
-    isBoss: true, bossMode: 'hide', washerTier: 'medium', washerCount: 2, chaseSeconds: 7,
+    isBoss: true, bossMode: 'hide', washerTier: 'medium', washerCount: 2, chaseSeconds: 17,
   },
   {
     id: 17, worldId: 2, levelNumber: 7, title: 'Sardine Salad', themeLabel: 'Hot Sun Stink',
@@ -240,10 +240,10 @@ export const SOCK_LEVELS: SockLevel[] = [
     stinkWord: 'Clear the park!',
   },
   {
-    id: 20, worldId: 2, levelNumber: 10, title: 'Twin Spin Attack', themeLabel: 'WORLD BOSS',
+    id: 20, worldId: 2, levelNumber: 10, title: 'Twin Spin Chase', themeLabel: 'WORLD BOSS',
     clothingKind: 'shirt', bgGradient: ['#1d4ed8', '#84cc16'],
     targets: [], decoys: [], stinkWord: 'STINKY FOREVER!',
-    isBoss: true, bossMode: 'attack', washerTier: 'medium', washerCount: 2, chaseSeconds: 8,
+    isBoss: true, bossMode: 'run', washerTier: 'medium', washerCount: 2, chaseSeconds: 9,
   },
 
   // WORLD 3: STINKY SHOES (Fall Harvest Rot)
@@ -281,7 +281,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     id: 26, worldId: 3, levelNumber: 6, title: 'Turbo Twin Washers', themeLabel: 'BOSS FIGHT',
     clothingKind: 'shoes', bgGradient: ['#b91c1c', '#facc15'],
     targets: [], decoys: [], stinkWord: 'ESCAPED!',
-    isBoss: true, bossMode: 'attack', washerTier: 'new', washerCount: 2, chaseSeconds: 7.5,
+    isBoss: true, bossMode: 'run', washerTier: 'new', washerCount: 2, chaseSeconds: 9,
   },
   {
     id: 27, worldId: 3, levelNumber: 7, title: 'Smashed Jack-o', themeLabel: 'November Rot',
@@ -305,7 +305,7 @@ export const SOCK_LEVELS: SockLevel[] = [
     id: 30, worldId: 3, levelNumber: 10, title: 'Chrome Washer Duo', themeLabel: 'WORLD BOSS',
     clothingKind: 'shoes', bgGradient: ['#7c2d12', '#eab308'],
     targets: [], decoys: [], stinkWord: 'STINKY FOREVER!',
-    isBoss: true, bossMode: 'hide', washerTier: 'new', washerCount: 2, chaseSeconds: 8,
+    isBoss: true, bossMode: 'hide', washerTier: 'new', washerCount: 2, chaseSeconds: 17,
   },
 
   // WORLD 4: STINKY GLOVES (Swamp Lab)

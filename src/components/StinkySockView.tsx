@@ -211,7 +211,9 @@ export function StinkySockView() {
 
     let last = performance.now();
     let elapsed = 0;
-    let lastSweptSpotId = -1;
+    let lastCycleIdx = -1;
+    let suckedThisCycle = false;
+    let hidBehindSpotId: number | null = null;
 
     const tick = (now: number) => {
       if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'hide') {
@@ -225,19 +227,27 @@ export function StinkySockView() {
       // Move garment smoothly toward pointer target
       const sp = sockPos();
       const target = pointerTargetPct ?? sp;
-      const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 12)));
-      const ny = Math.max(30, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 12)));
+      const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 14)));
+      const ny = Math.max(30, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 14)));
       setSockPos({ x: nx, y: ny });
 
       // Line-of-sight shadow occlusion: anywhere behind an active prop (below its y and within its shadow width)
       const activeSpots = hideSpots().filter((s) => !s.taken);
-      const behind = activeSpots.some(
+      const behindSpot = activeSpots.find(
         (spot) => ny >= spot.y - 6 && Math.abs(nx - spot.x) < 13
       );
+      const behind = Boolean(behindSpot);
       setIsHiddenBehindCover(behind);
 
-      // Cycle: 1.6s Safe (off) -> 0.7s Warn -> 2.0s Active Sweep
+      // Cycle: 1.6s initial Safe, then each 4.3s cycle: 1.4s Safe -> 0.7s Warn -> 2.2s Sweep
       const cycleMs = 4300;
+      const cycleIdx = elapsed < 1600 ? -1 : Math.floor((elapsed - 1600) / cycleMs);
+      if (cycleIdx !== lastCycleIdx) {
+        lastCycleIdx = cycleIdx;
+        suckedThisCycle = false;
+        hidBehindSpotId = null;
+      }
+
       const inCycle = elapsed < 1600 ? 0 : (elapsed - 1600) % cycleMs;
       const phase: 'off' | 'warn' | 'on' =
         elapsed < 1600 ? 'off' : inCycle < 1400 ? 'off' : inCycle < 2100 ? 'warn' : 'on';
@@ -248,21 +258,25 @@ export function StinkySockView() {
       const bx = phase === 'on' ? 14 + sweepT * 72 : 14;
       setHideBeamX(bx);
 
-      // As the searchlight sweeps past a prop (and more than 1 remains), the washer cleans & takes a decoy away!
-      if (phase === 'on' && activeSpots.length > 1) {
-        const sweptSpot = activeSpots.find(
-          (spot) => spot.id !== lastSweptSpotId && Math.abs(bx - spot.x) < 4 && Math.abs(nx - spot.x) >= 13
-        );
-        if (sweptSpot) {
-          lastSweptSpotId = sweptSpot.id;
+      // Remember which hiding spot the player was using during this sweep
+      if (phase === 'on' && behindSpot) {
+        hidBehindSpotId = behindSpot.id;
+      }
+
+      // At the end of each sweep, suck up ONLY ONE spot: the exact one you were hiding behind!
+      if (phase === 'on' && sweepT >= 0.88 && !suckedThisCycle && activeSpots.length > 1) {
+        suckedThisCycle = true;
+        const victim =
+          activeSpots.find((s) => s.id === hidBehindSpotId) ?? activeSpots[0];
+        if (victim) {
           sfx.whoosh();
           setHideSpots((prev) =>
-            prev.map((s) => (s.id === sweptSpot.id ? { ...s, taken: true } : s))
+            prev.map((s) => (s.id === victim.id ? { ...s, taken: true } : s))
           );
           setFeedbackKind('good');
-          setFeedbackText(`🧼 Washer took ${sweptSpot.label}!`);
+          setFeedbackText(`🧼 Sucked up ${victim.label}! Move!`);
           if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 1300);
         }
       }
 
@@ -763,6 +777,26 @@ export function StinkySockView() {
                         <span class="feed-thought-name">🤢 Make it STINKY!</span>
                       </div>
 
+                      {(() => {
+                        const r = stinkRatio();
+                        const face = r >= 0.8 ? '🤮' : r >= 0.5 ? '🤢' : r >= 0.25 ? '😵‍💫' : '😊';
+                        const lvlClass = r >= 0.8 ? 'stink-4' : r >= 0.5 ? 'stink-3' : r >= 0.25 ? 'stink-2' : 'stink-1';
+                        const leftAnimal = lvl().worldId === 1 ? '🐱' : lvl().worldId === 2 ? '🐶' : lvl().worldId === 3 ? '🦊' : '🐸';
+                        const rightAnimal = lvl().worldId === 1 ? '🐰' : lvl().worldId === 2 ? '🦆' : lvl().worldId === 3 ? '🦝' : '🐢';
+                        return (
+                          <>
+                            <div class={`sock-bystander is-left ${lvlClass}`} aria-hidden="true">
+                              <span class="sock-bystander-emoji">{leftAnimal}</span>
+                              <span class="sock-bystander-mood">{face}</span>
+                            </div>
+                            <div class={`sock-bystander is-right ${lvlClass}`} aria-hidden="true">
+                              <span class="sock-bystander-emoji">{rightAnimal}</span>
+                              <span class="sock-bystander-mood">{face}</span>
+                            </div>
+                          </>
+                        );
+                      })()}
+
                       <div
                         ref={sockRef}
                         class={`sock-stage-wrap state-${sockState()}`}
@@ -879,6 +913,11 @@ export function StinkySockView() {
                         e.preventDefault();
                         updateArenaPointer(e.clientX, e.clientY);
                       }}
+                      onPointerMove={(e) => {
+                        if (e.buttons > 0 || e.pointerType === 'touch') {
+                          updateArenaPointer(e.clientX, e.clientY);
+                        }
+                      }}
                     >
                       <Show when={feedbackText()}>
                         <div class={`feed-reaction-pill is-${feedbackKind()}`}>
@@ -951,6 +990,11 @@ export function StinkySockView() {
                       onPointerDown={(e) => {
                         e.preventDefault();
                         updateArenaPointer(e.clientX, e.clientY);
+                      }}
+                      onPointerMove={(e) => {
+                        if (e.buttons > 0 || e.pointerType === 'touch') {
+                          updateArenaPointer(e.clientX, e.clientY);
+                        }
                       }}
                     >
                       <Show when={feedbackText()}>

@@ -3022,3 +3022,64 @@ body,
   font-size: 1.02rem;
   text-align: center;
 }
+
+/* Bystander animals reacting to stinky garment */
+.sock-bystander {
+  position: absolute;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+.sock-bystander.is-left {
+  left: max(8px, 6%);
+}
+
+.sock-bystander.is-right {
+  right: max(8px, 6%);
+}
+
+.sock-bystander-emoji {
+  font-size: clamp(2.5rem, 8vw, 3.3rem);
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}
+
+.sock-bystander-mood {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.sock-bystander.stink-2 {
+  transform: scale(0.96);
+}
+
+.sock-bystander.stink-3 {
+  filter: hue-rotate(65deg) saturate(1.3);
+  animation: bystander-wobble 0.9s ease-in-out infinite;
+}
+
+.sock-bystander.stink-4 {
+  filter: hue-rotate(85deg) saturate(1.65);
+  animation: bystander-wobble 0.45s ease-in-out infinite;
+}
+
+.sock-bystander.is-left.stink-3,
+.sock-bystander.is-left.stink-4 {
+  transform: translateX(-8px) rotate(-10deg);
+}
+
+.sock-bystander.is-right.stink-3,
+.sock-bystander.is-right.stink-4 {
+  transform: translateX(8px) rotate(10deg);
+}
+
+@keyframes bystander-wobble {
+  0%, 100% { margin-bottom: 0; }
+  50% { margin-bottom: 5px; }
+}
