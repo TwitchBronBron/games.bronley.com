@@ -262,13 +262,16 @@ export function FeedAnimalsView() {
     toY: number,
     kind: 'eat' | 'return',
     durationMs: number,
-    onArrive?: () => void
+    onArrive?: () => void,
+    arriveAtMs?: number
   ) => {
     const id = nextFlyId++;
     setFlyingFoods((prev) => [...prev, { id, foodId, x: fromX, y: fromY, toX, toY, kind, active: true }]);
+    if (onArrive) {
+      window.setTimeout(() => onArrive(), arriveAtMs ?? durationMs);
+    }
     window.setTimeout(() => {
       setFlyingFoods((prev) => prev.filter((f) => f.id !== id));
-      onArrive?.();
     }, durationMs);
   };
 
@@ -372,8 +375,9 @@ export function FeedAnimalsView() {
           ar.left + ar.width / 2,
           ar.top + ar.height * 0.41,
           'eat',
-          280,
-          () => feedAttempt(d.foodId)
+          420,
+          () => feedAttempt(d.foodId),
+          190
         );
       } else {
         if (droppedNear && !isGoatCooling) {

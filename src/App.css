@@ -2356,7 +2356,7 @@ body,
 }
 
 .feed-fly-ghost.is-eat {
-  animation: feedFlyEat 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: feedFlyEat 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .feed-fly-ghost.is-return {
@@ -2370,10 +2370,16 @@ body,
     transform: translate(-50%, -50%) scale(1.25);
     opacity: 1;
   }
-  55% {
+  45% {
     left: var(--to-x);
     top: var(--to-y);
-    transform: translate(-50%, -50%) scale(0.9);
+    transform: translate(-50%, -50%) scale(1.05);
+    opacity: 1;
+  }
+  90% {
+    left: var(--to-x);
+    top: var(--to-y);
+    transform: translate(-50%, -50%) scale(0.16);
     opacity: 1;
   }
   100% {
