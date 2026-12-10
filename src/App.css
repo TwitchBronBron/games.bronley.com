@@ -2645,3 +2645,53 @@ body,
 .sock-hide-label {
   font-size: 0.85rem;
 }
+
+.sock-patrol-washer {
+  position: absolute;
+  top: 6%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sock-searchlight {
+  position: absolute;
+  top: 18%;
+  bottom: 0;
+  width: 24%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(254, 240, 138, 0.55) 0%, rgba(239, 68, 68, 0.22) 100%);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sock-hide-actor {
+  z-index: 2;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.sock-hide-actor.is-tucked {
+  opacity: 0.72;
+}
+
+.sock-cover-prop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 4px solid #ffffff;
+  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.26);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sock-cover-emoji {
+  font-size: 3rem;
+  line-height: 1;
+}

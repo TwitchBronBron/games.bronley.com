@@ -57,9 +57,9 @@ interface AttackWasher {
 }
 
 const HIDE_SPOTS = [
-  { id: 0, emoji: '🧺', label: 'Hamper' },
-  { id: 1, emoji: '🍂', label: 'Leaf Pile' },
-  { id: 2, emoji: '🪣', label: 'Mud Tub' },
+  { id: 0, emoji: '🧺', label: 'Basket', x: 22, y: 58 },
+  { id: 1, emoji: '🍂', label: 'Leaves', x: 50, y: 66 },
+  { id: 2, emoji: '🪣', label: 'Mud Tub', x: 78, y: 58 },
 ];
 
 export function StinkySockView() {
@@ -74,9 +74,9 @@ export function StinkySockView() {
   // Boss: Attack mode
   const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
   // Boss: Hide mode
-  const [hiddenIn, setHiddenIn] = createSignal<number | null>(null);
-  const [scanState, setScanState] = createSignal<'safe' | 'warning' | 'scanning'>('safe');
-  const [sweepsLeft, setSweepsLeft] = createSignal(3);
+  const [hideBeamX, setHideBeamX] = createSignal(50);
+  const [hideTimeLeft, setHideTimeLeft] = createSignal(8.0);
+  const [isHiddenBehindCover, setIsHiddenBehindCover] = createSignal(false);
   // Boss: Run mode
   const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
   const [sockPos, setSockPos] = createSignal({ x: 50, y: 28 });
@@ -186,51 +186,68 @@ export function StinkySockView() {
 
   const startHideBoss = () => {
     const lvl = currentLevel();
-    setHiddenIn(null);
-    setScanState('safe');
-    setSweepsLeft(3);
+    const totalMs = (lvl.chaseSeconds ?? 8) * 1000;
+    setHideTimeLeft(lvl.chaseSeconds ?? 8);
+    setCaughtFlash(false);
+    setSockPos({ x: 50, y: 82 });
+    pointerTargetPct = { x: 50, y: 82 };
+    setHideBeamX(20);
+    setIsHiddenBehindCover(false);
 
-    const safeMs = Math.max(1200, 2100 - lvl.worldId * 200);
-    const warnMs = 950;
-    const scanMs = 1150;
+    let last = performance.now();
+    let elapsed = 0;
 
-    const runSweep = (remaining: number) => {
-      if (sockScreen() !== 'play') return;
-      setScanState('safe');
-      hideTimer = window.setTimeout(() => {
-        setScanState('warning');
+    const tick = (now: number) => {
+      if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'hide') {
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt * 1000;
+      setHideTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
+
+      // Move garment smoothly toward pointer target
+      const sp = sockPos();
+      const target = pointerTargetPct ?? sp;
+      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 11)));
+      const ny = Math.max(26, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 11)));
+      setSockPos({ x: nx, y: ny });
+
+      // Check if garment is physically tucked behind any cover obstacle
+      const behind = HIDE_SPOTS.some(
+        (spot) => Math.abs(nx - spot.x) < 11 && Math.abs(ny - spot.y) < 13
+      );
+      setIsHiddenBehindCover(behind);
+
+      // Sweep patrolling washer & searchlight smoothly left <-> right
+      const freq = 1.15 + lvl.worldId * 0.25;
+      const bx = 50 + Math.sin((elapsed / 1000) * freq) * 34;
+      setHideBeamX(bx);
+
+      // Spotted if inside searchlight beam (below washer) and NOT behind cover
+      if (!behind && ny > 24 && Math.abs(nx - bx) < 12 && !caughtFlash()) {
+        setMisses((m) => m + 1);
+        setCaughtFlash(true);
         setFeedbackKind('bad');
-        setFeedbackText('👀 Washer looking! HIDE!');
-        hideTimer = window.setTimeout(() => {
-          setScanState('scanning');
-          if (hiddenIn() === null) {
-            setMisses((m) => m + 1);
-            setFeedbackKind('bad');
-            setFeedbackText('🧼 Spotted! +1 Miss!');
-          } else {
-            setFeedbackKind('good');
-            setFeedbackText('🤫 Safe! Stayed hidden!');
-          }
-          hideTimer = window.setTimeout(() => {
-            setHiddenIn(null);
-            setFeedbackText(null);
-            const nextRem = remaining - 1;
-            setSweepsLeft(nextRem);
-            if (nextRem <= 0) {
-              setFeedbackKind('good');
-              setFeedbackText('💨 ESCAPED!');
-              winTimer = window.setTimeout(() => {
-                completeSockLevel(misses());
-              }, 600);
-            } else {
-              runSweep(nextRem);
-            }
-          }, scanMs);
-        }, warnMs);
-      }, safeMs);
-    };
+        setFeedbackText('🧼 Spotted!');
+        if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 950);
+        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 850);
+      }
 
-    runSweep(3);
+      if (elapsed >= totalMs) {
+        setFeedbackKind('good');
+        setFeedbackText('🤫 HID LIKE A PRO!');
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 500);
+        return;
+      }
+
+      bossRaf = requestAnimationFrame(tick);
+    };
+    bossRaf = requestAnimationFrame(tick);
   };
 
   const startRunBoss = () => {
@@ -473,7 +490,7 @@ export function StinkySockView() {
   };
 
   const handlePointerMove = (e: PointerEvent) => {
-    if (currentLevel().isBoss && currentLevel().bossMode === 'run') {
+    if (currentLevel().isBoss && (currentLevel().bossMode === 'run' || currentLevel().bossMode === 'hide')) {
       updateArenaPointer(e.clientX, e.clientY);
       return;
     }
@@ -781,48 +798,66 @@ export function StinkySockView() {
                   </div>
                 </Show>
 
-                {/* BOSS MODE 2: HIDE FROM THE WASHERS */}
+                {/* BOSS MODE 2: HIDE BEHIND COVER */}
                 <Show when={lvl().bossMode === 'hide'}>
                   <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        {scanState() === 'safe'
-                          ? `🤫 Sweeps left: ${sweepsLeft()} — Get ready!`
-                          : scanState() === 'warning'
-                            ? '👀 Washer coming! Tap a hiding spot!'
-                            : '🚨 SHHH! Washer scanning!'}
+                        {isHiddenBehindCover() ? '🤫 Hidden!' : '👀 Drag behind cover!'} · {hideTimeLeft()}s
                       </span>
                     </div>
-                    <div class={`sock-hide-arena is-${scanState()}`}>
+                    <div
+                      ref={arenaRef}
+                      class="sock-chase-arena"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        updateArenaPointer(e.clientX, e.clientY);
+                      }}
+                    >
                       <Show when={feedbackText()}>
                         <div class={`feed-reaction-pill is-${feedbackKind()}`}>
                           {feedbackText()}
                         </div>
                       </Show>
-                      <div class="sock-hide-patrol">
-                        <WashingMachineArt tier={lvl().washerTier} spinning={scanState() === 'scanning'} size={110} />
+
+                      {/* Sweeping searchlight beam from patrolling washer */}
+                      <div
+                        class="sock-searchlight"
+                        style={{ left: `${hideBeamX()}%` }}
+                      />
+
+                      {/* Patrolling washer at top */}
+                      <div
+                        class="sock-patrol-washer"
+                        style={{ left: `${hideBeamX()}%` }}
+                      >
+                        <WashingMachineArt tier={lvl().washerTier} spinning size={86} />
                       </div>
-                      <Show when={hiddenIn() === null}>
-                        <div class="sock-exposed-garment">
-                          <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={110} />
-                        </div>
-                      </Show>
-                      <div class="sock-hide-spots">
-                        <For each={HIDE_SPOTS}>
-                          {(spot) => (
-                            <button
-                              type="button"
-                              class={`sock-hide-btn ${hiddenIn() === spot.id ? 'is-hidden-here' : ''}`}
-                              onClick={() => setHiddenIn(spot.id)}
-                            >
-                              <span class="sock-hide-emoji" aria-hidden="true">{spot.emoji}</span>
-                              <span class="sock-hide-label">
-                                {hiddenIn() === spot.id ? 'Hiding!' : spot.label}
-                              </span>
-                            </button>
-                          )}
-                        </For>
+
+                      {/* Stinky garment (visually tucked BEHIND the cover obstacles!) */}
+                      <div
+                        class={`sock-chase-actor sock-hide-actor ${caughtFlash() ? 'is-caught' : ''} ${
+                          isHiddenBehindCover() ? 'is-tucked' : ''
+                        }`}
+                        style={{
+                          left: `${sockPos().x}%`,
+                          top: `${sockPos().y}%`,
+                        }}
+                      >
+                        <StinkyClothingArt kind={lvl().clothingKind} stinkLevel={1} size={96} />
                       </div>
+
+                      {/* Cover obstacles in foreground */}
+                      <For each={HIDE_SPOTS}>
+                        {(spot) => (
+                          <div
+                            class="sock-cover-prop"
+                            style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                          >
+                            <span class="sock-cover-emoji" aria-hidden="true">{spot.emoji}</span>
+                          </div>
+                        )}
+                      </For>
                     </div>
                   </div>
                 </Show>
