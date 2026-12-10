@@ -33,10 +33,20 @@ interface ActiveDrag {
   y: number;
 }
 
+function shapeFamily(shape: TreeSlotShape): string {
+  if (shape.startsWith('light_')) return 'light';
+  if (shape.startsWith('ball_')) return 'ball';
+  return shape;
+}
+
+function shapesMatch(slotShape: TreeSlotShape, draggedShape: TreeSlotShape): boolean {
+  return shapeFamily(slotShape) === shapeFamily(draggedShape);
+}
+
 export function DecorateView(): JSX.Element {
   const level = createMemo(() => getDecorateLevel(selectedDecorateLevelId()));
 
-  const [placedSlotIds, setPlacedSlotIds] = createSignal<Set<string>>(new Set());
+  const [placedShapes, setPlacedShapes] = createSignal<Record<string, TreeSlotShape>>({});
   const [trayItems, setTrayItems] = createSignal<TrayOrnament[]>([]);
   const [misses, setMisses] = createSignal(0);
   const [activeDrag, setActiveDrag] = createSignal<ActiveDrag | null>(null);
@@ -69,7 +79,7 @@ export function DecorateView(): JSX.Element {
     if (decorateScreen() !== 'play') return;
     clearTimeout(chopTimer);
     clearTimeout(finishTimer);
-    setPlacedSlotIds(new Set<string>());
+    setPlacedShapes({});
     setTrayItems(shuffleItems(lvl.slots));
     setMisses(0);
     setActiveDrag(null);
@@ -101,13 +111,13 @@ export function DecorateView(): JSX.Element {
     const dropY = e.clientY - 52;
 
     const lvl = level();
-    const placed = placedSlotIds();
+    const placed = placedShapes();
 
     let closestSlot: TreeSlot | null = null;
     let closestDist = 58;
 
     for (const slot of lvl.slots) {
-      if (placed.has(slot.id)) continue;
+      if (placed[slot.id]) continue;
       const sx = rect.left + (slot.x / 100) * rect.width;
       const sy = rect.top + (slot.y / 100) * rect.height;
       const d = Math.hypot(dropX - sx, dropY - sy);
@@ -119,16 +129,15 @@ export function DecorateView(): JSX.Element {
 
     if (!closestSlot) return;
 
-    if (closestSlot.shape === drag.shape) {
+    if (shapesMatch(closestSlot.shape, drag.shape)) {
       sfx.snap();
-      const nextPlaced = new Set(placed);
-      nextPlaced.add(closestSlot.id);
-      setPlacedSlotIds(nextPlaced);
+      const nextPlaced = { ...placed, [closestSlot.id]: drag.shape };
+      setPlacedShapes(nextPlaced);
       setTrayItems((prev) =>
         prev.map((item) => (item.uid === drag.uid ? { ...item, placed: true } : item))
       );
 
-      if (nextPlaced.size >= lvl.slots.length) {
+      if (Object.keys(nextPlaced).length >= lvl.slots.length) {
         const finalMisses = misses();
         finishTimer = window.setTimeout(() => {
           completeDecorateLevel(finalMisses);
@@ -176,7 +185,7 @@ export function DecorateView(): JSX.Element {
 
   const remainingItems = createMemo(() => trayItems().filter((i) => !i.placed));
   const totalSlots = createMemo(() => level().slots.length);
-  const placedCount = createMemo(() => placedSlotIds().size);
+  const placedCount = createMemo(() => Object.keys(placedShapes()).length);
 
   return (
     <>
@@ -247,7 +256,8 @@ export function DecorateView(): JSX.Element {
                 <ChristmasTreeArt size={250} />
                 <For each={level().slots}>
                   {(slot) => {
-                    const isPlaced = () => placedSlotIds().has(slot.id);
+                    const placedShape = () => placedShapes()[slot.id];
+                    const isPlaced = () => Boolean(placedShape());
                     const isWrong = () => wrongSlotId() === slot.id;
                     const itemSize = slot.shape === 'star' ? 50 : 38;
                     return (
@@ -260,7 +270,11 @@ export function DecorateView(): JSX.Element {
                           top: `${slot.y}%`,
                         }}
                       >
-                        <DecorItemArt shape={slot.shape} silhouette={!isPlaced()} size={itemSize} />
+                        <DecorItemArt
+                          shape={placedShape() ?? slot.shape}
+                          silhouette={!isPlaced()}
+                          size={itemSize}
+                        />
                       </div>
                     );
                   }}
