@@ -22,6 +22,7 @@ import {
   openShapeWorld,
   orderScreen,
   feedScreen,
+  sockScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
@@ -30,6 +31,7 @@ import {
   selectedLevelId,
   selectedOrderLevelId,
   selectedFeedLevelId,
+  selectedSockLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -43,9 +45,11 @@ import {
   startBubbleLevel,
   startOrderLevel,
   startFeedLevel,
+  startSockLevel,
   startShapeLevel,
   backToOrderLevels,
   backToFeedLevels,
+  backToSockLevels,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -55,13 +59,17 @@ import { getShapeLevel, getWorldLevels, SHAPE_LEVELS, SHAPE_WORLDS } from './sha
 import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } from './bubbleLevels';
 import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
 import { FEED_LEVELS, getFeedLevel } from './feedLevels';
+import { getSockLevel, SOCK_LEVELS } from './sockLevels';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
 import { FeedAnimalsTileArt } from './components/FeedArt';
 import { FeedAnimalsView } from './components/FeedAnimalsView';
+import { StinkySockTileArt } from './components/SockArt';
+import { StinkySockView } from './components/StinkySockView';
 import BubblePopScene from './scenes/BubblePopScene';
 import MemoryOrderScene from './scenes/MemoryOrderScene';
 import FeedAnimalsScene from './scenes/FeedAnimalsScene';
+import StinkySockScene from './scenes/StinkySockScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import './App.css';
@@ -71,6 +79,7 @@ const VALID_GAMES = new Set<string>([
   SceneName.ShapeRepairScene,
   SceneName.MemoryOrderScene,
   SceneName.FeedAnimalsScene,
+  SceneName.StinkySockScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -342,7 +351,8 @@ export default function App() {
     ((activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
       (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
       (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
-      (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play'));
+      (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
+      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play'));
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -380,6 +390,7 @@ export default function App() {
     game.scene.add(SceneName.BubblePopScene, BubblePopScene);
     game.scene.add(SceneName.MemoryOrderScene, MemoryOrderScene);
     game.scene.add(SceneName.FeedAnimalsScene, FeedAnimalsScene);
+    game.scene.add(SceneName.StinkySockScene, StinkySockScene);
 
     phaserGame = game;
     registerGame(game);
@@ -514,6 +525,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Feed Animals</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--sock"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.StinkySockScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'sock',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <StinkySockTileArt />
+              </div>
+              <span class="game-card__label">Stinky Sock</span>
+            </button>
           </section>
 
 
@@ -558,7 +590,8 @@ export default function App() {
             (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'play') ||
             (activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play') ||
             (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
-            (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play');
+            (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
+            (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -666,6 +699,7 @@ export default function App() {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
+          const isSock = () => activeScene() === SceneName.StinkySockScene;
           const currentId = () =>
             isBubble()
               ? selectedBubbleLevelId()
@@ -673,7 +707,9 @@ export default function App() {
                 ? selectedOrderLevelId()
                 : isFeed()
                   ? selectedFeedLevelId()
-                  : selectedLevelId();
+                  : isSock()
+                    ? selectedSockLevelId()
+                    : selectedLevelId();
           const maxId = () =>
             isBubble()
               ? BUBBLE_LEVELS.length
@@ -681,7 +717,9 @@ export default function App() {
                 ? ORDER_LEVELS.length
                 : isFeed()
                   ? FEED_LEVELS.length
-                  : SHAPE_LEVELS.length;
+                  : isSock()
+                    ? SOCK_LEVELS.length
+                    : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
@@ -695,6 +733,10 @@ export default function App() {
               const l = getFeedLevel(currentId());
               return `${l.levelNumber} · ${l.animalName}`;
             }
+            if (isSock()) {
+              const l = getSockLevel(currentId());
+              return `${l.levelNumber} · ${l.title}`;
+            }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
           };
@@ -704,6 +746,7 @@ export default function App() {
             if (isBubble()) startBubbleLevel(next);
             else if (isOrder()) startOrderLevel(next);
             else if (isFeed()) startFeedLevel(next);
+            else if (isSock()) startSockLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -738,12 +781,14 @@ export default function App() {
           const isBubble = () => activeScene() === SceneName.BubblePopScene;
           const isOrder = () => activeScene() === SceneName.MemoryOrderScene;
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
+          const isSock = () => activeScene() === SceneName.StinkySockScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
           const sWorld = () => SHAPE_WORLDS.find((w) => w.id === sLevel().worldId) ?? SHAPE_WORLDS[0];
           const oLevel = () => getOrderLevel(selectedOrderLevelId());
           const fLevel = () => getFeedLevel(selectedFeedLevelId());
+          const kLevel = () => getSockLevel(selectedSockLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -762,7 +807,9 @@ export default function App() {
                         ? `🧠 Memory Order`
                         : isFeed()
                           ? `🍌 Feed the Animals`
-                          : `${sWorld().emoji} ${sWorld().name}`}
+                          : isSock()
+                            ? `🧦 Stinky Sock`
+                            : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
@@ -771,7 +818,9 @@ export default function App() {
                         ? `Level ${oLevel().levelNumber} · ${oLevel().title}`
                         : isFeed()
                           ? `Level ${fLevel().levelNumber} · ${fLevel().animalName}`
-                          : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                          : isSock()
+                            ? `Level ${kLevel().levelNumber} · ${kLevel().title}`
+                            : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -785,13 +834,25 @@ export default function App() {
                           <Show
                             when={isFeed()}
                             fallback={
-                              <div class="side-nav-obj-text side-nav-obj-text--full">
-                                <StarGoalRow
-                                  threeStar={sLevel().starTimes[0]}
-                                  twoStar={sLevel().starTimes[1]}
-                                  compact
-                                />
-                              </div>
+                              <Show
+                                when={isSock()}
+                                fallback={
+                                  <div class="side-nav-obj-text side-nav-obj-text--full">
+                                    <StarGoalRow
+                                      threeStar={sLevel().starTimes[0]}
+                                      twoStar={sLevel().starTimes[1]}
+                                      compact
+                                    />
+                                  </div>
+                                }
+                              >
+                                <div class="side-nav-obj-text side-nav-obj-text--full">
+                                  <span>{kLevel().themeLabel}</span>
+                                  <span class="side-nav-obj-sub">
+                                    Stuff {kLevel().targets.length} stinky items
+                                  </span>
+                                </div>
+                              </Show>
                             }
                           >
                             <div class="side-nav-obj-text side-nav-obj-text--full">
@@ -867,6 +928,8 @@ export default function App() {
                         startOrderLevel(selectedOrderLevelId());
                       } else if (isFeed()) {
                         startFeedLevel(selectedFeedLevelId());
+                      } else if (isSock()) {
+                        startSockLevel(selectedSockLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -885,6 +948,8 @@ export default function App() {
                         backToOrderLevels();
                       } else if (isFeed()) {
                         backToFeedLevels();
+                      } else if (isSock()) {
+                        backToSockLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1425,6 +1490,10 @@ export default function App() {
         <FeedAnimalsView />
       </Show>
 
+      <Show when={activeScene() === SceneName.StinkySockScene}>
+        <StinkySockView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1442,7 +1511,14 @@ export default function App() {
               fallback={
                 <Show
                   when={tile().info.variant === 'feed'}
-                  fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                  fallback={
+                    <Show
+                      when={tile().info.variant === 'sock'}
+                      fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                    >
+                      <StinkySockTileArt />
+                    </Show>
+                  }
                 >
                   <FeedAnimalsTileArt />
                 </Show>

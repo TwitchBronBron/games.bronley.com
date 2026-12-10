@@ -33,6 +33,14 @@ import {
   saveFeedLevelResult,
   type FeedLevelProgress,
 } from './feedLevels';
+import {
+  calculateSockStars,
+  getSockLevel,
+  loadSockProgress,
+  saveSockLevelResult,
+  SOCK_LEVELS,
+  type SockLevelProgress,
+} from './sockLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -55,8 +63,16 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order' | 'feed';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock';
   image: string;
+}
+
+export interface SockLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export interface FeedLevelResult {
@@ -147,6 +163,13 @@ const [selectedFeedLevelId, setSelectedFeedLevelId] = createSignal<number>(1);
 const [feedProgress, setFeedProgress] = createSignal<Record<number, FeedLevelProgress>>(loadFeedProgress());
 const [feedLevelResult, setFeedLevelResult] = createSignal<FeedLevelResult | null>(null);
 const [feedPlayKey, setFeedPlayKey] = createSignal<number>(0);
+
+// Stinky Sock state
+const [sockScreen, setSockScreen] = createSignal<'levels' | 'play'>('levels');
+const [selectedSockLevelId, setSelectedSockLevelId] = createSignal<number>(1);
+const [sockProgress, setSockProgress] = createSignal<Record<number, SockLevelProgress>>(loadSockProgress());
+const [sockLevelResult, setSockLevelResult] = createSignal<SockLevelResult | null>(null);
+const [sockPlayKey, setSockPlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -490,6 +513,49 @@ export function backToFeedLevels(fromPopState = false) {
   }
 }
 
+export function startSockLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = sockScreen() === 'play';
+  const level = getSockLevel(levelId);
+  setSelectedSockLevelId(level.id);
+  setPauseMenuOpen(false);
+  setSockLevelResult(null);
+  setSockPlayKey((k) => k + 1);
+  setSockScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.StinkySockScene, sockScreen: 'play', levelId: level.id },
+      { game: SceneName.StinkySockScene, level: level.id },
+      wasPlaying
+    );
+  }
+}
+
+export function completeSockLevel(misses: number) {
+  const level = getSockLevel(selectedSockLevelId());
+  const stars = calculateSockStars(misses);
+  const { progress, isNewBest } = saveSockLevelResult(level.id, stars, misses);
+  setSockProgress(progress);
+  setSockLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < SOCK_LEVELS.length,
+  });
+}
+
+export function backToSockLevels(fromPopState = false) {
+  setSockLevelResult(null);
+  setSockScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    pushNavState(
+      { scene: SceneName.StinkySockScene, sockScreen: 'levels' },
+      { game: SceneName.StinkySockScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -548,6 +614,18 @@ export function restoreFromUrl(search: string) {
     return;
   }
 
+  if (game === SceneName.StinkySockScene) {
+    if (activeScene() !== SceneName.StinkySockScene) {
+      launchScene(SceneName.StinkySockScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= SOCK_LEVELS.length) {
+      startSockLevel(levelParam, true);
+    } else {
+      backToSockLevels(true);
+    }
+    return;
+  }
+
   launchScene(SceneName.TitleScene, undefined, true);
 }
 
@@ -592,6 +670,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setBubbleLevelResult(null);
     setOrderLevelResult(null);
     setFeedLevelResult(null);
+    setSockLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -605,6 +684,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setOrderScreen('levels');
     } else if (scene === SceneName.FeedAnimalsScene) {
       setFeedScreen('levels');
+    } else if (scene === SceneName.StinkySockScene) {
+      setSockScreen('levels');
     }
     setActiveScene(scene);
 
@@ -640,6 +721,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setShapeLevelResult(null);
     setOrderLevelResult(null);
     setFeedLevelResult(null);
+    setSockLevelResult(null);
     if (scene === SceneName.ShapeRepairScene) {
       setShapeScreen('worlds');
     } else if (scene === SceneName.BubblePopScene) {
@@ -648,6 +730,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setOrderScreen('levels');
     } else if (scene === SceneName.FeedAnimalsScene) {
       setFeedScreen('levels');
+    } else if (scene === SceneName.StinkySockScene) {
+      setSockScreen('levels');
     }
     gameInstance.scene.stop(prev);
     gameInstance.scene.start(scene);
@@ -707,6 +791,11 @@ export {
   feedProgress,
   feedLevelResult,
   feedPlayKey,
+  sockScreen,
+  selectedSockLevelId,
+  sockProgress,
+  sockLevelResult,
+  sockPlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,
