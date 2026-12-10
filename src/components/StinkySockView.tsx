@@ -57,9 +57,9 @@ interface AttackWasher {
 }
 
 const HIDE_SPOTS = [
-  { id: 0, emoji: '🧺', label: 'Basket', x: 22, y: 58 },
+  { id: 0, emoji: '🧺', label: 'Basket', x: 20, y: 66 },
   { id: 1, emoji: '🍂', label: 'Leaves', x: 50, y: 66 },
-  { id: 2, emoji: '🪣', label: 'Mud Tub', x: 78, y: 58 },
+  { id: 2, emoji: '🪣', label: 'Mud Tub', x: 80, y: 66 },
 ];
 
 export function StinkySockView() {
@@ -75,8 +75,9 @@ export function StinkySockView() {
   const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
   // Boss: Hide mode
   const [hideBeamX, setHideBeamX] = createSignal(50);
-  const [hideTimeLeft, setHideTimeLeft] = createSignal(8.0);
+  const [hideTimeLeft, setHideTimeLeft] = createSignal(9.0);
   const [isHiddenBehindCover, setIsHiddenBehindCover] = createSignal(false);
+  const [beamPhase, setBeamPhase] = createSignal<'off' | 'warn' | 'on'>('off');
   // Boss: Run mode
   const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
   const [sockPos, setSockPos] = createSignal({ x: 50, y: 28 });
@@ -186,13 +187,14 @@ export function StinkySockView() {
 
   const startHideBoss = () => {
     const lvl = currentLevel();
-    const totalMs = (lvl.chaseSeconds ?? 8) * 1000;
-    setHideTimeLeft(lvl.chaseSeconds ?? 8);
+    const totalMs = (lvl.chaseSeconds ?? 9) * 1000;
+    setHideTimeLeft(lvl.chaseSeconds ?? 9);
     setCaughtFlash(false);
-    setSockPos({ x: 50, y: 82 });
-    pointerTargetPct = { x: 50, y: 82 };
+    setSockPos({ x: 50, y: 84 });
+    pointerTargetPct = { x: 50, y: 84 };
     setHideBeamX(20);
     setIsHiddenBehindCover(false);
+    setBeamPhase('off');
 
     let last = performance.now();
     let elapsed = 0;
@@ -209,31 +211,38 @@ export function StinkySockView() {
       // Move garment smoothly toward pointer target
       const sp = sockPos();
       const target = pointerTargetPct ?? sp;
-      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 11)));
-      const ny = Math.max(26, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 11)));
+      const nx = Math.max(12, Math.min(88, sp.x + (target.x - sp.x) * Math.min(1, dt * 12)));
+      const ny = Math.max(30, Math.min(86, sp.y + (target.y - sp.y) * Math.min(1, dt * 12)));
       setSockPos({ x: nx, y: ny });
 
-      // Check if garment is physically tucked behind any cover obstacle
+      // Generous physical cover hitbox behind the tall props
       const behind = HIDE_SPOTS.some(
-        (spot) => Math.abs(nx - spot.x) < 11 && Math.abs(ny - spot.y) < 13
+        (spot) => Math.abs(nx - spot.x) < 16 && Math.abs(ny - spot.y) < 18
       );
       setIsHiddenBehindCover(behind);
 
-      // Sweep patrolling washer & searchlight smoothly left <-> right
-      const freq = 1.15 + lvl.worldId * 0.25;
-      const bx = 50 + Math.sin((elapsed / 1000) * freq) * 34;
+      // Cycle: 1.6s Safe (off) -> 0.7s Warn -> 2.0s Active Sweep
+      const cycleMs = 4300;
+      const inCycle = elapsed < 1600 ? 0 : (elapsed - 1600) % cycleMs;
+      const phase: 'off' | 'warn' | 'on' =
+        elapsed < 1600 ? 'off' : inCycle < 1400 ? 'off' : inCycle < 2100 ? 'warn' : 'on';
+      setBeamPhase(phase);
+
+      // Gentle sweep when active
+      const sweepT = Math.max(0, (inCycle - 2100) / 2200);
+      const bx = phase === 'on' ? 16 + sweepT * 68 : 16;
       setHideBeamX(bx);
 
-      // Spotted if inside searchlight beam (below washer) and NOT behind cover
-      if (!behind && ny > 24 && Math.abs(nx - bx) < 12 && !caughtFlash()) {
+      // Only spot if beam is actively sweeping, garment is NOT behind tall cover, and inside beam
+      if (phase === 'on' && !behind && ny > 28 && Math.abs(nx - bx) < 9 && !caughtFlash()) {
         setMisses((m) => m + 1);
         setCaughtFlash(true);
         setFeedbackKind('bad');
         setFeedbackText('🧼 Spotted!');
         if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
-        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 950);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 1400);
         if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 850);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
       }
 
       if (elapsed >= totalMs) {
@@ -803,7 +812,13 @@ export function StinkySockView() {
                   <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        {isHiddenBehindCover() ? '🤫 Hidden!' : '👀 Drag behind cover!'} · {hideTimeLeft()}s
+                        {beamPhase() === 'off'
+                          ? `👀 Quick! Hide behind a prop! ${hideTimeLeft()}s`
+                          : beamPhase() === 'warn'
+                            ? `⚠️ Get behind cover! ${hideTimeLeft()}s`
+                            : isHiddenBehindCover()
+                              ? `🤫 Safe & Hidden! ${hideTimeLeft()}s`
+                              : `🚨 STAY HIDDEN! ${hideTimeLeft()}s`}
                       </span>
                     </div>
                     <div
@@ -820,11 +835,13 @@ export function StinkySockView() {
                         </div>
                       </Show>
 
-                      {/* Sweeping searchlight beam from patrolling washer */}
-                      <div
-                        class="sock-searchlight"
-                        style={{ left: `${hideBeamX()}%` }}
-                      />
+                      {/* Sweeping searchlight beam (only shown during warn/on) */}
+                      <Show when={beamPhase() !== 'off'}>
+                        <div
+                          class={`sock-searchlight is-${beamPhase()}`}
+                          style={{ left: `${hideBeamX()}%` }}
+                        />
+                      </Show>
 
                       {/* Patrolling washer at top */}
                       <div
