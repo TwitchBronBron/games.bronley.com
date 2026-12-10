@@ -2682,6 +2682,31 @@ body,
   background: linear-gradient(180deg, rgba(254, 240, 138, 0.4) 0%, rgba(250, 204, 21, 0.12) 100%);
 }
 
+.sock-searchlight.is-abducting {
+  width: 26%;
+  background: linear-gradient(180deg, rgba(163, 230, 53, 0.65) 0%, rgba(56, 189, 248, 0.35) 100%);
+}
+
+.sock-cover-prop.is-sucking {
+  animation: alien-abduct 1.05s ease-in forwards;
+}
+
+@keyframes alien-abduct {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(-50%, -75%) scale(1.05) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    top: 12%;
+    transform: translate(-50%, -50%) scale(0.15) rotate(18deg);
+    opacity: 0;
+  }
+}
+
 .sock-hide-actor {
   z-index: 2;
   transition: opacity 0.15s ease, transform 0.15s ease;

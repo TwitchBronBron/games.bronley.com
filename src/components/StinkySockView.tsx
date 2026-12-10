@@ -126,6 +126,8 @@ export function StinkySockView() {
   const [isHiddenBehindCover, setIsHiddenBehindCover] = createSignal(false);
   const [beamPhase, setBeamPhase] = createSignal<'off' | 'warn' | 'on'>('off');
   const [hideSpots, setHideSpots] = createSignal<HideSpot[]>(BASE_HIDE_SPOTS.map((s) => ({ ...s })));
+  const [suckingSpotId, setSuckingSpotId] = createSignal<number | null>(null);
+  const [suckingBeamX, setSuckingBeamX] = createSignal<number | null>(null);
   // Boss: Run mode
   const [chaseTimeLeft, setChaseTimeLeft] = createSignal(6.0);
   const [sockPos, setSockPos] = createSignal({ x: 50, y: 28 });
@@ -254,12 +256,16 @@ export function StinkySockView() {
     setIsHiddenBehindCover(false);
     setBeamPhase('off');
     setHideSpots(BASE_HIDE_SPOTS.map((s) => ({ ...s, taken: false })));
+    setSuckingSpotId(null);
+    setSuckingBeamX(null);
 
     let last = performance.now();
     let elapsed = 0;
     let lastCycleIdx = -1;
     let suckedThisCycle = false;
     let hidBehindSpotId: number | null = null;
+    let abductRemainingMs = 0;
+    let abductTargetId: number | null = null;
 
     const tick = (now: number) => {
       if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'hide') {
@@ -267,15 +273,33 @@ export function StinkySockView() {
       }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      elapsed += dt * 1000;
-      setHideTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
 
-      // Move garment smoothly toward pointer target
+      // Move garment smoothly toward pointer target even during abduction
       const sp = sockPos();
       const target = pointerTargetPct ?? sp;
       const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 14)));
       const ny = Math.max(30, Math.min(88, sp.y + (target.y - sp.y) * Math.min(1, dt * 14)));
       setSockPos({ x: nx, y: ny });
+
+      if (abductRemainingMs > 0) {
+        abductRemainingMs -= dt * 1000;
+        if (abductRemainingMs <= 0) {
+          if (abductTargetId !== null) {
+            setHideSpots((prev) =>
+              prev.map((s) => (s.id === abductTargetId ? { ...s, taken: true } : s))
+            );
+          }
+          abductTargetId = null;
+          setSuckingSpotId(null);
+          setSuckingBeamX(null);
+          setBeamPhase('off');
+        }
+        bossRaf = requestAnimationFrame(tick);
+        return;
+      }
+
+      elapsed += dt * 1000;
+      setHideTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
 
       // Line-of-sight shadow occlusion: anywhere behind an active prop (below its y and within its shadow width)
       const activeSpots = hideSpots().filter((s) => !s.taken);
@@ -309,20 +333,22 @@ export function StinkySockView() {
         hidBehindSpotId = behindSpot.id;
       }
 
-      // At the end of each sweep, suck up ONLY ONE spot: the exact one you were hiding behind!
+      // At the end of each sweep, stop right over ONE spot and abduct it like an alien ship!
       if (phase === 'on' && sweepT >= 0.88 && !suckedThisCycle && activeSpots.length > 1) {
         suckedThisCycle = true;
         const victim =
           activeSpots.find((s) => s.id === hidBehindSpotId) ?? activeSpots[0];
         if (victim) {
           sfx.whoosh();
-          setHideSpots((prev) =>
-            prev.map((s) => (s.id === victim.id ? { ...s, taken: true } : s))
-          );
+          abductTargetId = victim.id;
+          abductRemainingMs = 1050;
+          setSuckingSpotId(victim.id);
+          setSuckingBeamX(victim.x);
+          setHideBeamX(victim.x);
           setFeedbackKind('good');
-          setFeedbackText(`🧼 Sucked up ${victim.label}! Move!`);
+          setFeedbackText(`🛸 Beaming up ${victim.label}! Move!`);
           if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 1300);
+          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 1500);
         }
       }
 
@@ -1070,18 +1096,20 @@ export function StinkySockView() {
                         </div>
                       </Show>
 
-                      {/* Sweeping searchlight beam (only shown during warn/on) */}
-                      <Show when={beamPhase() !== 'off'}>
+                      {/* Sweeping searchlight / alien tractor beam */}
+                      <Show when={beamPhase() !== 'off' || suckingBeamX() !== null}>
                         <div
-                          class={`sock-searchlight is-${beamPhase()}`}
-                          style={{ left: `${hideBeamX()}%` }}
+                          class={`sock-searchlight is-${beamPhase()} ${
+                            suckingBeamX() !== null ? 'is-abducting' : ''
+                          }`}
+                          style={{ left: `${suckingBeamX() ?? hideBeamX()}%` }}
                         />
                       </Show>
 
                       {/* Patrolling washer at top */}
                       <div
                         class="sock-patrol-washer"
-                        style={{ left: `${hideBeamX()}%` }}
+                        style={{ left: `${suckingBeamX() ?? hideBeamX()}%` }}
                       >
                         <WashingMachineArt tier={lvl().washerTier} spinning size={86} />
                       </div>
@@ -1114,7 +1142,9 @@ export function StinkySockView() {
                               aria-hidden="true"
                             />
                             <div
-                              class="sock-cover-prop"
+                              class={`sock-cover-prop ${
+                                suckingSpotId() === spot.id ? 'is-sucking' : ''
+                              }`}
                               style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
                             >
                               <span class="sock-cover-emoji" aria-hidden="true">{spot.emoji}</span>
