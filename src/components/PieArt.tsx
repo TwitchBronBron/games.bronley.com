@@ -436,16 +436,29 @@ export function ForkAttackerArt(props: {
   );
 }
 
+export const DOUGH_CUT_LINES = [
+  { x1: 46, y1: 94, x2: 194, y2: 94 },
+  { x1: 42, y1: 124, x2: 198, y2: 124 },
+  { x1: 46, y1: 154, x2: 194, y2: 154 },
+  { x1: 90, y1: 58, x2: 90, y2: 190 },
+  { x1: 120, y1: 52, x2: 120, y2: 196 },
+  { x1: 150, y1: 58, x2: 150, y2: 190 },
+];
+
 export function RollDoughArt(props: {
   crustColor: string;
   rollProgress: number;
   pinOffset: { x: number; y: number };
+  cuttingMode?: boolean;
+  cutLines?: number[];
+  cutterPos?: { x: number; y: number } | null;
   size?: number;
 }): JSX.Element {
   const s = () => props.size ?? 260;
-  const p = () => Math.max(0, Math.min(100, props.rollProgress)) / 100;
+  const p = () => (props.cuttingMode ? 1 : Math.max(0, Math.min(100, props.rollProgress)) / 100);
   const rx = () => 38 + p() * 54;
   const ry = () => 34 + p() * 44;
+  const cutSet = () => props.cutLines ?? [];
 
   return (
     <svg viewBox="0 0 240 240" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
@@ -470,21 +483,48 @@ export function RollDoughArt(props: {
         fill="#fef9c3"
         opacity="0.55"
       />
-      {/* Faint cut lines once nearly rolled */}
-      <Show when={p() >= 0.65}>
-        <g stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 5" opacity={(p() - 0.65) * 2.5}>
-          <line x1={120 - rx() * 0.72} y1="104" x2={120 + rx() * 0.72} y2="104" />
-          <line x1={120 - rx() * 0.72} y1="124" x2={120 + rx() * 0.72} y2="124" />
-          <line x1={120 - rx() * 0.72} y1="144" x2={120 + rx() * 0.72} y2="144" />
+      {/* Cut guide lines while cutting (or faint preview near end of rolling) */}
+      <Show when={props.cuttingMode}>
+        <g>
+          <For each={DOUGH_CUT_LINES}>
+            {(line, idx) => {
+              const isCut = () => cutSet().includes(idx());
+              return (
+                <line
+                  x1={line.x1}
+                  y1={line.y1}
+                  x2={line.x2}
+                  y2={line.y2}
+                  stroke={isCut() ? '#78350f' : '#dc2626'}
+                  stroke-width={isCut() ? 4.5 : 3.5}
+                  stroke-dasharray={isCut() ? undefined : '7 6'}
+                  stroke-linecap="round"
+                  opacity={isCut() ? 0.9 : 0.78}
+                />
+              );
+            }}
+          </For>
         </g>
       </Show>
-      {/* Rolling pin */}
-      <g transform={`translate(${props.pinOffset.x}, ${props.pinOffset.y})`}>
-        <rect x="34" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
-        <rect x="182" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
-        <rect x="54" y="99" width="132" height="32" rx="10" fill="#f59e0b" stroke="#78350f" stroke-width="3" />
-        <line x1="64" y1="108" x2="176" y2="108" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.65" />
-      </g>
+      {/* Rolling pin (only in roll phase) */}
+      <Show when={!props.cuttingMode}>
+        <g transform={`translate(${props.pinOffset.x}, ${props.pinOffset.y})`}>
+          <rect x="34" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
+          <rect x="182" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
+          <rect x="54" y="99" width="132" height="32" rx="10" fill="#f59e0b" stroke="#78350f" stroke-width="3" />
+          <line x1="64" y1="108" x2="176" y2="108" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+        </g>
+      </Show>
+      {/* Pizza wheel cutter following finger in cut phase */}
+      <Show when={props.cuttingMode && props.cutterPos}>
+        {(pos) => (
+          <g transform={`translate(${pos().x}, ${pos().y})`}>
+            <circle cx="0" cy="0" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="4" fill="#475569" />
+            <rect x="-4" y="8" width="8" height="24" rx="4" fill="#ef4444" stroke="#7f1d1d" stroke-width="2" />
+          </g>
+        )}
+      </Show>
     </svg>
   );
 }
