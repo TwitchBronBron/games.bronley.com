@@ -3335,21 +3335,40 @@ body,
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 5;
-  animation: shatter-fade 0.9s ease-out forwards;
 }
+
+.decorate-tiny-shards {
+  position: relative;
+  width: 34px;
+  height: 16px;
+}
+
+.decorate-tiny-shards .shard {
+  position: absolute;
+  width: 7px;
+  height: 5px;
+  border-radius: 1px;
+  background: #fef08a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.decorate-tiny-shards .s1 { left: 2px; top: 4px; transform: rotate(22deg); background: #ef4444; }
+.decorate-tiny-shards .s2 { left: 12px; top: 8px; transform: rotate(-35deg); background: #facc15; }
+.decorate-tiny-shards .s3 { left: 20px; top: 3px; transform: rotate(48deg); background: #38bdf8; }
+.decorate-tiny-shards .s4 { left: 26px; top: 9px; transform: rotate(-18deg); background: #f8fafc; }
 
 .decorate-shatter-sparks {
   position: absolute;
-  top: -12px;
+  top: -14px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
+  animation: shatter-flash 0.55s ease-out forwards;
 }
 
-@keyframes shatter-fade {
-  0% { transform: translate(-50%, -50%) scale(1.25) rotate(-14deg); opacity: 1; }
-  35% { transform: translate(-50%, -45%) scale(1) rotate(12deg); opacity: 0.9; }
-  100% { transform: translate(-50%, -38%) scale(0.75) rotate(18deg); opacity: 0; }
+@keyframes shatter-flash {
+  0% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+  100% { opacity: 0; transform: translateX(-50%) scale(0.7); }
 }
 
 /* Bystander animals reacting to stinky garment */

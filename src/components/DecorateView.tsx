@@ -325,10 +325,6 @@ export function DecorateView(): JSX.Element {
         sfx.shatter();
         setMissedOrnaments((m) => m + newlyBroken.length);
         setShatteredOrnaments((prev) => [...prev, ...newlyBroken]);
-        const brokenIds = new Set(newlyBroken.map((b) => b.uid));
-        window.setTimeout(() => {
-          setShatteredOrnaments((prev) => prev.filter((b) => !brokenIds.has(b.uid)));
-        }, 900);
       }
 
       bossRaf = requestAnimationFrame(tick);
@@ -678,7 +674,12 @@ export function DecorateView(): JSX.Element {
                           style={{ left: `${broken.x}%`, top: `${broken.y}%` }}
                           aria-hidden="true"
                         >
-                          <DecorItemArt shape={broken.shape} size={46} />
+                          <div class="decorate-tiny-shards">
+                            <span class="shard s1" />
+                            <span class="shard s2" />
+                            <span class="shard s3" />
+                            <span class="shard s4" />
+                          </div>
                           <span class="decorate-shatter-sparks">💥</span>
                         </div>
                       )}
