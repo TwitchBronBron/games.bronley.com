@@ -674,6 +674,76 @@ export function DecorItemArt(props: {
   );
 }
 
+export function RunningDogArt(props: {
+  size?: number;
+  flip?: boolean;
+  stepPhase?: number;
+  woof?: boolean;
+}): JSX.Element {
+  const s = () => props.size ?? 135;
+  const legAngle = () => Math.sin((props.stepPhase ?? 0) * 1.4) * 26;
+  const tailWag = () => Math.sin((props.stepPhase ?? 0) * 2.2) * 18;
+  return (
+    <div style={{ position: 'relative', display: 'inline-block' }}>
+      {props.woof && (
+        <div class="decorate-santa-oops" aria-hidden="true">
+          WOOF! 🐾
+        </div>
+      )}
+      <svg
+        viewBox="0 0 140 110"
+        width={s()}
+        height={s() * 0.78}
+        style={{
+          transform: props.flip ? 'scaleX(-1)' : undefined,
+          overflow: 'visible',
+          display: 'block',
+        }}
+      >
+        <path
+          d="M 30 56 Q 12 36 20 26"
+          fill="none"
+          stroke="#92400e"
+          stroke-width="9"
+          stroke-linecap="round"
+          style={{ transform: `rotate(${tailWag()}deg)`, 'transform-origin': '30px 56px' }}
+        />
+        <rect
+          x="34"
+          y="72"
+          width="12"
+          height="26"
+          rx="5"
+          fill="#b45309"
+          stroke="#451a03"
+          stroke-width="2"
+          style={{ transform: `rotate(${-legAngle()}deg)`, 'transform-origin': '40px 72px' }}
+        />
+        <rect
+          x="84"
+          y="72"
+          width="12"
+          height="26"
+          rx="5"
+          fill="#d97706"
+          stroke="#451a03"
+          stroke-width="2"
+          style={{ transform: `rotate(${legAngle()}deg)`, 'transform-origin': '90px 72px' }}
+        />
+        <ellipse cx="64" cy="62" rx="36" ry="20" fill="#d97706" stroke="#451a03" stroke-width="2.8" />
+        <rect x="86" y="42" width="12" height="24" rx="5" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" />
+        <circle cx="96" cy="64" r="4" fill="#facc15" />
+        <circle cx="104" cy="40" r="20" fill="#f59e0b" stroke="#451a03" stroke-width="2.8" />
+        <ellipse cx="92" cy="42" rx="8" ry="15" transform="rotate(15 92 42)" fill="#92400e" stroke="#451a03" stroke-width="2" />
+        <ellipse cx="121" cy="44" rx="10" ry="8" fill="#fef3c7" stroke="#451a03" stroke-width="2" />
+        <circle cx="127" cy="40" r="4" fill="#1e293b" />
+        <path d="M 118 50 Q 122 58 126 50" fill="#f472b6" stroke="#be185d" stroke-width="1.5" />
+        <circle cx="109" cy="34" r="3" fill="#1e293b" />
+      </svg>
+    </div>
+  );
+}
+
 export function DecorateTileArt(): JSX.Element {
   return (
     <svg viewBox="0 0 64 64" class="tile-art">

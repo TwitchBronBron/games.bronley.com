@@ -29,6 +29,7 @@ import {
   DecorItemArt,
   LivingRoomBackdrop,
   OrnamentBasketArt,
+  RunningDogArt,
   SantaFullBodyArt,
   SantaRoofArt,
   WrappedPresentArt,
@@ -243,6 +244,7 @@ export function DecorateView(): JSX.Element {
     let last = performance.now();
 
     const isSantaWalker = () => level().bossKind === 'santa_walk';
+    const isDogBoss = () => level().bossKind === 'pet_shake';
     let lastGiftX: number | null = null;
     const pickPresentSpot = () => {
       let x = 18 + Math.random() * 64;
@@ -531,22 +533,25 @@ export function DecorateView(): JSX.Element {
         setSantaX(sx);
       }
 
-      // Bump the tree when Santa reaches the target drop spot, place the present, and turn around!
-      if (!bumpedThisPass && dir === 1 && sx >= currentSpot.dropX) {
+      // Bump the stage when Santa (or the playful dog!) dashes past center
+      const dogHit = isDogBoss() && ((dir === 1 && sx >= 46) || (dir === -1 && sx <= 54));
+      if (!bumpedThisPass && ((dir === 1 && sx >= currentSpot.dropX) || dogHit)) {
         bumpedThisPass = true;
-        setUnderTreePresents((prev) => [
-          ...prev,
-          {
-            id: tripIdx,
-            presentIndex: tripIdx,
-            x: currentSpot.x,
-            y: currentSpot.y,
-          },
-        ]);
+        if (!isDogBoss()) {
+          setUnderTreePresents((prev) => [
+            ...prev,
+            {
+              id: tripIdx,
+              presentIndex: tripIdx,
+              x: currentSpot.x,
+              y: currentSpot.y,
+            },
+          ]);
+        }
         setSantaPresentIdx(null);
         if (onTreeOrnaments().length > 0) {
           sfx.bonk();
-          santaPauseMs = 420;
+          santaPauseMs = isDogBoss() ? 220 : 420;
           setSantaOops(true);
           const isStaticRoom =
             level().stageKind === 'kitchen' ||
@@ -569,7 +574,8 @@ export function DecorateView(): JSX.Element {
           setSantaOops(true);
           setSantaFacingLeft(true);
           const hasFireplace =
-            getDecorateRoom(level().id) === 'fireplace' || level().stageKind === 'mantle';
+            !isDogBoss() &&
+            (getDecorateRoom(level().id) === 'fireplace' || level().stageKind === 'mantle');
           const missed = missedOrnaments();
           finishTimer = window.setTimeout(() => {
             completeDecorateLevel(missed);
@@ -1159,9 +1165,12 @@ export function DecorateView(): JSX.Element {
                           />
                         }
                       >
-                        <div style={{ 'font-size': '4.6rem', transform: !santaFacingLeft() ? 'scaleX(-1)' : undefined }}>
-                          🐕
-                        </div>
+                        <RunningDogArt
+                          size={148}
+                          flip={santaFacingLeft()}
+                          stepPhase={santaStepPhase()}
+                          woof={santaOops()}
+                        />
                       </Show>
                     }
                   >
@@ -1191,13 +1200,15 @@ export function DecorateView(): JSX.Element {
                   ? roofPhase() === 'takeoff'
                     ? 'Takeoff! Catch the last ones!'
                     : 'Tap falling lights!'
-                  : level().stageKind === 'tree'
-                    ? treeFallen()
-                      ? 'Timber! Tree fell!'
-                      : 'Tap falling ornaments!'
-                    : santaOops() && santaEscaping()
-                      ? 'Santa escaped!'
-                      : 'Tap falling decor!'}
+                  : level().bossKind === 'pet_shake'
+                    ? 'Catch falling decor!'
+                    : level().stageKind === 'tree'
+                      ? treeFallen()
+                        ? 'Timber! Tree fell!'
+                        : 'Tap falling ornaments!'
+                      : santaOops() && santaEscaping()
+                        ? 'Santa escaped!'
+                        : 'Tap falling decor!'}
               </div>
             </div>
           </Show>
