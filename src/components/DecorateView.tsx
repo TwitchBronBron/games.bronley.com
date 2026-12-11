@@ -213,7 +213,8 @@ export function DecorateView(): JSX.Element {
           setSantaOops(false);
         }
       } else {
-        sx += dir * (dir === 1 ? 42 : 62) * dt;
+        const carrySpeed = tripIdx % 2 === 1 ? 66 : 48;
+        sx += dir * (dir === 1 ? carrySpeed : 82) * dt;
         if (sx >= 124) {
           sx = 124;
           dir = -1;

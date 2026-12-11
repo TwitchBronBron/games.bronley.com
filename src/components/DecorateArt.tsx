@@ -411,11 +411,15 @@ export function SantaFullBodyArt(props: {
           display: 'block',
         }}
       >
-        {/* Boots */}
-        <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-        <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-        <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" />
-        <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+        {/* Boots (animated stride!) */}
+        <g class="santa-leg-left">
+          <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" />
+          <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+        </g>
+        <g class="santa-leg-right">
+          <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" />
+          <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+        </g>
         {/* Coat body */}
         <ellipse cx="54" cy="92" rx="26" ry="34" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
         {/* Belt & buckle */}
