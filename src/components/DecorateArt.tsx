@@ -388,12 +388,14 @@ export function SantaFullBodyArt(props: {
   flip?: boolean;
   oops?: boolean;
   presentIndex?: number | null;
+  stepPhase?: number;
 }): JSX.Element {
   const s = () => props.size ?? 120;
   const gift = () =>
     props.presentIndex != null
       ? SANTA_PRESENTS[props.presentIndex % SANTA_PRESENTS.length]
       : null;
+  const legAngle = () => Math.sin(props.stepPhase ?? 0) * 20;
   return (
     <div style={{ position: 'relative', display: 'inline-block' }}>
       {props.oops && (
@@ -411,12 +413,12 @@ export function SantaFullBodyArt(props: {
           display: 'block',
         }}
       >
-        {/* Boots (animated stride!) */}
-        <g class="santa-leg-left">
+        {/* Boots (driven by live stepPhase for sporadic stride!) */}
+        <g style={{ transform: `rotate(${legAngle()}deg)`, 'transform-origin': '42px 122px' }}>
           <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" />
           <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" />
         </g>
-        <g class="santa-leg-right">
+        <g style={{ transform: `rotate(${-legAngle()}deg)`, 'transform-origin': '66px 122px' }}>
           <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" />
           <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" />
         </g>

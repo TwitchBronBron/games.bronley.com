@@ -135,6 +135,8 @@ export function DecorateView(): JSX.Element {
   const [santaOops, setSantaOops] = createSignal(false);
   const [santaEscaping, setSantaEscaping] = createSignal(false);
   const [santaPresentIdx, setSantaPresentIdx] = createSignal<number | null>(0);
+  const [santaStepPhase, setSantaStepPhase] = createSignal(0);
+  const [santaBobY, setSantaBobY] = createSignal(0);
   const [treeShaking, setTreeShaking] = createSignal(false);
   const [treeFallen, setTreeFallen] = createSignal(false);
 
@@ -167,6 +169,8 @@ export function DecorateView(): JSX.Element {
     setSantaOops(false);
     setSantaEscaping(false);
     setSantaPresentIdx(0);
+    setSantaStepPhase(0);
+    setSantaBobY(0);
     setTreeShaking(false);
     setTreeFallen(false);
 
@@ -177,6 +181,11 @@ export function DecorateView(): JSX.Element {
     let shakeRemainingMs = 0;
     let santaPauseMs = 0;
     let finishing = false;
+    let stepPhase = 0;
+    let currentSpeed = 48;
+    let targetSpeed = 52;
+    let nextPaceChangeMs = 350;
+    let paceElapsedMs = 0;
     let last = performance.now();
 
     const knockLooseOrnaments = () => {
@@ -206,15 +215,34 @@ export function DecorateView(): JSX.Element {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // Full-body Santa walks off-screen to off-screen carrying gifts (pauses briefly on "Oops!")
+      // Full-body Santa walks sporadically (bursts, heavy trudges, micro-hesitations)
       if (santaPauseMs > 0) {
         santaPauseMs -= dt * 1000;
+        setSantaBobY(0);
         if (santaPauseMs <= 0) {
           setSantaOops(false);
         }
       } else {
-        const carrySpeed = tripIdx % 2 === 1 ? 66 : 48;
-        sx += dir * (dir === 1 ? carrySpeed : 82) * dt;
+        paceElapsedMs += dt * 1000;
+        if (paceElapsedMs >= nextPaceChangeMs) {
+          paceElapsedMs = 0;
+          nextPaceChangeMs = 240 + Math.random() * 520;
+          const roll = Math.random();
+          if (dir === -1) {
+            // Returning empty-handed: brisk with occasional jogs
+            targetSpeed = roll < 0.25 ? 42 : roll < 0.7 ? 72 : 98;
+          } else {
+            // Carrying heavy gift: mix of slow trudges, brief hesitations, and quick scurries
+            targetSpeed = roll < 0.18 ? 10 : roll < 0.5 ? 36 : roll < 0.82 ? 58 : 88;
+          }
+        }
+        currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 8);
+        const stepDist = currentSpeed * dt;
+        sx += dir * stepDist;
+        stepPhase += stepDist * 0.42;
+        setSantaStepPhase(stepPhase);
+        setSantaBobY(-Math.abs(Math.sin(stepPhase)) * (currentSpeed > 18 ? 7 : 2));
+
         if (sx >= 124) {
           sx = 124;
           dir = -1;
@@ -637,7 +665,12 @@ export function DecorateView(): JSX.Element {
 
                 <div
                   class={`decorate-santa-walker ${santaEscaping() ? 'is-escaping' : ''}`}
-                  style={{ left: `${santaX()}%` }}
+                  style={{
+                    left: `${santaX()}%`,
+                    transform: santaEscaping()
+                      ? undefined
+                      : `translate(-50%, ${santaBobY()}px)`,
+                  }}
                   aria-hidden="true"
                 >
                   <Show
@@ -651,6 +684,7 @@ export function DecorateView(): JSX.Element {
                             flip={santaFacingLeft()}
                             oops={santaOops()}
                             presentIndex={santaPresentIdx()}
+                            stepPhase={santaStepPhase()}
                           />
                         }
                       >

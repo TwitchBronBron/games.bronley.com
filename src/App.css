@@ -3310,21 +3310,6 @@ body,
   z-index: 8;
 }
 
-.santa-leg-left {
-  transform-origin: 42px 122px;
-  animation: santa-stride 0.34s ease-in-out infinite alternate;
-}
-
-.santa-leg-right {
-  transform-origin: 66px 122px;
-  animation: santa-stride 0.34s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes santa-stride {
-  0% { transform: rotate(-16deg) translateY(0); }
-  100% { transform: rotate(16deg) translateY(-3px); }
-}
-
 .decorate-falling-ornament {
   position: absolute;
   transform: translate(-50%, -50%);
