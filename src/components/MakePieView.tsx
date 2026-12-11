@@ -25,6 +25,7 @@ import {
 import { sfx } from '../sfx';
 import { LevelCompleteModal } from './LevelCompleteModal';
 import {
+  DroppedSliceArt,
   ForkAttackerArt,
   KitchenBackdropArt,
   PIE_LATTICE_STRIPS,
@@ -64,9 +65,17 @@ interface IncomingFork {
   vy: number;
   angleDeg: number;
   targetSlice: number;
+  targetDrop?: { x: number; y: number };
   scooping?: boolean;
   swatted?: boolean;
   carryingSlice?: boolean;
+}
+
+interface DroppedSlice {
+  sliceIdx: number;
+  x: number;
+  y: number;
+  angleDeg: number;
 }
 
 export function MakePieView(): JSX.Element {
@@ -103,6 +112,8 @@ export function MakePieView(): JSX.Element {
   const [bossTimeLeft, setBossTimeLeft] = createSignal(10);
   const [forks, setForks] = createSignal<IncomingFork[]>([]);
   const [takenSlices, setTakenSlices] = createSignal<number[]>([]);
+  const [droppedSlices, setDroppedSlices] = createSignal<DroppedSlice[]>([]);
+  const [escapedSlices, setEscapedSlices] = createSignal<number[]>([]);
   const [spoonStrike, setSpoonStrike] = createSignal<{ angleDeg: number; liftPx: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
@@ -148,6 +159,8 @@ export function MakePieView(): JSX.Element {
     setBossTimeLeft(totalSec);
     setForks([]);
     setTakenSlices([]);
+    setDroppedSlices([]);
+    setEscapedSlices([]);
 
     let elapsed = 0;
     let spawnAccum = 550;
@@ -156,23 +169,62 @@ export function MakePieView(): JSX.Element {
 
     const spawnFork = () => {
       const eaten = takenSlices();
+      const dropped = droppedSlices();
       const activeTargeted = new Set(
         forks()
-          .filter((f) => !f.swatted && !f.carryingSlice)
+          .filter((f) => !f.swatted)
           .map((f) => f.targetSlice)
       );
-      const availableSlices = [0, 1, 2, 3, 4, 5, 6, 7].filter(
+
+      // Prefer either untouched pan slices or dropped slices lying on the table
+      const panCandidates = [0, 1, 2, 3, 4, 5, 6, 7].filter(
         (s) => !eaten.includes(s) && !activeTargeted.has(s)
       );
-      if (availableSlices.length === 0) return;
+      const dropCandidates = dropped.filter((d) => !activeTargeted.has(d.sliceIdx));
+
+      if (panCandidates.length === 0 && dropCandidates.length === 0) return;
 
       const att = attackers[Math.floor(Math.random() * attackers.length)];
-      const targetSlice = availableSlices[Math.floor(Math.random() * availableSlices.length)];
+      const speed = 15 + lvl.worldId * 2.5;
+
+      // Pick from dropped slices or pan slices
+      const pickDrop =
+        dropCandidates.length > 0 && (panCandidates.length === 0 || Math.random() < 0.55);
+
+      if (pickDrop) {
+        const drop = dropCandidates[Math.floor(Math.random() * dropCandidates.length)];
+        const outAngle = Math.atan2(drop.y - 50, drop.x - 50);
+        const startR = 48;
+        const sx = 50 + Math.cos(outAngle) * startR;
+        const sy = 50 + Math.sin(outAngle) * startR;
+        const dx = drop.x - sx;
+        const dy = drop.y - sy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        setForks((prev) => [
+          ...prev,
+          {
+            uid: nextForkId++,
+            emoji: att.emoji,
+            name: att.name,
+            fork: att.fork,
+            x: sx,
+            y: sy,
+            vx: (dx / dist) * speed,
+            vy: (dy / dist) * speed,
+            angleDeg,
+            targetSlice: drop.sliceIdx,
+            targetDrop: { x: drop.x, y: drop.y },
+          },
+        ]);
+        return;
+      }
+
+      const targetSlice = panCandidates[Math.floor(Math.random() * panCandidates.length)];
       const angle = ((targetSlice * 45 + 22.5) * Math.PI) / 180;
       const startR = 46;
       const sx = 50 + Math.cos(angle) * startR;
       const sy = 50 + Math.sin(angle) * startR;
-      const speed = 15 + lvl.worldId * 2.5;
       const dx = 50 - sx;
       const dy = 50 - sy;
       const dist = Math.hypot(dx, dy) || 1;
@@ -211,6 +263,8 @@ export function MakePieView(): JSX.Element {
 
       const currentTaken = takenSlices();
       const takenSliceIds: number[] = [];
+      const pickedDropIds: number[] = [];
+      const newEscapedIds: number[] = [];
       setForks((prev) => {
         const next: IncomingFork[] = [];
         for (const f of prev) {
@@ -227,16 +281,34 @@ export function MakePieView(): JSX.Element {
             // Fork pulls the stolen pie slice away offscreen
             if (nx > -18 && nx < 118 && ny > -18 && ny < 118) {
               next.push({ ...f, x: nx, y: ny });
+            } else {
+              newEscapedIds.push(f.targetSlice);
             }
             continue;
           }
           if (lostAt !== null) {
-            // Once all pie slices are gone, stop remaining incoming forks from attacking
+            continue;
+          }
+          if (f.targetDrop) {
+            // Fork is heading to a dropped slice on the table
+            if (Math.hypot(nx - f.targetDrop.x, ny - f.targetDrop.y) <= 7) {
+              pickedDropIds.push(f.targetSlice);
+              next.push({
+                ...f,
+                x: nx,
+                y: ny,
+                vx: -f.vx * 0.95,
+                vy: -f.vy * 0.95,
+                targetDrop: undefined,
+                carryingSlice: true,
+              });
+            } else {
+              next.push({ ...f, x: nx, y: ny });
+            }
             continue;
           }
           const distFromCenter = Math.hypot(nx - 50, ny - 50);
           if (!f.scooping && distFromCenter <= 24) {
-            // Fork tines just touched the outer crust — slow slightly as it scoops in deeper
             next.push({
               ...f,
               x: nx,
@@ -246,7 +318,6 @@ export function MakePieView(): JSX.Element {
               scooping: true,
             });
           } else if (f.scooping && distFromCenter <= 17) {
-            // Deep enough to lift its dedicated slice and pull that exact slice away
             const canTake = !currentTaken.includes(f.targetSlice) && !takenSliceIds.includes(f.targetSlice);
             if (canTake) {
               takenSliceIds.push(f.targetSlice);
@@ -267,24 +338,39 @@ export function MakePieView(): JSX.Element {
         return next;
       });
 
+      if (pickedDropIds.length > 0) {
+        sfx.crunch();
+        setDroppedSlices((prev) => prev.filter((d) => !pickedDropIds.includes(d.sliceIdx)));
+        showBriefFeedback('😋 Grabbed a dropped slice!');
+      }
+
       if (takenSliceIds.length > 0) {
         sfx.crunch();
-        let allGone = false;
         setTakenSlices((prev) => {
           const next = [...prev];
           for (const s of takenSliceIds) {
             if (!next.includes(s)) next.push(s);
           }
+          return next;
+        });
+        showBriefFeedback('😋 Hey! My pie!');
+      }
+
+      if (newEscapedIds.length > 0) {
+        let allGone = false;
+        setEscapedSlices((prev) => {
+          const next = [...prev];
+          for (const s of newEscapedIds) {
+            if (!next.includes(s)) next.push(s);
+          }
           allGone = next.length >= 8;
           return next;
         });
-        setMisses((m) => m + takenSliceIds.length);
+        setMisses((m) => m + newEscapedIds.length);
         if (allGone && lostAt === null) {
           lostAt = elapsed;
           sfx.yuck();
           showBriefFeedback('😭 All the pie is gone!');
-        } else {
-          showBriefFeedback('😋 Hey! My pie!');
         }
       }
 
@@ -350,6 +436,8 @@ export function MakePieView(): JSX.Element {
       setPinOffset({ x: 0, y: 0 });
       setWovenStrips([]);
       setTakenSlices([]);
+      setDroppedSlices([]);
+      setEscapedSlices([]);
     }
   });
 
@@ -515,7 +603,7 @@ export function MakePieView(): JSX.Element {
   }
 
   function swatFork(uid: number) {
-    const target = forks().find((f) => f.uid === uid && !f.swatted && !f.carryingSlice);
+    const target = forks().find((f) => f.uid === uid && !f.swatted);
     if (!target) return;
     sfx.bonk();
     let angleDeg = (Math.atan2(target.x - 50, 102 - target.y) * 180) / Math.PI;
@@ -525,28 +613,40 @@ export function MakePieView(): JSX.Element {
       const forkPxX = (target.x / 100) * r.width;
       const forkPxY = (target.y / 100) * r.height;
       const pivotX = r.width / 2;
-      const pivotY = r.height + 28;
+      const pivotY = r.height + 421;
       const dx = forkPxX - pivotX;
       const dy = pivotY - forkPxY;
       angleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
-      liftPx = Math.max(0, Math.round(Math.hypot(dx, dy) - 132));
+      liftPx = Math.max(0, Math.round(Math.hypot(dx, dy) - 519));
     }
     setSpoonStrike({ angleDeg, liftPx, key: Date.now() });
     clearTimeout(spoonTimer);
     spoonTimer = window.setTimeout(() => setSpoonStrike(null), 180);
+
+    if (target.carryingSlice) {
+      // Drop the pie slice right on the table where the fork was swatted!
+      setDroppedSlices((prev) => [
+        ...prev.filter((d) => d.sliceIdx !== target.targetSlice),
+        { sliceIdx: target.targetSlice, x: target.x, y: target.y, angleDeg: target.angleDeg },
+      ]);
+    }
+
     setForks((prev) =>
-      prev.map((f) =>
-        f.uid === uid
-          ? {
-              ...f,
-              swatted: true,
-              vx: -f.vx * 3.2,
-              vy: -f.vy * 3.2 - 18,
-            }
-          : f
-      )
+      prev.map((f) => {
+        if (f.uid !== uid) return f;
+        // If already retreating outward (carryingSlice), fling it further outward!
+        const outVx = f.carryingSlice ? f.vx * 3.2 : -f.vx * 3.2;
+        const outVy = f.carryingSlice ? f.vy * 3.2 - 14 : -f.vy * 3.2 - 18;
+        return {
+          ...f,
+          swatted: true,
+          carryingSlice: false,
+          vx: outVx,
+          vy: outVy,
+        };
+      })
     );
-    showBriefFeedback('BONK! 🥄');
+    showBriefFeedback(target.carryingSlice ? 'SAVED IT! 🥧' : 'BONK! 🥄');
   }
 
   createEffect(() => {
@@ -861,13 +961,28 @@ export function MakePieView(): JSX.Element {
                   size={245}
                 />
               </div>
+              <For each={droppedSlices()}>
+                {(drop) => (
+                  <div
+                    class="pie-dropped-slice"
+                    style={{ left: `${drop.x}%`, top: `${drop.y}%` }}
+                    aria-hidden="true"
+                  >
+                    <DroppedSliceArt
+                      filling={level().fillingColor}
+                      crust={level().crustColor}
+                      angleDeg={drop.angleDeg}
+                    />
+                  </div>
+                )}
+              </For>
               <For each={forks()}>
                 {(f) => (
                   <button
                     type="button"
                     class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''} ${f.carryingSlice ? 'is-retreating' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
-                    disabled={Boolean(f.swatted || f.carryingSlice)}
+                    disabled={Boolean(f.swatted)}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       swatFork(f.uid);
@@ -886,12 +1001,12 @@ export function MakePieView(): JSX.Element {
                 class={`pie-spoon-held ${spoonStrike() ? 'is-swatting' : ''}`}
                 style={{
                   transform: spoonStrike()
-                    ? `translateX(-50%) rotate(${spoonStrike()!.angleDeg}deg) translateY(-${spoonStrike()!.liftPx}px) scale(1.06)`
-                    : 'translateX(-50%) rotate(24deg) translateY(0px) scale(1)',
+                    ? `translateX(-50%) rotate(${spoonStrike()!.angleDeg}deg) translateY(-${spoonStrike()!.liftPx}px) scale(1.04)`
+                    : 'translateX(-50%) rotate(14deg) translateY(0px) scale(1)',
                 }}
                 aria-hidden="true"
               >
-                <WoodenSpoonArt size={195} />
+                <WoodenSpoonArt size={616} />
               </div>
             </div>
             <div class="decorate-chop-hint">Tap incoming forks!</div>
@@ -928,7 +1043,7 @@ export function MakePieView(): JSX.Element {
                   level().isBoss
                     ? res().stars === 0
                       ? 'The forks ate every slice!'
-                      : `${takenSlices().length} / 8 slices eaten!`
+                      : `${escapedSlices().length} / 8 slices stolen!`
                     : res().misses === 0
                       ? 'Master baker — zero mistakes!'
                       : `${res().misses} ${res().misses === 1 ? 'mistake' : 'mistakes'}`

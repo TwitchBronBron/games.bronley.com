@@ -3630,7 +3630,7 @@ body,
 .pie-spoon-held {
   position: absolute;
   left: 50%;
-  bottom: -44px;
+  bottom: -470px;
   transform-origin: 50% 92%;
   pointer-events: none;
   z-index: 9;
@@ -3642,13 +3642,19 @@ body,
   transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
+.pie-dropped-slice {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
 .pie-fork-btn.is-swatted {
   pointer-events: none;
   opacity: 0.85;
 }
 
 .pie-fork-btn.is-retreating {
-  pointer-events: none;
   z-index: 7;
 }
 

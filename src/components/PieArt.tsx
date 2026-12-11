@@ -299,6 +299,52 @@ export function PiePanArt(props: {
   );
 }
 
+export function StolenSliceSvgGroup(props: { filling: string; crust: string }): JSX.Element {
+  return (
+    <g>
+      <path
+        d="M 138 22 L 58 -11 A 86 86 0 0 1 58 55 Z"
+        fill={props.filling}
+        stroke="#78350f"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M 58 -11 A 86 86 0 0 1 58 55"
+        fill="none"
+        stroke={props.crust}
+        stroke-width="11"
+        stroke-linecap="round"
+      />
+      <line x1="70" y1="0" x2="112" y2="18" stroke={props.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
+      <line x1="70" y1="44" x2="112" y2="26" stroke={props.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
+      <line x1="86" y1="-2" x2="86" y2="46" stroke={props.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
+    </g>
+  );
+}
+
+export function DroppedSliceArt(props: {
+  filling: string;
+  crust: string;
+  angleDeg: number;
+}): JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 120 44"
+      width="112"
+      height="42"
+      style={{
+        transform: `rotate(${props.angleDeg}deg)`,
+        overflow: 'visible',
+        display: 'block',
+        filter: 'drop-shadow(0 5px 5px rgba(0, 0, 0, 0.35))',
+      }}
+    >
+      <StolenSliceSvgGroup filling={props.filling} crust={props.crust} />
+    </svg>
+  );
+}
+
 export function ForkAttackerArt(props: {
   fork: ForkStyle;
   angleDeg: number;
@@ -343,25 +389,7 @@ export function ForkAttackerArt(props: {
         <rect x="78" y="28.5" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         {/* Actual full-size stolen pie slice impaled on tines */}
         {props.sliceColors && (
-          <g>
-            <path
-              d="M 138 22 L 58 -11 A 86 86 0 0 1 58 55 Z"
-              fill={props.sliceColors.filling}
-              stroke="#78350f"
-              stroke-width="2.5"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M 58 -11 A 86 86 0 0 1 58 55"
-              fill="none"
-              stroke={props.sliceColors.crust}
-              stroke-width="11"
-              stroke-linecap="round"
-            />
-            <line x1="70" y1="0" x2="112" y2="18" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
-            <line x1="70" y1="44" x2="112" y2="26" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
-            <line x1="86" y1="-2" x2="86" y2="46" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
-          </g>
+          <StolenSliceSvgGroup filling={props.sliceColors.filling} crust={props.sliceColors.crust} />
         )}
       </svg>
     </div>
@@ -422,13 +450,13 @@ export function RollDoughArt(props: {
 }
 
 export function WoodenSpoonArt(props: { size?: number }): JSX.Element {
-  const h = () => props.size ?? 190;
-  const w = () => Math.round((h() * 80) / 180);
+  const h = () => props.size ?? 616;
+  const w = () => Math.round((h() * 80) / 560);
   return (
-    <svg viewBox="0 0 80 180" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
-      {/* Long wooden handle extending down into player's hand */}
-      <rect x="33" y="72" width="14" height="106" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3" />
-      <line x1="38" y1="84" x2="38" y2="170" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+    <svg viewBox="0 0 80 560" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+      {/* Very long wooden handle extending far off the bottom of the screen */}
+      <rect x="33" y="72" width="14" height="486" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3" />
+      <line x1="38" y1="84" x2="38" y2="548" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
       {/* Spoon bowl at top */}
       <ellipse cx="40" cy="44" rx="26" ry="34" fill="#d97706" stroke="#451a03" stroke-width="3" />
       <ellipse cx="40" cy="44" rx="17" ry="24" fill="#b45309" opacity="0.55" />
