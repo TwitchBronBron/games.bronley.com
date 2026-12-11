@@ -29,13 +29,27 @@ import {
   KitchenBackdropArt,
   PieIngredientArt,
   PiePanArt,
+  WoodenSpoonArt,
 } from './PieArt';
 
 interface TrayIngredient {
   uid: string;
   id: PieIngredientId;
   used: boolean;
+  spotX: number;
+  spotY: number;
 }
+
+const COUNTER_SPOTS: Array<{ x: number; y: number }> = [
+  { x: 16, y: 16 },
+  { x: 50, y: 12 },
+  { x: 84, y: 16 },
+  { x: 13, y: 50 },
+  { x: 87, y: 50 },
+  { x: 16, y: 84 },
+  { x: 50, y: 88 },
+  { x: 84, y: 84 },
+];
 
 interface IncomingFork {
   uid: number;
@@ -47,6 +61,7 @@ interface IncomingFork {
   vx: number;
   vy: number;
   angleDeg: number;
+  swatted?: boolean;
 }
 
 export function MakePieView(): JSX.Element {
@@ -76,6 +91,7 @@ export function MakePieView(): JSX.Element {
   const [bossTimeLeft, setBossTimeLeft] = createSignal(10);
   const [forks, setForks] = createSignal<IncomingFork[]>([]);
   const [bitesTaken, setBitesTaken] = createSignal(0);
+  const [spoonSwat, setSpoonSwat] = createSignal<{ x: number; y: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
   let bossRaf: number | undefined;
@@ -92,15 +108,18 @@ export function MakePieView(): JSX.Element {
   }
 
   function buildTray(lvl: ReturnType<typeof level>): TrayIngredient[] {
-    const items: TrayIngredient[] = [
+    const raw = [
       ...lvl.ingredients.map((id, i) => ({ uid: `ing-${i}-${id}`, id, used: false })),
       ...lvl.decoys.map((id, i) => ({ uid: `dec-${i}-${id}`, id, used: false })),
     ];
-    for (let i = items.length - 1; i > 0; i--) {
+    for (let i = raw.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [items[i], items[j]] = [items[j], items[i]];
+      [raw[i], raw[j]] = [raw[j], raw[i]];
     }
-    return items;
+    return raw.map((item, idx) => {
+      const spot = COUNTER_SPOTS[idx % COUNTER_SPOTS.length];
+      return { ...item, spotX: spot.x, spotY: spot.y };
+    });
   }
 
   function startForkBoss(lvl: ReturnType<typeof level>) {
@@ -163,6 +182,13 @@ export function MakePieView(): JSX.Element {
         for (const f of prev) {
           const nx = f.x + f.vx * dt;
           const ny = f.y + f.vy * dt;
+          if (f.swatted) {
+            // Keep swatted fork flying outward until it leaves the arena!
+            if (nx > -15 && nx < 115 && ny > -15 && ny < 115) {
+              next.push({ ...f, x: nx, y: ny, angleDeg: f.angleDeg + 540 * dt });
+            }
+            continue;
+          }
           if (Math.hypot(nx - 50, ny - 50) <= 16) {
             stolenBites++;
           } else {
@@ -282,8 +308,23 @@ export function MakePieView(): JSX.Element {
   }
 
   function swatFork(uid: number) {
+    const target = forks().find((f) => f.uid === uid && !f.swatted);
+    if (!target) return;
     sfx.bonk();
-    setForks((prev) => prev.filter((f) => f.uid !== uid));
+    setSpoonSwat({ x: target.x, y: target.y, key: Date.now() });
+    window.setTimeout(() => setSpoonSwat(null), 320);
+    setForks((prev) =>
+      prev.map((f) =>
+        f.uid === uid
+          ? {
+              ...f,
+              swatted: true,
+              vx: -f.vx * 3.2,
+              vy: -f.vy * 3.2 - 18,
+            }
+          : f
+      )
+    );
     showBriefFeedback('BONK! 🥄');
   }
 
@@ -464,18 +505,17 @@ export function MakePieView(): JSX.Element {
                   latticeCount={latticeCount()}
                   showLatticeGuides={bakePhase() === 'top'}
                   baked={bakePhase() === 'done'}
-                  size={250}
+                  size={210}
                 />
               </div>
-            </div>
 
-            <div class="decorate-tray">
               <Show when={bakePhase() === 'ingredients'}>
                 <For each={remainingTray()}>
                   {(item) => (
                     <button
                       type="button"
-                      class={`decorate-tray-item pie-tray-item-btn ${activeDrag()?.uid === item.uid ? 'decorate-tray-item--hidden' : ''}`}
+                      class={`pie-counter-item ${activeDrag()?.uid === item.uid ? 'decorate-tray-item--hidden' : ''}`}
+                      style={{ left: `${item.spotX}%`, top: `${item.spotY}%` }}
                       onPointerDown={(e) => {
                         e.preventDefault();
                         setActiveDrag({
@@ -489,20 +529,20 @@ export function MakePieView(): JSX.Element {
                       onClick={() => tryAddIngredient(item.uid, item.id)}
                       aria-label={PIE_INGREDIENT_LABELS[item.id]}
                     >
-                      <PieIngredientArt id={item.id} size={54} />
+                      <PieIngredientArt id={item.id} size={46} />
                       <span class="pie-tray-label">{PIE_INGREDIENT_LABELS[item.id]}</span>
                     </button>
                   )}
                 </For>
               </Show>
-              <Show when={bakePhase() === 'stir'}>
-                <div class="pie-tray-action-text">🌀 Swirl your finger in the pie to mix!</div>
-              </Show>
-              <Show when={bakePhase() === 'top'}>
-                <div class="pie-tray-action-text">
-                  🥧 Swipe or tap the pie to weave {level().toppingLabel} ({latticeCount()}/6)!
-                </div>
-              </Show>
+            </div>
+
+            <div class="decorate-chop-hint">
+              {bakePhase() === 'ingredients'
+                ? 'Drag or tap pie ingredients!'
+                : bakePhase() === 'stir'
+                  ? 'Swirl in circles to stir!'
+                  : `Swipe pie to weave crust (${latticeCount()}/6)!`}
             </div>
           </Show>
 
@@ -526,18 +566,30 @@ export function MakePieView(): JSX.Element {
                 {(f) => (
                   <button
                     type="button"
-                    class="pie-fork-btn"
+                    class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
+                    disabled={Boolean(f.swatted)}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       swatFork(f.uid);
                     }}
-                    aria-label={`Swat ${f.name}'s fork`}
+                    aria-label="Swat fork"
                   >
-                    <ForkAttackerArt emoji={f.emoji} fork={f.fork} angleDeg={f.angleDeg} />
+                    <ForkAttackerArt fork={f.fork} angleDeg={f.angleDeg} />
                   </button>
                 )}
               </For>
+              <Show when={spoonSwat()}>
+                {(swat) => (
+                  <div
+                    class="pie-spoon-swat"
+                    style={{ left: `${swat().x}%`, top: `${swat().y}%` }}
+                    aria-hidden="true"
+                  >
+                    <WoodenSpoonArt size={90} />
+                  </div>
+                )}
+              </Show>
             </div>
             <div class="decorate-chop-hint">Tap incoming forks!</div>
           </Show>

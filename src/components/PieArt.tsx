@@ -282,7 +282,6 @@ export function PiePanArt(props: {
 }
 
 export function ForkAttackerArt(props: {
-  emoji: string;
   fork: ForkStyle;
   angleDeg: number;
 }): JSX.Element {
@@ -308,8 +307,8 @@ export function ForkAttackerArt(props: {
     <div class="pie-attacker-wrap">
       <svg
         viewBox="0 0 120 44"
-        width="108"
-        height="40"
+        width="112"
+        height="42"
         style={{ transform: `rotate(${props.angleDeg}deg)`, overflow: 'visible', display: 'block' }}
       >
         {/* Fork handle */}
@@ -318,14 +317,23 @@ export function ForkAttackerArt(props: {
         {props.fork === 'candycane' && (
           <line x1="10" y1="22" x2="64" y2="22" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 6" />
         )}
-        {/* Fork neck & 3-4 tines */}
+        {/* Fork neck & 3 tines */}
         <rect x="68" y="12" width="12" height="20" rx="3" fill={tineColor()} stroke="#334155" stroke-width="2" />
         <rect x="78" y="11" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="19.5" width="34" height="5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="28.5" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
       </svg>
-      <span class="pie-attacker-face">{props.emoji}</span>
     </div>
+  );
+}
+
+export function WoodenSpoonArt(props: { size?: number }): JSX.Element {
+  const s = () => props.size ?? 86;
+  return (
+    <svg viewBox="0 0 90 90" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      <rect x="14" y="42" width="46" height="10" rx="5" transform="rotate(-35 37 47)" fill="#b45309" stroke="#451a03" stroke-width="2.5" />
+      <ellipse cx="64" cy="26" rx="16" ry="11" transform="rotate(-35 64 26)" fill="#d97706" stroke="#451a03" stroke-width="2.5" />
+    </svg>
   );
 }
 

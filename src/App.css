@@ -3596,6 +3596,42 @@ body,
   line-height: 1;
 }
 
+.pie-counter-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.2), 0 8px 14px rgba(0, 0, 0, 0.22);
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 5;
+}
+
+.pie-spoon-swat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 9;
+  animation: spoon-swat 0.32s ease-out forwards;
+}
+
+@keyframes spoon-swat {
+  0% { transform: translate(-50%, -50%) rotate(-45deg) scale(1.1); opacity: 1; }
+  50% { transform: translate(-50%, -50%) rotate(35deg) scale(1.25); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(55deg) scale(0.8); opacity: 0; }
+}
+
+.pie-fork-btn.is-swatted {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
 /* Bystander animals reacting to stinky garment */
 .sock-bystander {
   position: absolute;
