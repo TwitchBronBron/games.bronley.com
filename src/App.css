@@ -3620,18 +3620,19 @@ body,
   z-index: 5;
 }
 
-.pie-spoon-swat {
+.pie-spoon-held {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 50%;
+  bottom: -44px;
+  transform-origin: 50% 92%;
   pointer-events: none;
   z-index: 9;
-  animation: spoon-swat 0.32s ease-out forwards;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4));
 }
 
-@keyframes spoon-swat {
-  0% { transform: translate(-50%, -50%) rotate(-55deg) scale(1.25); opacity: 1; }
-  45% { transform: translate(-50%, -50%) rotate(45deg) scale(1.55); opacity: 1; }
-  100% { transform: translate(-50%, -50%) rotate(75deg) scale(0.95); opacity: 0; }
+.pie-spoon-held.is-swatting {
+  transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 .pie-fork-btn.is-swatted {

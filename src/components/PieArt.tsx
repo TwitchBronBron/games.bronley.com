@@ -124,11 +124,22 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
       )}
       {props.id === 'crust' && (
         <g>
-          <ellipse cx="32" cy="34" rx="22" ry="16" fill="#d97706" stroke="#78350f" stroke-width="2.6" />
-          <line x1="16" y1="28" x2="48" y2="28" stroke="#92400e" stroke-width="3" />
-          <line x1="14" y1="36" x2="50" y2="36" stroke="#92400e" stroke-width="3" />
-          <line x1="24" y1="20" x2="24" y2="48" stroke="#92400e" stroke-width="3" />
-          <line x1="40" y1="20" x2="40" y2="48" stroke="#92400e" stroke-width="3" />
+          {/* Sliver / strip of pie crust dough */}
+          <path
+            d="M8 30 Q20 24 32 28 Q44 32 56 26 L56 38 Q44 43 32 39 Q20 35 8 40 Z"
+            fill="#eab308"
+            stroke="#78350f"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M12 33 Q22 29 32 32 Q42 35 52 31"
+            fill="none"
+            stroke="#fef08a"
+            stroke-width="2"
+            stroke-linecap="round"
+            opacity="0.7"
+          />
         </g>
       )}
       {props.id === 'garlic' && (
@@ -152,12 +163,22 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
   );
 }
 
+export const PIE_LATTICE_STRIPS = [
+  { x1: 56, y1: 90, x2: 184, y2: 90 },
+  { x1: 48, y1: 120, x2: 192, y2: 120 },
+  { x1: 56, y1: 150, x2: 184, y2: 150 },
+  { x1: 90, y1: 56, x2: 90, y2: 184 },
+  { x1: 120, y1: 48, x2: 120, y2: 192 },
+  { x1: 150, y1: 56, x2: 150, y2: 184 },
+];
+
 export function PiePanArt(props: {
   fillingColor: string;
   crustColor: string;
   addedIngredients: PieIngredientId[];
   stirProgress: number;
-  latticeCount?: number;
+  wovenStrips?: number[];
+  highlightStripIdx?: number | null;
   showLatticeGuides?: boolean;
   baked?: boolean;
   takenSlices?: number[];
@@ -166,14 +187,7 @@ export function PiePanArt(props: {
   const s = () => props.size ?? 240;
   const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (props.stirProgress / 100) * 0.35);
   const eaten = () => props.takenSlices ?? [];
-  const LATTICE_STRIPS = [
-    { x1: 56, y1: 90, x2: 184, y2: 90 },
-    { x1: 48, y1: 120, x2: 192, y2: 120 },
-    { x1: 56, y1: 150, x2: 184, y2: 150 },
-    { x1: 90, y1: 56, x2: 90, y2: 184 },
-    { x1: 120, y1: 48, x2: 120, y2: 192 },
-    { x1: 150, y1: 56, x2: 150, y2: 184 },
-  ];
+  const wovenSet = () => props.wovenStrips ?? [];
 
   return (
     <svg viewBox="0 0 240 240" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
@@ -229,20 +243,21 @@ export function PiePanArt(props: {
       {/* Interactive lattice crust guides + woven strips */}
       <Show when={props.showLatticeGuides && !props.baked}>
         <g>
-          <For each={LATTICE_STRIPS}>
+          <For each={PIE_LATTICE_STRIPS}>
             {(line, idx) => {
-              const woven = () => idx() < (props.latticeCount ?? 0);
+              const woven = () => wovenSet().includes(idx());
+              const highlighted = () => !woven() && props.highlightStripIdx === idx();
               return (
                 <line
                   x1={line.x1}
                   y1={line.y1}
                   x2={line.x2}
                   y2={line.y2}
-                  stroke={woven() ? props.crustColor : '#fef08a'}
-                  stroke-width={woven() ? 11 : 5}
+                  stroke={woven() ? props.crustColor : highlighted() ? '#fde047' : '#fef08a'}
+                  stroke-width={woven() ? 11 : highlighted() ? 9 : 5}
                   stroke-dasharray={woven() ? undefined : '8 6'}
                   stroke-linecap="round"
-                  opacity={woven() ? 0.95 : 0.75}
+                  opacity={woven() ? 0.95 : highlighted() ? 1 : 0.78}
                 />
               );
             }}
@@ -349,11 +364,17 @@ export function ForkAttackerArt(props: {
 }
 
 export function WoodenSpoonArt(props: { size?: number }): JSX.Element {
-  const s = () => props.size ?? 86;
+  const h = () => props.size ?? 190;
+  const w = () => Math.round((h() * 80) / 180);
   return (
-    <svg viewBox="0 0 90 90" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
-      <rect x="14" y="42" width="46" height="10" rx="5" transform="rotate(-35 37 47)" fill="#b45309" stroke="#451a03" stroke-width="2.5" />
-      <ellipse cx="64" cy="26" rx="16" ry="11" transform="rotate(-35 64 26)" fill="#d97706" stroke="#451a03" stroke-width="2.5" />
+    <svg viewBox="0 0 80 180" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+      {/* Long wooden handle extending down into player's hand */}
+      <rect x="33" y="72" width="14" height="106" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3" />
+      <line x1="38" y1="84" x2="38" y2="170" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+      {/* Spoon bowl at top */}
+      <ellipse cx="40" cy="44" rx="26" ry="34" fill="#d97706" stroke="#451a03" stroke-width="3" />
+      <ellipse cx="40" cy="44" rx="17" ry="24" fill="#b45309" opacity="0.55" />
+      <ellipse cx="33" cy="34" rx="5" ry="12" fill="#fbbf24" opacity="0.45" />
     </svg>
   );
 }

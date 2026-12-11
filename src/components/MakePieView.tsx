@@ -27,6 +27,7 @@ import { LevelCompleteModal } from './LevelCompleteModal';
 import {
   ForkAttackerArt,
   KitchenBackdropArt,
+  PIE_LATTICE_STRIPS,
   PieIngredientArt,
   PiePanArt,
   WoodenSpoonArt,
@@ -61,6 +62,7 @@ interface IncomingFork {
   vx: number;
   vy: number;
   angleDeg: number;
+  targetSlice: number;
   swatted?: boolean;
   carryingSlice?: boolean;
 }
@@ -77,7 +79,8 @@ export function MakePieView(): JSX.Element {
   const [trayItems, setTrayItems] = createSignal<TrayIngredient[]>([]);
   const [addedIngredients, setAddedIngredients] = createSignal<PieIngredientId[]>([]);
   const [stirProgress, setStirProgress] = createSignal(0);
-  const [latticeCount, setLatticeCount] = createSignal(0);
+  const [wovenStrips, setWovenStrips] = createSignal<number[]>([]);
+  const [highlightStripIdx, setHighlightStripIdx] = createSignal<number | null>(null);
   const [misses, setMisses] = createSignal(0);
   const [feedback, setFeedback] = createSignal<string | null>(null);
   const [activeDrag, setActiveDrag] = createSignal<{
@@ -92,12 +95,13 @@ export function MakePieView(): JSX.Element {
   const [bossTimeLeft, setBossTimeLeft] = createSignal(10);
   const [forks, setForks] = createSignal<IncomingFork[]>([]);
   const [takenSlices, setTakenSlices] = createSignal<number[]>([]);
-  const [spoonSwat, setSpoonSwat] = createSignal<{ x: number; y: number; key: number } | null>(null);
+  const [spoonStrike, setSpoonStrike] = createSignal<{ angleDeg: number; liftPx: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
   let bossRaf: number | undefined;
   let finishTimer: number | undefined;
   let feedbackTimer: number | undefined;
+  let spoonTimer: number | undefined;
   let lastStirPt: { x: number; y: number } | null = null;
   let lastStirSoundAt = 0;
   let nextForkId = 1;
@@ -137,8 +141,20 @@ export function MakePieView(): JSX.Element {
     let lostAt: number | null = null;
 
     const spawnFork = () => {
+      const eaten = takenSlices();
+      const activeTargeted = new Set(
+        forks()
+          .filter((f) => !f.swatted && !f.carryingSlice)
+          .map((f) => f.targetSlice)
+      );
+      const availableSlices = [0, 1, 2, 3, 4, 5, 6, 7].filter(
+        (s) => !eaten.includes(s) && !activeTargeted.has(s)
+      );
+      if (availableSlices.length === 0) return;
+
       const att = attackers[Math.floor(Math.random() * attackers.length)];
-      const angle = Math.random() * Math.PI * 2;
+      const targetSlice = availableSlices[Math.floor(Math.random() * availableSlices.length)];
+      const angle = ((targetSlice * 45 + 22.5) * Math.PI) / 180;
       const startR = 46;
       const sx = 50 + Math.cos(angle) * startR;
       const sy = 50 + Math.sin(angle) * startR;
@@ -159,6 +175,7 @@ export function MakePieView(): JSX.Element {
           vx: (dx / dist) * speed,
           vy: (dy / dist) * speed,
           angleDeg,
+          targetSlice,
         },
       ]);
     };
@@ -178,8 +195,8 @@ export function MakePieView(): JSX.Element {
         spawnFork();
       }
 
-      let slicesAvailable = 8 - takenSlices().length;
-      const hitAngles: number[] = [];
+      const currentTaken = takenSlices();
+      const takenSliceIds: number[] = [];
       setForks((prev) => {
         const next: IncomingFork[] = [];
         for (const f of prev) {
@@ -203,19 +220,18 @@ export function MakePieView(): JSX.Element {
             // Once all pie slices are gone, stop remaining incoming forks from attacking
             continue;
           }
-          if (Math.hypot(nx - 50, ny - 50) <= 16) {
-            // Approach angle from pie center (50, 50) -> fork (nx, ny) maps to a 45-deg slice
-            const fromCenterDeg = (Math.atan2(ny - 50, nx - 50) * 180) / Math.PI;
-            hitAngles.push(((fromCenterDeg % 360) + 360) % 360);
-            const stoleSlice = slicesAvailable > 0;
-            if (stoleSlice) slicesAvailable -= 1;
+          if (Math.hypot(nx - 50, ny - 50) <= 10) {
+            const canTake = !currentTaken.includes(f.targetSlice) && !takenSliceIds.includes(f.targetSlice);
+            if (canTake) {
+              takenSliceIds.push(f.targetSlice);
+            }
             next.push({
               ...f,
               x: nx,
               y: ny,
               vx: -f.vx * 0.9,
               vy: -f.vy * 0.9,
-              carryingSlice: stoleSlice,
+              carryingSlice: canTake,
             });
           } else {
             next.push({ ...f, x: nx, y: ny });
@@ -224,28 +240,18 @@ export function MakePieView(): JSX.Element {
         return next;
       });
 
-      if (hitAngles.length > 0) {
+      if (takenSliceIds.length > 0) {
         sfx.crunch();
         let allGone = false;
         setTakenSlices((prev) => {
           const next = [...prev];
-          for (const deg of hitAngles) {
-            if (next.length >= 8) break;
-            const preferred = Math.floor(deg / 45) % 8;
-            let chosen = preferred;
-            for (let offset = 0; offset < 8; offset++) {
-              const cand = (preferred + offset) % 8;
-              if (!next.includes(cand)) {
-                chosen = cand;
-                break;
-              }
-            }
-            if (!next.includes(chosen)) next.push(chosen);
+          for (const s of takenSliceIds) {
+            if (!next.includes(s)) next.push(s);
           }
           allGone = next.length >= 8;
           return next;
         });
-        setMisses((m) => m + hitAngles.length);
+        setMisses((m) => m + takenSliceIds.length);
         if (allGone && lostAt === null) {
           lostAt = elapsed;
           sfx.yuck();
@@ -282,6 +288,9 @@ export function MakePieView(): JSX.Element {
     if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
     clearTimeout(finishTimer);
     clearTimeout(feedbackTimer);
+    clearTimeout(spoonTimer);
+    setSpoonStrike(null);
+    setHighlightStripIdx(null);
     setMisses(0);
     setFeedback(null);
     setActiveDrag(null);
@@ -297,7 +306,7 @@ export function MakePieView(): JSX.Element {
       setTrayItems(buildTray(lvl));
       setAddedIngredients([]);
       setStirProgress(0);
-      setLatticeCount(0);
+      setWovenStrips([]);
       setTakenSlices([]);
     }
   });
@@ -339,21 +348,49 @@ export function MakePieView(): JSX.Element {
     if (next >= 100) {
       sfx.snap();
       setBakePhase('top');
-      setLatticeCount(0);
+      setWovenStrips([]);
       showBriefFeedback('🥧 Drag crust strips onto the pie!');
     }
   }
 
-  let lastLatticeSoundAt = 0;
-  function advanceLattice() {
+  function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function findClosestUnwovenStrip(clientX: number, clientY: number): number | null {
+    if (!panEl) return null;
+    const r = panEl.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (Math.hypot(clientX - cx, clientY - cy) > r.width * 0.62) return null;
+    const svgX = ((clientX - r.left) / r.width) * 240;
+    const svgY = ((clientY - r.top) / r.height) * 240;
+    const woven = wovenStrips();
+    let bestIdx: number | null = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < PIE_LATTICE_STRIPS.length; i++) {
+      if (woven.includes(i)) continue;
+      const s = PIE_LATTICE_STRIPS[i];
+      const d = distToSegment(svgX, svgY, s.x1, s.y1, s.x2, s.y2);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function placeLatticeStrip(stripIdx: number) {
     if (bakePhase() !== 'top') return;
-    const now = performance.now();
-    if (now - lastLatticeSoundAt < 140) return;
-    lastLatticeSoundAt = now;
-    const next = Math.min(6, latticeCount() + 1);
-    setLatticeCount(next);
+    if (wovenStrips().includes(stripIdx)) return;
+    const next = [...wovenStrips(), stripIdx];
+    setWovenStrips(next);
     sfx.pop();
-    if (next >= 6) {
+    if (next.length >= PIE_LATTICE_STRIPS.length) {
       sfx.snap();
       setBakePhase('done');
       const finalMisses = misses();
@@ -364,11 +401,14 @@ export function MakePieView(): JSX.Element {
   }
 
   function swatFork(uid: number) {
-    const target = forks().find((f) => f.uid === uid && !f.swatted);
+    const target = forks().find((f) => f.uid === uid && !f.swatted && !f.carryingSlice);
     if (!target) return;
     sfx.bonk();
-    setSpoonSwat({ x: target.x, y: target.y, key: Date.now() });
-    window.setTimeout(() => setSpoonSwat(null), 320);
+    const angleDeg = (Math.atan2(target.x - 50, 102 - target.y) * 180) / Math.PI;
+    const liftPx = Math.round(Math.max(18, (100 - target.y) * 1.45));
+    setSpoonStrike({ angleDeg, liftPx, key: Date.now() });
+    clearTimeout(spoonTimer);
+    spoonTimer = window.setTimeout(() => setSpoonStrike(null), 170);
     setForks((prev) =>
       prev.map((f) =>
         f.uid === uid
@@ -389,11 +429,15 @@ export function MakePieView(): JSX.Element {
       const drag = activeDrag();
       if (!drag || drag.pointerId !== e.pointerId) return;
       setActiveDrag({ ...drag, x: e.clientX, y: e.clientY });
+      if (drag.id === 'crust' && bakePhase() === 'top') {
+        setHighlightStripIdx(findClosestUnwovenStrip(e.clientX, e.clientY - 46));
+      }
     };
     const onUp = (e: PointerEvent) => {
       const drag = activeDrag();
       if (!drag || drag.pointerId !== e.pointerId) return;
       setActiveDrag(null);
+      setHighlightStripIdx(null);
       if (!panEl) return;
       const r = panEl.getBoundingClientRect();
       const dropX = e.clientX;
@@ -402,7 +446,8 @@ export function MakePieView(): JSX.Element {
       const cy = r.top + r.height / 2;
       if (Math.hypot(dropX - cx, dropY - cy) <= r.width * 0.62) {
         if (drag.id === 'crust' && bakePhase() === 'top') {
-          advanceLattice();
+          const stripIdx = findClosestUnwovenStrip(dropX, dropY);
+          if (stripIdx !== null) placeLatticeStrip(stripIdx);
         } else {
           tryAddIngredient(drag.uid, drag.id);
         }
@@ -519,7 +564,7 @@ export function MakePieView(): JSX.Element {
                   ? `${addedIngredients().length}/${level().ingredients.length}`
                   : bakePhase() === 'stir'
                     ? `${Math.round(stirProgress())}%`
-                    : `${latticeCount()}/6`}
+                    : `${wovenStrips().length}/6`}
             </div>
           </div>
 
@@ -556,7 +601,8 @@ export function MakePieView(): JSX.Element {
                   crustColor={level().crustColor}
                   addedIngredients={addedIngredients()}
                   stirProgress={stirProgress()}
-                  latticeCount={latticeCount()}
+                  wovenStrips={wovenStrips()}
+                  highlightStripIdx={highlightStripIdx()}
                   showLatticeGuides={bakePhase() === 'top'}
                   baked={bakePhase() === 'done'}
                   size={235}
@@ -591,7 +637,7 @@ export function MakePieView(): JSX.Element {
               </Show>
 
               <Show when={bakePhase() === 'top'}>
-                <For each={Array.from({ length: Math.max(0, 6 - latticeCount()) }, (_, i) => i)}>
+                <For each={Array.from({ length: Math.max(0, 6 - wovenStrips().length) }, (_, i) => i)}>
                   {(idx) => {
                     const spot = COUNTER_SPOTS[idx % COUNTER_SPOTS.length];
                     const uid = `crust-${idx}`;
@@ -626,7 +672,7 @@ export function MakePieView(): JSX.Element {
                 ? 'Drag or tap pie ingredients!'
                 : bakePhase() === 'stir'
                   ? 'Swirl in circles to stir!'
-                  : `Drag crust strips onto the pie (${latticeCount()}/6)!`}
+                  : `Drag crust strips onto the pie (${wovenStrips().length}/6)!`}
             </div>
           </Show>
 
@@ -667,17 +713,17 @@ export function MakePieView(): JSX.Element {
                   </button>
                 )}
               </For>
-              <Show when={spoonSwat()}>
-                {(swat) => (
-                  <div
-                    class="pie-spoon-swat"
-                    style={{ left: `${swat().x}%`, top: `${swat().y}%` }}
-                    aria-hidden="true"
-                  >
-                    <WoodenSpoonArt size={160} />
-                  </div>
-                )}
-              </Show>
+              <div
+                class={`pie-spoon-held ${spoonStrike() ? 'is-swatting' : ''}`}
+                style={{
+                  transform: spoonStrike()
+                    ? `translateX(-50%) rotate(${spoonStrike()!.angleDeg}deg) translateY(-${spoonStrike()!.liftPx}px) scale(1.06)`
+                    : 'translateX(-50%) rotate(24deg) translateY(0px) scale(1)',
+                }}
+                aria-hidden="true"
+              >
+                <WoodenSpoonArt size={195} />
+              </div>
             </div>
             <div class="decorate-chop-hint">Tap incoming forks!</div>
           </Show>
