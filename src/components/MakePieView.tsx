@@ -586,7 +586,7 @@ export function MakePieView(): JSX.Element {
                     style={{ left: `${swat().x}%`, top: `${swat().y}%` }}
                     aria-hidden="true"
                   >
-                    <WoodenSpoonArt size={90} />
+                    <WoodenSpoonArt size={160} />
                   </div>
                 )}
               </Show>

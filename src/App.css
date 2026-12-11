@@ -3622,9 +3622,9 @@ body,
 }
 
 @keyframes spoon-swat {
-  0% { transform: translate(-50%, -50%) rotate(-45deg) scale(1.1); opacity: 1; }
-  50% { transform: translate(-50%, -50%) rotate(35deg) scale(1.25); opacity: 1; }
-  100% { transform: translate(-50%, -50%) rotate(55deg) scale(0.8); opacity: 0; }
+  0% { transform: translate(-50%, -50%) rotate(-55deg) scale(1.25); opacity: 1; }
+  45% { transform: translate(-50%, -50%) rotate(45deg) scale(1.55); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(75deg) scale(0.95); opacity: 0; }
 }
 
 .pie-fork-btn.is-swatted {
