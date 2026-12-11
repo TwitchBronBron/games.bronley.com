@@ -116,6 +116,7 @@ export function DecorateView(): JSX.Element {
     x: number;
     y: number;
     vy: number;
+    shakeMs: number;
   }
   const [onTreeOrnaments, setOnTreeOrnaments] = createSignal<TreeOrnament[]>([]);
   const [fallingOrnaments, setFallingOrnaments] = createSignal<FallingOrnament[]>([]);
@@ -150,12 +151,12 @@ export function DecorateView(): JSX.Element {
     setFallingOrnaments([]);
     setSavedCount(0);
     setMissedOrnaments(0);
-    setSantaX(10);
+    setSantaX(-24);
     setSantaFacingLeft(false);
     setTreeShaking(false);
     setTreeFallen(false);
 
-    let sx = 10;
+    let sx = -24;
     let dir = 1; // 1 = walking right, -1 = walking left
     let bumpedThisPass = false;
     let shakeRemainingMs = 0;
@@ -176,7 +177,8 @@ export function DecorateView(): JSX.Element {
           shape: picked.shape,
           x: picked.x,
           y: picked.y,
-          vy: 18 + Math.random() * 8,
+          vy: (94 - picked.y) / 4.0, // 4 full seconds to fall
+          shakeMs: 1000, // 1 full second shaking warning before falling
         });
       }
       setOnTreeOrnaments(copy);
@@ -188,15 +190,15 @@ export function DecorateView(): JSX.Element {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // Full-body Santa walks past the tree carrying gifts
-      sx += dir * 32 * dt;
-      if (sx >= 92) {
-        sx = 92;
+      // Full-body Santa walks off-screen to off-screen carrying gifts
+      sx += dir * 34 * dt;
+      if (sx >= 124) {
+        sx = 124;
         dir = -1;
         bumpedThisPass = false;
         setSantaFacingLeft(true);
-      } else if (sx <= 8) {
-        sx = 8;
+      } else if (sx <= -24) {
+        sx = -24;
         dir = 1;
         bumpedThisPass = false;
         setSantaFacingLeft(false);
@@ -236,6 +238,10 @@ export function DecorateView(): JSX.Element {
       setFallingOrnaments((prev) => {
         const next: FallingOrnament[] = [];
         for (const item of prev) {
+          if (item.shakeMs > 0) {
+            next.push({ ...item, shakeMs: Math.max(0, item.shakeMs - dt * 1000) });
+            continue;
+          }
           const ny = item.y + item.vy * dt;
           if (ny >= 94) {
             hitGroundCount++;
@@ -530,7 +536,7 @@ export function DecorateView(): JSX.Element {
                       {(item) => (
                         <button
                           type="button"
-                          class="decorate-falling-ornament"
+                          class={`decorate-falling-ornament ${item.shakeMs > 0 ? 'is-shaking' : ''}`}
                           style={{ left: `${item.x}%`, top: `${item.y}%` }}
                           onPointerDown={(e) => {
                             e.preventDefault();
@@ -550,7 +556,7 @@ export function DecorateView(): JSX.Element {
                   style={{ left: `${santaX()}%` }}
                   aria-hidden="true"
                 >
-                  <SantaFullBodyArt size={126} flip={santaFacingLeft()} />
+                  <SantaFullBodyArt size={188} flip={santaFacingLeft()} />
                 </div>
               </div>
 

@@ -3217,11 +3217,20 @@ body,
   position: absolute;
   transform: translate(-50%, -50%);
   border: 0;
-  padding: 6px;
+  padding: 14px;
   background: transparent;
   cursor: pointer;
   z-index: 6;
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+
+.decorate-falling-ornament.is-shaking {
+  animation: ornament-shake 0.16s ease-in-out infinite;
+}
+
+@keyframes ornament-shake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-8deg); }
+  50% { transform: translate(-50%, -50%) rotate(8deg); }
 }
 
 /* Bystander animals reacting to stinky garment */
