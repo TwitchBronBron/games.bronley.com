@@ -413,14 +413,14 @@ export function SantaFullBodyArt(props: {
           display: 'block',
         }}
       >
-        {/* Boots (driven by live stepPhase for sporadic stride!) */}
+        {/* Boots (high-contrast soles & crisp outline so they stand out on dark floors) */}
         <g style={{ transform: `rotate(${legAngle()}deg)`, 'transform-origin': '42px 122px' }}>
-          <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-          <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+          <rect x="34" y="122" width="16" height="16" rx="5" fill="#334155" stroke="#f8fafc" stroke-width="2" />
+          <rect x="32" y="135" width="22" height="8" rx="4" fill="#d97706" stroke="#f8fafc" stroke-width="1.8" />
         </g>
         <g style={{ transform: `rotate(${-legAngle()}deg)`, 'transform-origin': '66px 122px' }}>
-          <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-          <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+          <rect x="58" y="122" width="16" height="16" rx="5" fill="#334155" stroke="#f8fafc" stroke-width="2" />
+          <rect x="56" y="135" width="22" height="8" rx="4" fill="#d97706" stroke="#f8fafc" stroke-width="1.8" />
         </g>
         {/* Coat body */}
         <ellipse cx="54" cy="92" rx="26" ry="34" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />

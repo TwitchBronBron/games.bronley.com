@@ -239,9 +239,9 @@ export function DecorateView(): JSX.Element {
         currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 8);
         const stepDist = currentSpeed * dt;
         sx += dir * stepDist;
-        stepPhase += stepDist * 0.42;
+        stepPhase += stepDist * 0.24;
         setSantaStepPhase(stepPhase);
-        setSantaBobY(-Math.abs(Math.sin(stepPhase)) * (currentSpeed > 18 ? 7 : 2));
+        setSantaBobY(0);
 
         if (sx >= 124) {
           sx = 124;
