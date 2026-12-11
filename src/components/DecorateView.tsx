@@ -226,22 +226,19 @@ export function DecorateView(): JSX.Element {
         paceElapsedMs += dt * 1000;
         if (paceElapsedMs >= nextPaceChangeMs) {
           paceElapsedMs = 0;
-          nextPaceChangeMs = 240 + Math.random() * 520;
-          const roll = Math.random();
+          nextPaceChangeMs = 600 + Math.random() * 600;
           if (dir === -1) {
-            // Returning empty-handed: brisk with occasional jogs
-            targetSpeed = roll < 0.25 ? 42 : roll < 0.7 ? 72 : 98;
+            targetSpeed = 58 + Math.random() * 14;
           } else {
-            // Carrying heavy gift: mix of slow trudges, brief hesitations, and quick scurries
-            targetSpeed = roll < 0.18 ? 10 : roll < 0.5 ? 36 : roll < 0.82 ? 58 : 88;
+            targetSpeed = 38 + Math.random() * 18;
           }
         }
-        currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 8);
+        currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 4);
         const stepDist = currentSpeed * dt;
         sx += dir * stepDist;
-        stepPhase += stepDist * 0.24;
+        stepPhase += stepDist * 0.32;
         setSantaStepPhase(stepPhase);
-        setSantaBobY(0);
+        setSantaBobY(-Math.abs(Math.sin(stepPhase)) * 3.5);
 
         if (sx >= 124) {
           sx = 124;

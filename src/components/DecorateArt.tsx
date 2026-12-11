@@ -413,14 +413,14 @@ export function SantaFullBodyArt(props: {
           display: 'block',
         }}
       >
-        {/* Boots (high-contrast soles & crisp outline so they stand out on dark floors) */}
+        {/* Classic dark boots */}
         <g style={{ transform: `rotate(${legAngle()}deg)`, 'transform-origin': '42px 122px' }}>
-          <rect x="34" y="122" width="16" height="16" rx="5" fill="#334155" stroke="#f8fafc" stroke-width="2" />
-          <rect x="32" y="135" width="22" height="8" rx="4" fill="#d97706" stroke="#f8fafc" stroke-width="1.8" />
+          <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+          <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
         </g>
         <g style={{ transform: `rotate(${-legAngle()}deg)`, 'transform-origin': '66px 122px' }}>
-          <rect x="58" y="122" width="16" height="16" rx="5" fill="#334155" stroke="#f8fafc" stroke-width="2" />
-          <rect x="56" y="135" width="22" height="8" rx="4" fill="#d97706" stroke="#f8fafc" stroke-width="1.8" />
+          <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+          <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
         </g>
         {/* Coat body */}
         <ellipse cx="54" cy="92" rx="26" ry="34" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
@@ -489,7 +489,7 @@ export function LivingRoomBackdrop(props: { room: LivingRoomTheme }): JSX.Elemen
         <g>
           {/* Warm wall & wood floor */}
           <rect width="400" height="390" fill="#7c2d12" />
-          <rect y="390" width="400" height="110" fill="#451a03" />
+          <rect y="390" width="400" height="110" fill="#9a5b25" />
           {/* Brick Fireplace */}
           <rect x="20" y="185" width="135" height="205" rx="4" fill="#991b1b" stroke="#450a0a" stroke-width="3" />
           <rect x="12" y="175" width="150" height="16" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2.5" />
@@ -508,7 +508,7 @@ export function LivingRoomBackdrop(props: { room: LivingRoomTheme }): JSX.Elemen
         <g>
           {/* Parlor wallpaper & rug */}
           <rect width="400" height="390" fill="#1e3a8a" />
-          <rect y="390" width="400" height="110" fill="#312e81" />
+          <rect y="390" width="400" height="110" fill="#4c4682" />
           <ellipse cx="200" cy="442" rx="165" ry="34" fill="#991b1b" opacity="0.7" />
           {/* Arched snowy window */}
           <path d="M 35 280 L 35 120 A 60 60 0 0 1 155 120 L 155 280 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="8" />
@@ -528,7 +528,7 @@ export function LivingRoomBackdrop(props: { room: LivingRoomTheme }): JSX.Elemen
           <line x1="0" y1="140" x2="400" y2="140" stroke="#451a03" stroke-width="4" />
           <line x1="0" y1="210" x2="400" y2="210" stroke="#451a03" stroke-width="4" />
           <line x1="0" y1="280" x2="400" y2="280" stroke="#451a03" stroke-width="4" />
-          <rect y="390" width="400" height="110" fill="#292524" />
+          <rect y="390" width="400" height="110" fill="#785c42" />
           {/* Cast-iron wood / propane stove */}
           <rect x="48" y="60" width="14" height="190" fill="#334155" />
           <rect x="28" y="245" width="70" height="105" rx="10" fill="#1e293b" stroke="#475569" stroke-width="4" />
