@@ -582,12 +582,14 @@ export function DecorateView(): JSX.Element {
           <Show when={level().isChopBonus}>
             <div class="decorate-destruction-stage">
               <div class="decorate-tree-hp-wrap">
-                <span class="decorate-tree-hp-label">On Tree: {onTreeOrnaments().length}</span>
+                <span class="decorate-tree-hp-label">
+                  {savedCount() + missedOrnaments()} / {Math.max(1, getBaselineDecorations(level().id).length)}
+                </span>
                 <div class="decorate-tree-hp-bar">
                   <div
                     class="decorate-tree-hp-fill"
                     style={{
-                      width: `${(onTreeOrnaments().length / Math.max(1, getBaselineDecorations(level().id).length)) * 100}%`,
+                      width: `${((savedCount() + missedOrnaments()) / Math.max(1, getBaselineDecorations(level().id).length)) * 100}%`,
                     }}
                   />
                 </div>
