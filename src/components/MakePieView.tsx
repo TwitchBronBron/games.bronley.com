@@ -195,7 +195,8 @@ export function MakePieView(): JSX.Element {
       if (pickDrop) {
         const drop = dropCandidates[Math.floor(Math.random() * dropCandidates.length)];
         const outAngle = Math.atan2(drop.y - 50, drop.x - 50);
-        const startR = 48;
+        const dropDist = Math.hypot(drop.x - 50, drop.y - 50);
+        const startR = Math.max(48, dropDist + 18);
         const sx = 50 + Math.cos(outAngle) * startR;
         const sy = 50 + Math.sin(outAngle) * startR;
         const dx = drop.x - sx;
@@ -294,12 +295,14 @@ export function MakePieView(): JSX.Element {
             // Fork is heading to a dropped slice on the table
             if (Math.hypot(nx - f.targetDrop.x, ny - f.targetDrop.y) <= 7) {
               pickedDropIds.push(f.targetSlice);
+              const outAngle = Math.atan2(ny - 50, nx - 50);
+              const spd = Math.hypot(f.vx, f.vy) || 18;
               next.push({
                 ...f,
                 x: nx,
                 y: ny,
-                vx: -f.vx * 0.95,
-                vy: -f.vy * 0.95,
+                vx: Math.cos(outAngle) * spd,
+                vy: Math.sin(outAngle) * spd,
                 targetDrop: undefined,
                 carryingSlice: true,
               });
@@ -323,12 +326,14 @@ export function MakePieView(): JSX.Element {
             if (canTake) {
               takenSliceIds.push(f.targetSlice);
             }
+            const outAngle = Math.atan2(ny - 50, nx - 50);
+            const spd = (Math.hypot(f.vx, f.vy) || 16) * 1.15;
             next.push({
               ...f,
               x: nx,
               y: ny,
-              vx: -f.vx * 1.15,
-              vy: -f.vy * 1.15,
+              vx: Math.cos(outAngle) * spd,
+              vy: Math.sin(outAngle) * spd,
               scooping: false,
               carryingSlice: canTake,
             });
@@ -615,21 +620,23 @@ export function MakePieView(): JSX.Element {
       const forkPxX = (target.x / 100) * r.width;
       const forkPxY = (target.y / 100) * r.height;
       const pivotX = r.width / 2;
-      const pivotY = r.height + 421;
+      const pivotY = r.height + 20;
       const dx = forkPxX - pivotX;
       const dy = pivotY - forkPxY;
       angleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
-      liftPx = Math.max(0, Math.round(Math.hypot(dx, dy) - 519));
+      liftPx = Math.max(0, Math.round(Math.hypot(dx, dy) - 132));
     }
     setSpoonStrike({ angleDeg, liftPx, key: Date.now() });
     clearTimeout(spoonTimer);
     spoonTimer = window.setTimeout(() => setSpoonStrike(null), 180);
 
     if (target.carryingSlice) {
-      // Drop the pie slice right on the table where the fork was swatted!
+      // Drop the pie slice right on the table where the fork was swatted (clamped onscreen)
+      const dropX = Math.max(14, Math.min(86, target.x));
+      const dropY = Math.max(14, Math.min(86, target.y));
       setDroppedSlices((prev) => [
         ...prev.filter((d) => d.sliceIdx !== target.targetSlice),
-        { sliceIdx: target.targetSlice, x: target.x, y: target.y, angleDeg: target.angleDeg },
+        { sliceIdx: target.targetSlice, x: dropX, y: dropY, angleDeg: target.angleDeg },
       ]);
     }
 
@@ -1007,12 +1014,12 @@ export function MakePieView(): JSX.Element {
                 class={`pie-spoon-held ${spoonStrike() ? 'is-swatting' : ''}`}
                 style={{
                   transform: spoonStrike()
-                    ? `translateX(-50%) rotate(${spoonStrike()!.angleDeg}deg) translateY(-${spoonStrike()!.liftPx}px) scale(1.04)`
-                    : 'translateX(-50%) rotate(14deg) translateY(0px) scale(1)',
+                    ? `translateX(-50%) rotate(${spoonStrike()!.angleDeg}deg) translateY(-${spoonStrike()!.liftPx}px) scale(1.06)`
+                    : 'translateX(-50%) rotate(18deg) translateY(0px) scale(1)',
                 }}
                 aria-hidden="true"
               >
-                <WoodenSpoonArt size={616} />
+                <WoodenSpoonArt size={195} />
               </div>
             </div>
             <div class="decorate-chop-hint">Tap incoming forks!</div>

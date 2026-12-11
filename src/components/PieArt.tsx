@@ -448,13 +448,13 @@ export function RollDoughArt(props: {
 }
 
 export function WoodenSpoonArt(props: { size?: number }): JSX.Element {
-  const h = () => props.size ?? 616;
-  const w = () => Math.round((h() * 80) / 560);
+  const h = () => props.size ?? 195;
+  const w = () => Math.round((h() * 80) / 180);
   return (
-    <svg viewBox="0 0 80 560" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
-      {/* Very long wooden handle extending far off the bottom of the screen */}
-      <rect x="33" y="72" width="14" height="486" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3" />
-      <line x1="38" y1="84" x2="38" y2="548" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+    <svg viewBox="0 0 80 180" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+      {/* Fixed-length wooden spoon handle */}
+      <rect x="33" y="72" width="14" height="104" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3" />
+      <line x1="38" y1="84" x2="38" y2="168" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
       {/* Spoon bowl at top */}
       <ellipse cx="40" cy="44" rx="26" ry="34" fill="#d97706" stroke="#451a03" stroke-width="3" />
       <ellipse cx="40" cy="44" rx="17" ry="24" fill="#b45309" opacity="0.55" />

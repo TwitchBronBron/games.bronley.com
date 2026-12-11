@@ -3630,7 +3630,7 @@ body,
 .pie-spoon-held {
   position: absolute;
   left: 50%;
-  bottom: -470px;
+  bottom: -36px;
   transform-origin: 50% 92%;
   pointer-events: none;
   z-index: 9;
