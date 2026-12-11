@@ -284,17 +284,64 @@ export function DecorItemArt(props: {
         );
       case 'snowflake':
         return (
-          <g
-            stroke={sil ? '#fef08a' : '#e0f2fe'}
-            stroke-width="4"
-            stroke-linecap="round"
-            stroke-dasharray={dash}
-            opacity={sil ? 0.7 : 1}
-          >
-            <line x1="32" y1="8" x2="32" y2="56" />
-            <line x1="11" y1="20" x2="53" y2="44" />
-            <line x1="53" y1="20" x2="11" y2="44" />
-            <circle cx="32" cy="32" r="5" fill={sil ? '#fef08a' : '#7dd3fc'} fill-opacity={fillOpacity} />
+          <g>
+            {/* Dark navy outline so snowflake pops against white trays and snowy roofs */}
+            {!sil && (
+              <g stroke="#0c4a6e" stroke-width="7" stroke-linecap="round">
+                <line x1="32" y1="8" x2="32" y2="56" />
+                <line x1="11" y1="20" x2="53" y2="44" />
+                <line x1="53" y1="20" x2="11" y2="44" />
+              </g>
+            )}
+            <g
+              stroke={sil ? '#38bdf8' : '#38bdf8'}
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-dasharray={dash}
+              opacity={sil ? 0.9 : 1}
+            >
+              <line x1="32" y1="8" x2="32" y2="56" />
+              <line x1="11" y1="20" x2="53" y2="44" />
+              <line x1="53" y1="20" x2="11" y2="44" />
+              <circle
+                cx="32"
+                cy="32"
+                r="6"
+                fill={sil ? '#fef08a' : '#0284c7'}
+                fill-opacity={fillOpacity}
+                stroke={sil ? '#fef08a' : '#0c4a6e'}
+                stroke-width="2"
+              />
+            </g>
+          </g>
+        );
+      case 'wreath':
+        return (
+          <g>
+            <circle
+              cx="32"
+              cy="33"
+              r="19"
+              fill="none"
+              stroke={sil ? '#fef08a' : '#14532d'}
+              stroke-width="11"
+              stroke-dasharray={dash}
+              stroke-opacity={sil ? 0.45 : 1}
+            />
+            {!sil && (
+              <>
+                <circle cx="32" cy="33" r="19" fill="none" stroke="#16a34a" stroke-width="7.5" />
+                {/* Red berries */}
+                <circle cx="15" cy="30" r="2.8" fill="#ef4444" />
+                <circle cx="49" cy="30" r="2.8" fill="#ef4444" />
+                <circle cx="22" cy="48" r="2.8" fill="#ef4444" />
+                <circle cx="42" cy="48" r="2.8" fill="#ef4444" />
+                {/* Top red bow */}
+                <path d="M 32 14 L 22 8 L 24 19 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+                <path d="M 32 14 L 42 8 L 40 19 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+                <circle cx="32" cy="14" r="3.5" fill="#dc2626" />
+              </>
+            )}
           </g>
         );
       case 'gingerbread':

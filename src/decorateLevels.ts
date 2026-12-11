@@ -12,7 +12,8 @@ export type TreeSlotShape =
   | 'snowflake'
   | 'gingerbread'
   | 'broken_ball'
-  | 'santa_ornament';
+  | 'santa_ornament'
+  | 'wreath';
 
 export type DecorateStageKind =
   | 'tree'
@@ -135,28 +136,28 @@ const TREE_PHASE_SLOTS: TreeSlot[][] = [
 
 const HOUSE_PHASE_SLOTS: TreeSlot[][] = [
   [
-    { id: 'h1a', shape: 'light_gold', label: 'Roof Light', x: 30, y: 34 },
-    { id: 'h1b', shape: 'light_red', label: 'Roof Light', x: 50, y: 22 },
-    { id: 'h1c', shape: 'light_blue', label: 'Roof Light', x: 70, y: 34 },
-    { id: 'h1d', shape: 'light_gold', label: 'Porch Light', x: 50, y: 46 },
+    { id: 'h1a', shape: 'light_gold', label: 'Roof Light', x: 22, y: 39 },
+    { id: 'h1b', shape: 'light_red', label: 'Roof Light', x: 38, y: 28 },
+    { id: 'h1c', shape: 'light_blue', label: 'Roof Light', x: 62, y: 28 },
+    { id: 'h1d', shape: 'light_gold', label: 'Roof Light', x: 78, y: 39 },
   ],
   [
-    { id: 'h2a', shape: 'star', label: 'Roof Star', x: 50, y: 10 },
-    { id: 'h2b', shape: 'bow', label: 'Door Bow', x: 50, y: 64 },
+    { id: 'h2a', shape: 'star', label: 'Roof Star', x: 50, y: 11 },
+    { id: 'h2b', shape: 'wreath', label: 'Door Wreath', x: 50, y: 70 },
     { id: 'h2c', shape: 'snowflake', label: 'Window Flake', x: 27, y: 58 },
     { id: 'h2d', shape: 'snowflake', label: 'Window Flake', x: 73, y: 58 },
   ],
   [
-    { id: 'h3a', shape: 'candy_cane', label: 'Porch Cane', x: 36, y: 76 },
-    { id: 'h3b', shape: 'candy_cane', label: 'Porch Cane', x: 64, y: 76 },
-    { id: 'h3c', shape: 'bell', label: 'Door Bell', x: 40, y: 56 },
-    { id: 'h3d', shape: 'bell', label: 'Door Bell', x: 60, y: 56 },
+    { id: 'h3a', shape: 'candy_cane', label: 'Porch Cane', x: 38, y: 78 },
+    { id: 'h3b', shape: 'candy_cane', label: 'Porch Cane', x: 62, y: 78 },
+    { id: 'h3c', shape: 'bell', label: 'Window Bell', x: 27, y: 48 },
+    { id: 'h3d', shape: 'bell', label: 'Window Bell', x: 73, y: 48 },
   ],
   [
-    { id: 'h4a', shape: 'ball_red', label: 'Garland Ball', x: 22, y: 44 },
-    { id: 'h4b', shape: 'ball_gold', label: 'Garland Ball', x: 78, y: 44 },
-    { id: 'h4c', shape: 'gingerbread', label: 'Porch Cookie', x: 24, y: 76 },
-    { id: 'h4d', shape: 'gingerbread', label: 'Porch Cookie', x: 76, y: 76 },
+    { id: 'h4a', shape: 'wreath', label: 'Roof Wreath', x: 37, y: 38 },
+    { id: 'h4b', shape: 'wreath', label: 'Roof Wreath', x: 63, y: 38 },
+    { id: 'h4c', shape: 'gingerbread', label: 'Porch Cookie', x: 24, y: 80 },
+    { id: 'h4d', shape: 'gingerbread', label: 'Porch Cookie', x: 76, y: 80 },
   ],
 ];
 
