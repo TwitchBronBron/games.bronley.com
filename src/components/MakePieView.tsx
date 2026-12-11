@@ -30,6 +30,7 @@ import {
   PIE_LATTICE_STRIPS,
   PieIngredientArt,
   PiePanArt,
+  RollDoughArt,
   WoodenSpoonArt,
 } from './PieArt';
 
@@ -76,10 +77,16 @@ export function MakePieView(): JSX.Element {
   const level = createMemo(() => getPieLevel(selectedPieLevelId()));
 
   // Normal baking state
-  const [bakePhase, setBakePhase] = createSignal<'ingredients' | 'stir' | 'top' | 'done'>('ingredients');
+  const [bakePhase, setBakePhase] = createSignal<'ingredients' | 'stir' | 'roll' | 'top' | 'done'>('ingredients');
   const [trayItems, setTrayItems] = createSignal<TrayIngredient[]>([]);
   const [addedIngredients, setAddedIngredients] = createSignal<PieIngredientId[]>([]);
   const [stirProgress, setStirProgress] = createSignal(0);
+  const [stirTrail, setStirTrail] = createSignal<Array<{ x: number; y: number }>>([]);
+  const [stirAngleDeg, setStirAngleDeg] = createSignal(0);
+  const [stirSpinDeg, setStirSpinDeg] = createSignal(0);
+  const [stirSpinning, setStirSpinning] = createSignal(false);
+  const [rollProgress, setRollProgress] = createSignal(0);
+  const [pinOffset, setPinOffset] = createSignal<{ x: number; y: number }>({ x: 0, y: 0 });
   const [wovenStrips, setWovenStrips] = createSignal<number[]>([]);
   const [highlightStripIdx, setHighlightStripIdx] = createSignal<number | null>(null);
   const [misses, setMisses] = createSignal(0);
@@ -99,13 +106,18 @@ export function MakePieView(): JSX.Element {
   const [spoonStrike, setSpoonStrike] = createSignal<{ angleDeg: number; liftPx: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
+  let rollEl: HTMLDivElement | undefined;
   let arenaEl: HTMLDivElement | undefined;
   let bossRaf: number | undefined;
+  let spinRaf: number | undefined;
   let finishTimer: number | undefined;
   let feedbackTimer: number | undefined;
   let spoonTimer: number | undefined;
   let lastStirPt: { x: number; y: number } | null = null;
+  let lastRollPt: { x: number; y: number } | null = null;
   let lastStirSoundAt = 0;
+  let lastRollSoundAt = 0;
+  let stirDir = 1;
   let nextForkId = 1;
 
   function showBriefFeedback(msg: string) {
@@ -301,6 +313,7 @@ export function MakePieView(): JSX.Element {
     const lvl = level();
     if (pieScreen() !== 'play') return;
     if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
+    if (spinRaf !== undefined) cancelAnimationFrame(spinRaf);
     clearTimeout(finishTimer);
     clearTimeout(feedbackTimer);
     clearTimeout(spoonTimer);
@@ -310,17 +323,31 @@ export function MakePieView(): JSX.Element {
     setFeedback(null);
     setActiveDrag(null);
     lastStirPt = null;
+    lastRollPt = null;
+    stirDir = 1;
 
     if (lvl.isBoss) {
       setBakePhase('done');
       setAddedIngredients([]);
       setStirProgress(100);
+      setStirTrail([]);
+      setStirAngleDeg(0);
+      setStirSpinDeg(0);
+      setStirSpinning(false);
+      setRollProgress(100);
+      setPinOffset({ x: 0, y: 0 });
       startForkBoss(lvl);
     } else {
       setBakePhase('ingredients');
       setTrayItems(buildTray(lvl));
       setAddedIngredients([]);
       setStirProgress(0);
+      setStirTrail([]);
+      setStirAngleDeg(0);
+      setStirSpinDeg(0);
+      setStirSpinning(false);
+      setRollProgress(0);
+      setPinOffset({ x: 0, y: 0 });
       setWovenStrips([]);
       setTakenSlices([]);
     }
@@ -351,8 +378,37 @@ export function MakePieView(): JSX.Element {
     }
   }
 
+  function recordStirPoint(clientX: number, clientY: number) {
+    if (!panEl) return;
+    const r = panEl.getBoundingClientRect();
+    let sx = ((clientX - r.left) / r.width) * 240;
+    let sy = ((clientY - r.top) / r.height) * 240;
+    const dx = sx - 120;
+    const dy = sy - 120;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 72) {
+      sx = 120 + (dx / dist) * 72;
+      sy = 120 + (dy / dist) * 72;
+    }
+    setStirTrail((prev) => {
+      if (prev.length > 0) {
+        const last = prev[prev.length - 1];
+        const a1 = Math.atan2(last.y - 120, last.x - 120);
+        const a2 = Math.atan2(sy - 120, sx - 120);
+        let dTheta = a2 - a1;
+        while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+        while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+        if (Math.abs(dTheta) > 0.01) {
+          stirDir = dTheta >= 0 ? 1 : -1;
+          setStirAngleDeg((deg) => deg + (dTheta * 180) / Math.PI);
+        }
+      }
+      return [...prev.slice(-27), { x: sx, y: sy }];
+    });
+  }
+
   function advanceStir(amount: number) {
-    if (bakePhase() !== 'stir') return;
+    if (bakePhase() !== 'stir' || stirSpinning()) return;
     const now = performance.now();
     if (now - lastStirSoundAt > 180) {
       lastStirSoundAt = now;
@@ -360,6 +416,49 @@ export function MakePieView(): JSX.Element {
     }
     const next = Math.min(100, stirProgress() + amount);
     setStirProgress(next);
+    if (next >= 100) {
+      sfx.snap();
+      setStirSpinning(true);
+      const startTime = performance.now();
+      const spinDuration = 560;
+      const startSpin = stirSpinDeg();
+      const startAngle = stirAngleDeg();
+      const spinStep = (nowMs: number) => {
+        if (pieScreen() !== 'play' || bakePhase() !== 'stir') return;
+        const t = Math.min(1, (nowMs - startTime) / spinDuration);
+        const eased = 1 - Math.pow(1 - t, 2);
+        const deltaDeg = stirDir * 360 * eased;
+        setStirSpinDeg(startSpin + deltaDeg);
+        setStirAngleDeg(startAngle + deltaDeg);
+        if (t < 1) {
+          spinRaf = requestAnimationFrame(spinStep);
+        } else {
+          setStirSpinning(false);
+          setBakePhase('roll');
+          setRollProgress(0);
+          setPinOffset({ x: 0, y: 0 });
+          showBriefFeedback('🥖 Roll out the dough!');
+        }
+      };
+      spinRaf = requestAnimationFrame(spinStep);
+    }
+  }
+
+  function advanceRoll(amount: number, clientX: number, clientY: number) {
+    if (bakePhase() !== 'roll') return;
+    if (rollEl) {
+      const r = rollEl.getBoundingClientRect();
+      const ox = Math.max(-18, Math.min(18, ((clientX - (r.left + r.width / 2)) / r.width) * 140));
+      const oy = Math.max(-52, Math.min(52, ((clientY - (r.top + r.height / 2)) / r.height) * 180));
+      setPinOffset({ x: ox, y: oy });
+    }
+    const now = performance.now();
+    if (now - lastRollSoundAt > 170) {
+      lastRollSoundAt = now;
+      sfx.whoosh();
+    }
+    const next = Math.min(100, rollProgress() + amount);
+    setRollProgress(next);
     if (next >= 100) {
       sfx.snap();
       setBakePhase('top');
@@ -580,7 +679,9 @@ export function MakePieView(): JSX.Element {
                     ? 'Add pie ingredients!'
                     : bakePhase() === 'stir'
                       ? 'Swirl to stir!'
-                      : 'Add the crust!'}
+                      : bakePhase() === 'roll'
+                        ? 'Roll the dough!'
+                        : 'Place the crust!'}
               </div>
             </div>
             <div class="decorate-progress-pill">
@@ -590,7 +691,9 @@ export function MakePieView(): JSX.Element {
                   ? `${addedIngredients().length}/${level().ingredients.length}`
                   : bakePhase() === 'stir'
                     ? `${Math.round(stirProgress())}%`
-                    : `${wovenStrips().length}/6`}
+                    : bakePhase() === 'roll'
+                      ? `${Math.round(rollProgress())}%`
+                      : `${wovenStrips().length}/6`}
             </div>
           </div>
 
@@ -599,41 +702,79 @@ export function MakePieView(): JSX.Element {
               <Show when={feedback()}>
                 <div class="pie-feedback-pill">{feedback()}</div>
               </Show>
-              <div
-                ref={panEl}
-                class={`pie-pan-box ${bakePhase() === 'stir' ? 'is-stirring' : ''} ${bakePhase() !== 'ingredients' ? 'is-zoomed' : ''}`}
-                onPointerDown={(e) => {
-                  if (bakePhase() === 'stir') {
-                    lastStirPt = { x: e.clientX, y: e.clientY };
-                    advanceStir(14);
-                  }
-                }}
-                onPointerMove={(e) => {
-                  if (bakePhase() !== 'stir') return;
-                  if (e.buttons === 0 && e.pointerType !== 'touch') return;
-                  if (!lastStirPt) {
-                    lastStirPt = { x: e.clientX, y: e.clientY };
-                    return;
-                  }
-                  const d = Math.hypot(e.clientX - lastStirPt.x, e.clientY - lastStirPt.y);
-                  if (d >= 8) {
-                    lastStirPt = { x: e.clientX, y: e.clientY };
-                    advanceStir(Math.min(12, d * 0.22));
-                  }
-                }}
-              >
-                <PiePanArt
-                  fillingColor={level().fillingColor}
-                  crustColor={level().crustColor}
-                  addedIngredients={addedIngredients()}
-                  stirProgress={stirProgress()}
-                  wovenStrips={wovenStrips()}
-                  highlightStripIdx={highlightStripIdx()}
-                  showLatticeGuides={bakePhase() === 'top'}
-                  baked={bakePhase() === 'done'}
-                  size={235}
-                />
-              </div>
+              <Show when={bakePhase() !== 'roll'}>
+                <div
+                  ref={panEl}
+                  class={`pie-pan-box ${bakePhase() === 'stir' ? 'is-stirring' : ''} ${bakePhase() !== 'ingredients' ? 'is-zoomed' : ''}`}
+                  onPointerDown={(e) => {
+                    if (bakePhase() === 'stir' && !stirSpinning()) {
+                      lastStirPt = { x: e.clientX, y: e.clientY };
+                      recordStirPoint(e.clientX, e.clientY);
+                      advanceStir(10);
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    if (bakePhase() !== 'stir' || stirSpinning()) return;
+                    if (e.buttons === 0 && e.pointerType !== 'touch') return;
+                    if (!lastStirPt) {
+                      lastStirPt = { x: e.clientX, y: e.clientY };
+                      recordStirPoint(e.clientX, e.clientY);
+                      return;
+                    }
+                    const d = Math.hypot(e.clientX - lastStirPt.x, e.clientY - lastStirPt.y);
+                    if (d >= 7) {
+                      lastStirPt = { x: e.clientX, y: e.clientY };
+                      recordStirPoint(e.clientX, e.clientY);
+                      advanceStir(Math.min(10, d * 0.2));
+                    }
+                  }}
+                >
+                  <PiePanArt
+                    fillingColor={level().fillingColor}
+                    crustColor={level().crustColor}
+                    addedIngredients={addedIngredients()}
+                    stirProgress={stirProgress()}
+                    stirTrail={stirTrail()}
+                    stirAngleDeg={stirAngleDeg()}
+                    stirSpinDeg={stirSpinDeg()}
+                    wovenStrips={wovenStrips()}
+                    highlightStripIdx={highlightStripIdx()}
+                    showLatticeGuides={bakePhase() === 'top'}
+                    baked={bakePhase() === 'done'}
+                    size={235}
+                  />
+                </div>
+              </Show>
+
+              <Show when={bakePhase() === 'roll'}>
+                <div
+                  ref={rollEl}
+                  class="pie-roll-box"
+                  onPointerDown={(e) => {
+                    lastRollPt = { x: e.clientX, y: e.clientY };
+                    advanceRoll(8, e.clientX, e.clientY);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.buttons === 0 && e.pointerType !== 'touch') return;
+                    if (!lastRollPt) {
+                      lastRollPt = { x: e.clientX, y: e.clientY };
+                      return;
+                    }
+                    const d = Math.hypot(e.clientX - lastRollPt.x, e.clientY - lastRollPt.y);
+                    if (d >= 8) {
+                      lastRollPt = { x: e.clientX, y: e.clientY };
+                      advanceRoll(Math.min(11, d * 0.22), e.clientX, e.clientY);
+                    }
+                  }}
+                >
+                  <RollDoughArt
+                    crustColor={level().crustColor}
+                    rollProgress={rollProgress()}
+                    pinOffset={pinOffset()}
+                    size={260}
+                  />
+                </div>
+              </Show>
 
               <Show when={bakePhase() === 'ingredients'}>
                 <For each={remainingTray()}>
@@ -698,7 +839,9 @@ export function MakePieView(): JSX.Element {
                 ? 'Drag or tap pie ingredients!'
                 : bakePhase() === 'stir'
                   ? 'Swirl in circles to stir!'
-                  : `Drag crust strips onto the pie (${wovenStrips().length}/6)!`}
+                  : bakePhase() === 'roll'
+                    ? 'Swipe back & forth to roll dough!'
+                    : `Drag crust strips onto the pie (${wovenStrips().length}/6)!`}
             </div>
           </Show>
 

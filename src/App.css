@@ -3513,6 +3513,13 @@ body,
   cursor: grab;
 }
 
+.pie-roll-box {
+  position: relative;
+  touch-action: none;
+  cursor: ns-resize;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+}
+
 .pie-feedback-pill {
   position: absolute;
   top: 8px;

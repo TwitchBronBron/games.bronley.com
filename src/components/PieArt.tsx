@@ -177,6 +177,9 @@ export function PiePanArt(props: {
   crustColor: string;
   addedIngredients: PieIngredientId[];
   stirProgress: number;
+  stirTrail?: Array<{ x: number; y: number }>;
+  stirAngleDeg?: number;
+  stirSpinDeg?: number;
   wovenStrips?: number[];
   highlightStripIdx?: number | null;
   showLatticeGuides?: boolean;
@@ -209,17 +212,18 @@ export function PiePanArt(props: {
           opacity={props.baked ? 1 : fillOpacity()}
         />
       </Show>
-      {/* Stirring swirl */}
-      <Show when={props.stirProgress > 8 && !props.baked}>
-        <path
-          d="M 120 120 Q 146 95 156 122 Q 154 162 114 160 Q 74 150 86 106 Q 106 72 150 84"
+      {/* Stirring swirl following player's finger trail */}
+      <Show when={(props.stirTrail?.length ?? 0) >= 2 && !props.baked}>
+        <polyline
+          points={(props.stirTrail ?? []).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
           fill="none"
           stroke="#ffffff"
-          stroke-width="6"
+          stroke-width="8"
           stroke-linecap="round"
-          opacity={0.35 + (props.stirProgress / 100) * 0.4}
+          stroke-linejoin="round"
+          opacity={0.45 + (props.stirProgress / 100) * 0.35}
           style={{
-            transform: `rotate(${props.stirProgress * 7.2}deg)`,
+            transform: `rotate(${props.stirSpinDeg ?? 0}deg)`,
             'transform-origin': '120px 120px',
           }}
         />
@@ -228,7 +232,7 @@ export function PiePanArt(props: {
       <Show when={!props.baked}>
         <For each={props.addedIngredients.slice(-6)}>
           {(ing, idx) => {
-            const angle = idx() * 1.15 + (props.stirProgress * 0.08);
+            const angle = idx() * 1.15 + ((props.stirAngleDeg ?? props.stirProgress * 7.2) * Math.PI) / 180;
             const r = 34 + (idx() % 2) * 18;
             const x = 120 + Math.cos(angle) * r - 18;
             const y = 120 + Math.sin(angle) * r - 18;
@@ -361,6 +365,59 @@ export function ForkAttackerArt(props: {
         )}
       </svg>
     </div>
+  );
+}
+
+export function RollDoughArt(props: {
+  crustColor: string;
+  rollProgress: number;
+  pinOffset: { x: number; y: number };
+  size?: number;
+}): JSX.Element {
+  const s = () => props.size ?? 260;
+  const p = () => Math.max(0, Math.min(100, props.rollProgress)) / 100;
+  const rx = () => 38 + p() * 54;
+  const ry = () => 34 + p() * 44;
+
+  return (
+    <svg viewBox="0 0 240 240" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      {/* Wooden pastry board */}
+      <rect x="14" y="24" width="212" height="192" rx="22" fill="#b45309" stroke="#78350f" stroke-width="4" />
+      <rect x="22" y="32" width="196" height="176" rx="16" fill="#d97706" opacity="0.55" />
+      {/* Dough ball flattening into a sheet */}
+      <ellipse
+        cx="120"
+        cy="124"
+        rx={rx()}
+        ry={ry()}
+        fill="#fde68a"
+        stroke={props.crustColor}
+        stroke-width="4"
+      />
+      <ellipse
+        cx="112"
+        cy="114"
+        rx={rx() * 0.65}
+        ry={ry() * 0.55}
+        fill="#fef9c3"
+        opacity="0.55"
+      />
+      {/* Faint cut lines once nearly rolled */}
+      <Show when={p() >= 0.65}>
+        <g stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 5" opacity={(p() - 0.65) * 2.5}>
+          <line x1={120 - rx() * 0.72} y1="104" x2={120 + rx() * 0.72} y2="104" />
+          <line x1={120 - rx() * 0.72} y1="124" x2={120 + rx() * 0.72} y2="124" />
+          <line x1={120 - rx() * 0.72} y1="144" x2={120 + rx() * 0.72} y2="144" />
+        </g>
+      </Show>
+      {/* Rolling pin */}
+      <g transform={`translate(${props.pinOffset.x}, ${props.pinOffset.y})`}>
+        <rect x="34" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
+        <rect x="182" y="109" width="24" height="12" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2" />
+        <rect x="54" y="99" width="132" height="32" rx="10" fill="#f59e0b" stroke="#78350f" stroke-width="3" />
+        <line x1="64" y1="108" x2="176" y2="108" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+      </g>
+    </svg>
   );
 }
 
