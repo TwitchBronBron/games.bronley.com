@@ -150,11 +150,20 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
   );
 }
 
-export function CrustStripArt(props: { crustColor: string; width?: number }): JSX.Element {
-  const w = () => props.width ?? 148;
-  const h = () => Math.round((w() * 20) / 148);
-  return (
-    <svg viewBox="0 0 148 20" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+export function CrustStripArt(props: {
+  crustColor: string;
+  width?: number;
+  vertical?: boolean;
+}): JSX.Element {
+  const len = () => props.width ?? 148;
+  const thick = () => Math.round((len() * 20) / 148);
+  return props.vertical ? (
+    <svg viewBox="0 0 20 148" width={thick()} height={len()} style={{ display: 'block', overflow: 'visible' }}>
+      <rect x="3" y="2" width="14" height="144" rx="7" fill={props.crustColor} stroke="#78350f" stroke-width="2.2" />
+      <line x1="8" y1="12" x2="8" y2="136" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" opacity="0.55" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 148 20" width={len()} height={thick()} style={{ display: 'block', overflow: 'visible' }}>
       <rect x="2" y="3" width="144" height="14" rx="7" fill={props.crustColor} stroke="#78350f" stroke-width="2.2" />
       <line x1="12" y1="8" x2="136" y2="8" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" opacity="0.55" />
     </svg>
@@ -186,7 +195,9 @@ export function PiePanArt(props: {
   size?: number;
 }): JSX.Element {
   const s = () => props.size ?? 240;
-  const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (props.stirProgress / 100) * 0.35);
+  const fillOpacity = () => Math.min(1, 0.22 + props.addedIngredients.length * 0.14 + (Math.min(100, props.stirProgress) / 100) * 0.45);
+  const darkOverlayOpacity = () =>
+    props.stirProgress > 115 ? Math.min(0.55, ((props.stirProgress - 115) / 35) * 0.55) : 0;
   const eaten = () => props.takenSlices ?? [];
   const wovenSet = () => props.wovenStrips ?? [];
 
@@ -209,6 +220,9 @@ export function PiePanArt(props: {
           fill={props.fillingColor}
           opacity={props.baked ? 1 : fillOpacity()}
         />
+        <Show when={darkOverlayOpacity() > 0}>
+          <circle cx="120" cy="120" r="80" fill="#1e1b18" opacity={darkOverlayOpacity()} />
+        </Show>
       </Show>
       {/* Stirring swirl following player's finger trail */}
       <Show when={(props.stirTrail?.length ?? 0) >= 2 && !props.baked}>

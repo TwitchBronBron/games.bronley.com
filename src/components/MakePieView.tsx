@@ -109,6 +109,7 @@ export function MakePieView(): JSX.Element {
   const [activeDrag, setActiveDrag] = createSignal<{
     uid: string;
     id: PieIngredientId;
+    stripOrientation?: 'h' | 'v';
     pointerId: number;
     x: number;
     y: number;
@@ -542,8 +543,51 @@ export function MakePieView(): JSX.Element {
           setStirAngleDeg((deg) => deg + (dTheta * 180) / Math.PI);
         }
       }
-      return [...prev.slice(-27), { x: sx, y: sy }];
+      return [...prev.slice(-44), { x: sx, y: sy }];
     });
+  }
+
+  function finishStirPhase() {
+    if (bakePhase() !== 'stir' || stirSpinning()) return;
+    const prog = stirProgress();
+    if (prog < 85) {
+      sfx.yuck();
+      setMisses((m) => m + 1);
+      showBriefFeedback('Too light! Stirred too little!');
+    } else if (prog > 120) {
+      sfx.yuck();
+      setMisses((m) => m + 1);
+      showBriefFeedback('Too dark! Over-stirred!');
+    } else {
+      sfx.snap();
+      showBriefFeedback('✨ Just right!');
+    }
+
+    setStirSpinning(true);
+    const startTime = performance.now();
+    const spinDuration = 1100;
+    const startSpin = stirSpinDeg();
+    const startAngle = stirAngleDeg();
+    const spinStep = (nowMs: number) => {
+      if (pieScreen() !== 'play' || bakePhase() !== 'stir') return;
+      const t = Math.min(1, (nowMs - startTime) / spinDuration);
+      const eased = 1 - Math.pow(1 - t, 2);
+      // Spin 2.5 full rotations in the user's stir direction
+      const deltaDeg = stirDir * 900 * eased;
+      setStirSpinDeg(startSpin + deltaDeg);
+      setStirAngleDeg(startAngle + deltaDeg);
+      if (t < 1) {
+        spinRaf = requestAnimationFrame(spinStep);
+      } else {
+        setStirSpinning(false);
+        setStirTrail([]);
+        setBakePhase('roll');
+        setRollProgress(0);
+        setPinOffset({ x: 0, y: 0 });
+        showBriefFeedback('🥖 Roll out the dough!');
+      }
+    };
+    spinRaf = requestAnimationFrame(spinStep);
   }
 
   function advanceStir(amount: number) {
@@ -553,34 +597,17 @@ export function MakePieView(): JSX.Element {
       lastStirSoundAt = now;
       sfx.whoosh();
     }
-    const next = Math.min(100, stirProgress() + amount);
+    const prev = stirProgress();
+    const next = Math.min(145, prev + amount);
     setStirProgress(next);
-    if (next >= 100) {
-      sfx.snap();
-      setStirSpinning(true);
-      const startTime = performance.now();
-      const spinDuration = 560;
-      const startSpin = stirSpinDeg();
-      const startAngle = stirAngleDeg();
-      const spinStep = (nowMs: number) => {
-        if (pieScreen() !== 'play' || bakePhase() !== 'stir') return;
-        const t = Math.min(1, (nowMs - startTime) / spinDuration);
-        const eased = 1 - Math.pow(1 - t, 2);
-        const deltaDeg = stirDir * 360 * eased;
-        setStirSpinDeg(startSpin + deltaDeg);
-        setStirAngleDeg(startAngle + deltaDeg);
-        if (t < 1) {
-          spinRaf = requestAnimationFrame(spinStep);
-        } else {
-          setStirSpinning(false);
-          setStirTrail([]);
-          setBakePhase('roll');
-          setRollProgress(0);
-          setPinOffset({ x: 0, y: 0 });
-          showBriefFeedback('🥖 Roll out the dough!');
-        }
-      };
-      spinRaf = requestAnimationFrame(spinStep);
+    if (prev < 85 && next >= 85) {
+      sfx.pop();
+      showBriefFeedback('✨ Looking good! Lift finger when ready!');
+    } else if (prev <= 120 && next > 120) {
+      showBriefFeedback('⚠️ Too dark! Stop stirring!');
+    }
+    if (next >= 145) {
+      finishStirPhase();
     }
   }
 
@@ -615,7 +642,11 @@ export function MakePieView(): JSX.Element {
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
-  function findClosestUnwovenStrip(clientX: number, clientY: number): number | null {
+  function findClosestUnwovenStrip(
+    clientX: number,
+    clientY: number,
+    orientation?: 'h' | 'v'
+  ): number | null {
     if (!panEl) return null;
     const r = panEl.getBoundingClientRect();
     const cx = r.left + r.width / 2;
@@ -628,6 +659,8 @@ export function MakePieView(): JSX.Element {
     let bestDist = Infinity;
     for (let i = 0; i < PIE_LATTICE_STRIPS.length; i++) {
       if (woven.includes(i)) continue;
+      if (orientation === 'h' && i >= 3) continue;
+      if (orientation === 'v' && i < 3) continue;
       const s = PIE_LATTICE_STRIPS[i];
       const d = distToSegment(svgX, svgY, s.x1, s.y1, s.x2, s.y2);
       if (d < bestDist) {
@@ -709,13 +742,17 @@ export function MakePieView(): JSX.Element {
       if (!drag || drag.pointerId !== e.pointerId) return;
       setActiveDrag({ ...drag, x: e.clientX, y: e.clientY });
       if (drag.id === 'crust' && bakePhase() === 'top') {
-        setHighlightStripIdx(findClosestUnwovenStrip(e.clientX, e.clientY - 46));
+        setHighlightStripIdx(findClosestUnwovenStrip(e.clientX, e.clientY - 46, drag.stripOrientation));
       }
     };
     const onUp = (e: PointerEvent) => {
       if (bakePhase() === 'stir' && !stirSpinning()) {
-        setStirTrail([]);
-        lastStirPt = null;
+        if (stirProgress() >= 85) {
+          finishStirPhase();
+        } else {
+          setStirTrail([]);
+          lastStirPt = null;
+        }
       }
       const drag = activeDrag();
       if (!drag || drag.pointerId !== e.pointerId) return;
@@ -729,7 +766,7 @@ export function MakePieView(): JSX.Element {
       const cy = r.top + r.height / 2;
       if (Math.hypot(dropX - cx, dropY - cy) <= r.width * 0.62) {
         if (drag.id === 'crust' && bakePhase() === 'top') {
-          const stripIdx = findClosestUnwovenStrip(dropX, dropY);
+          const stripIdx = findClosestUnwovenStrip(dropX, dropY, drag.stripOrientation);
           if (stripIdx !== null) placeLatticeStrip(stripIdx);
         } else {
           tryAddIngredient(drag.uid, drag.id);
@@ -868,7 +905,7 @@ export function MakePieView(): JSX.Element {
                     if (bakePhase() === 'stir' && !stirSpinning()) {
                       lastStirPt = { x: e.clientX, y: e.clientY };
                       recordStirPoint(e.clientX, e.clientY);
-                      advanceStir(10);
+                      advanceStir(5);
                     }
                   }}
                   onPointerMove={(e) => {
@@ -883,7 +920,7 @@ export function MakePieView(): JSX.Element {
                     if (d >= 7) {
                       lastStirPt = { x: e.clientX, y: e.clientY };
                       recordStirPoint(e.clientX, e.clientY);
-                      advanceStir(Math.min(10, d * 0.2));
+                      advanceStir(Math.min(4.5, d * 0.085));
                     }
                   }}
                 >
@@ -962,10 +999,11 @@ export function MakePieView(): JSX.Element {
               </Show>
 
               <Show when={bakePhase() === 'top'}>
-                <For each={Array.from({ length: Math.max(0, 6 - wovenStrips().length) }, (_, i) => i)}>
-                  {(idx) => {
-                    const spot = COUNTER_SPOTS[idx % COUNTER_SPOTS.length];
-                    const uid = `crust-${idx}`;
+                <For each={[0, 1, 2, 3, 4, 5].filter((i) => !wovenStrips().includes(i))}>
+                  {(stripIdx) => {
+                    const spot = COUNTER_SPOTS[stripIdx % COUNTER_SPOTS.length];
+                    const uid = `crust-${stripIdx}`;
+                    const isVertical = stripIdx >= 3;
                     return (
                       <button
                         type="button"
@@ -976,15 +1014,16 @@ export function MakePieView(): JSX.Element {
                           setActiveDrag({
                             uid,
                             id: 'crust',
+                            stripOrientation: isVertical ? 'v' : 'h',
                             pointerId: e.pointerId,
                             x: e.clientX,
                             y: e.clientY,
                           });
                         }}
-                        aria-label="Crust Strip"
+                        aria-label={isVertical ? 'Vertical Crust Strip' : 'Horizontal Crust Strip'}
                       >
-                        <CrustStripArt crustColor={level().crustColor} width={118} />
-                        <span class="pie-tray-label">Crust Strip</span>
+                        <CrustStripArt crustColor={level().crustColor} width={108} vertical={isVertical} />
+                        <span class="pie-tray-label">{isVertical ? 'Vertical' : 'Horizontal'}</span>
                       </button>
                     );
                   }}
@@ -1081,7 +1120,11 @@ export function MakePieView(): JSX.Element {
                 }}
               >
                 {drag().id === 'crust' ? (
-                  <CrustStripArt crustColor={level().crustColor} width={152} />
+                  <CrustStripArt
+                    crustColor={level().crustColor}
+                    width={152}
+                    vertical={drag().stripOrientation === 'v'}
+                  />
                 ) : (
                   <PieIngredientArt id={drag().id} size={128} />
                 )}
