@@ -133,13 +133,19 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
       )}
       {props.id === 'garlic' && (
         <g>
-          <path d="M32 10 L29 20 C19 25 14 37 16 48 C18 54 25 56 32 56 C39 56 46 54 48 48 C50 37 45 25 35 20 Z" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" />
+          {/* Distinct lobed garlic bulb + stink lines */}
+          <path d="M32 10 L29 22 C17 26 12 39 15 50 C18 56 26 56 32 54 C38 56 46 56 49 50 C52 39 47 26 35 22 Z" fill="#f8fafc" stroke="#475569" stroke-width="2.6" />
+          <path d="M26 24 Q22 40 26 54 M38 24 Q42 40 38 54" fill="none" stroke="#94a3b8" stroke-width="2.2" />
+          <path d="M12 18 Q9 12 13 8 M52 18 Q55 12 51 8" fill="none" stroke="#84cc16" stroke-width="2.4" stroke-linecap="round" />
         </g>
       )}
       {props.id === 'onion' && (
         <g>
-          <circle cx="32" cy="38" r="17" fill="#a855f7" stroke="#581c87" stroke-width="2.5" />
-          <path d="M32 21 L32 10" stroke="#84cc16" stroke-width="3" stroke-linecap="round" />
+          {/* Red/purple onion with papery stripes, roots & green sprout */}
+          <path d="M32 16 C18 22 14 38 20 49 C25 55 39 55 44 49 C50 38 46 22 32 16 Z" fill="#9333ea" stroke="#4c1d95" stroke-width="2.6" />
+          <path d="M26 22 Q22 36 27 50 M38 22 Q42 36 37 50" fill="none" stroke="#e9d5ff" stroke-width="2" opacity="0.75" />
+          <path d="M32 16 L30 7 M32 16 L36 8" stroke="#65a30d" stroke-width="3" stroke-linecap="round" />
+          <path d="M28 53 L26 58 M32 54 L32 59 M36 53 L38 58" stroke="#a16207" stroke-width="2" stroke-linecap="round" />
         </g>
       )}
     </svg>
@@ -151,6 +157,8 @@ export function PiePanArt(props: {
   crustColor: string;
   addedIngredients: PieIngredientId[];
   stirProgress: number;
+  latticeCount?: number;
+  showLatticeGuides?: boolean;
   baked?: boolean;
   bitesTaken?: number;
   size?: number;
@@ -158,6 +166,14 @@ export function PiePanArt(props: {
   const s = () => props.size ?? 240;
   const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (props.stirProgress / 100) * 0.35);
   const bites = () => props.bitesTaken ?? 0;
+  const LATTICE_STRIPS = [
+    { x1: 56, y1: 90, x2: 184, y2: 90 },
+    { x1: 48, y1: 120, x2: 192, y2: 120 },
+    { x1: 56, y1: 150, x2: 184, y2: 150 },
+    { x1: 90, y1: 56, x2: 90, y2: 184 },
+    { x1: 120, y1: 48, x2: 120, y2: 192 },
+    { x1: 150, y1: 56, x2: 150, y2: 184 },
+  ];
 
   return (
     <svg viewBox="0 0 240 240" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
@@ -209,6 +225,29 @@ export function PiePanArt(props: {
             );
           }}
         </For>
+      </Show>
+      {/* Interactive lattice crust guides + woven strips */}
+      <Show when={props.showLatticeGuides && !props.baked}>
+        <g>
+          <For each={LATTICE_STRIPS}>
+            {(line, idx) => {
+              const woven = () => idx() < (props.latticeCount ?? 0);
+              return (
+                <line
+                  x1={line.x1}
+                  y1={line.y1}
+                  x2={line.x2}
+                  y2={line.y2}
+                  stroke={woven() ? props.crustColor : '#fef08a'}
+                  stroke-width={woven() ? 11 : 5}
+                  stroke-dasharray={woven() ? undefined : '8 6'}
+                  stroke-linecap="round"
+                  opacity={woven() ? 0.95 : 0.75}
+                />
+              );
+            }}
+          </For>
+        </g>
       </Show>
       {/* Baked golden lattice / cream finish */}
       <Show when={props.baked}>

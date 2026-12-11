@@ -61,6 +61,7 @@ export function MakePieView(): JSX.Element {
   const [trayItems, setTrayItems] = createSignal<TrayIngredient[]>([]);
   const [addedIngredients, setAddedIngredients] = createSignal<PieIngredientId[]>([]);
   const [stirProgress, setStirProgress] = createSignal(0);
+  const [latticeCount, setLatticeCount] = createSignal(0);
   const [misses, setMisses] = createSignal(0);
   const [feedback, setFeedback] = createSignal<string | null>(null);
   const [activeDrag, setActiveDrag] = createSignal<{
@@ -214,6 +215,7 @@ export function MakePieView(): JSX.Element {
       setTrayItems(buildTray(lvl));
       setAddedIngredients([]);
       setStirProgress(0);
+      setLatticeCount(0);
       setBitesTaken(0);
     }
   });
@@ -255,18 +257,28 @@ export function MakePieView(): JSX.Element {
     if (next >= 100) {
       sfx.snap();
       setBakePhase('top');
-      showBriefFeedback('🥧 Add the crust!');
+      setLatticeCount(0);
+      showBriefFeedback('🥧 Swipe across to weave crust!');
     }
   }
 
-  function finishTopCrust() {
+  let lastLatticeSoundAt = 0;
+  function advanceLattice() {
     if (bakePhase() !== 'top') return;
-    sfx.snap();
-    setBakePhase('done');
-    const finalMisses = misses();
-    finishTimer = window.setTimeout(() => {
-      completePieLevel(finalMisses);
-    }, 320);
+    const now = performance.now();
+    if (now - lastLatticeSoundAt < 140) return;
+    lastLatticeSoundAt = now;
+    const next = Math.min(6, latticeCount() + 1);
+    setLatticeCount(next);
+    sfx.pop();
+    if (next >= 6) {
+      sfx.snap();
+      setBakePhase('done');
+      const finalMisses = misses();
+      finishTimer = window.setTimeout(() => {
+        completePieLevel(finalMisses);
+      }, 320);
+    }
   }
 
   function swatFork(uid: number) {
@@ -406,7 +418,7 @@ export function MakePieView(): JSX.Element {
                   ? `${addedIngredients().length}/${level().ingredients.length}`
                   : bakePhase() === 'stir'
                     ? `${Math.round(stirProgress())}%`
-                    : 'Bake!'}
+                    : `${latticeCount()}/6`}
             </div>
           </div>
 
@@ -417,26 +429,30 @@ export function MakePieView(): JSX.Element {
               </Show>
               <div
                 ref={panEl}
-                class={`pie-pan-box ${bakePhase() === 'stir' ? 'is-stirring' : ''}`}
+                class={`pie-pan-box ${bakePhase() === 'stir' || bakePhase() === 'top' ? 'is-stirring' : ''}`}
                 onPointerDown={(e) => {
                   if (bakePhase() === 'stir') {
                     lastStirPt = { x: e.clientX, y: e.clientY };
                     advanceStir(14);
                   } else if (bakePhase() === 'top') {
-                    finishTopCrust();
+                    lastStirPt = { x: e.clientX, y: e.clientY };
+                    advanceLattice();
                   }
                 }}
                 onPointerMove={(e) => {
-                  if (bakePhase() !== 'stir') return;
+                  if (bakePhase() !== 'stir' && bakePhase() !== 'top') return;
                   if (e.buttons === 0 && e.pointerType !== 'touch') return;
                   if (!lastStirPt) {
                     lastStirPt = { x: e.clientX, y: e.clientY };
                     return;
                   }
                   const d = Math.hypot(e.clientX - lastStirPt.x, e.clientY - lastStirPt.y);
-                  if (d >= 8) {
+                  if (bakePhase() === 'stir' && d >= 8) {
                     lastStirPt = { x: e.clientX, y: e.clientY };
                     advanceStir(Math.min(12, d * 0.22));
+                  } else if (bakePhase() === 'top' && d >= 28) {
+                    lastStirPt = { x: e.clientX, y: e.clientY };
+                    advanceLattice();
                   }
                 }}
               >
@@ -445,6 +461,8 @@ export function MakePieView(): JSX.Element {
                   crustColor={level().crustColor}
                   addedIngredients={addedIngredients()}
                   stirProgress={stirProgress()}
+                  latticeCount={latticeCount()}
+                  showLatticeGuides={bakePhase() === 'top'}
                   baked={bakePhase() === 'done'}
                   size={250}
                 />
@@ -457,7 +475,7 @@ export function MakePieView(): JSX.Element {
                   {(item) => (
                     <button
                       type="button"
-                      class={`decorate-tray-item ${activeDrag()?.uid === item.uid ? 'decorate-tray-item--hidden' : ''}`}
+                      class={`decorate-tray-item pie-tray-item-btn ${activeDrag()?.uid === item.uid ? 'decorate-tray-item--hidden' : ''}`}
                       onPointerDown={(e) => {
                         e.preventDefault();
                         setActiveDrag({
@@ -471,7 +489,8 @@ export function MakePieView(): JSX.Element {
                       onClick={() => tryAddIngredient(item.uid, item.id)}
                       aria-label={PIE_INGREDIENT_LABELS[item.id]}
                     >
-                      <PieIngredientArt id={item.id} size={58} />
+                      <PieIngredientArt id={item.id} size={54} />
+                      <span class="pie-tray-label">{PIE_INGREDIENT_LABELS[item.id]}</span>
                     </button>
                   )}
                 </For>
@@ -480,10 +499,9 @@ export function MakePieView(): JSX.Element {
                 <div class="pie-tray-action-text">🌀 Swirl your finger in the pie to mix!</div>
               </Show>
               <Show when={bakePhase() === 'top'}>
-                <button type="button" class="pie-finish-crust-btn" onClick={finishTopCrust}>
-                  <PieIngredientArt id="crust" size={50} />
-                  <span>Add {level().toppingLabel}!</span>
-                </button>
+                <div class="pie-tray-action-text">
+                  🥧 Swipe or tap the pie to weave {level().toppingLabel} ({latticeCount()}/6)!
+                </div>
               </Show>
             </div>
           </Show>

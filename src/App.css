@@ -3584,6 +3584,18 @@ body,
   line-height: 1;
 }
 
+.pie-tray-item-btn {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pie-tray-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #334155;
+  line-height: 1;
+}
+
 /* Bystander animals reacting to stinky garment */
 .sock-bystander {
   position: absolute;
