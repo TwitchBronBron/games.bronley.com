@@ -24,6 +24,7 @@ import {
   feedScreen,
   sockScreen,
   decorateScreen,
+  pieScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
@@ -34,6 +35,7 @@ import {
   selectedFeedLevelId,
   selectedSockLevelId,
   selectedDecorateLevelId,
+  selectedPieLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -49,6 +51,7 @@ import {
   startFeedLevel,
   startSockLevel,
   startDecorateLevel,
+  startPieLevel,
   startShapeLevel,
   backToOrderLevels,
   backToFeedLevels,
@@ -56,6 +59,8 @@ import {
   backToSockWorlds,
   backToDecorateLevels,
   backToDecorateWorlds,
+  backToPieLevels,
+  backToPieWorlds,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -67,6 +72,7 @@ import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
 import { FEED_LEVELS, getFeedLevel } from './feedLevels';
 import { getSockLevel, SOCK_LEVELS } from './sockLevels';
 import { DECORATE_LEVELS, DECORATE_WORLDS, getDecorateLevel } from './decorateLevels';
+import { getPieLevel, PIE_LEVELS, PIE_WORLDS } from './pieLevels';
 import { BackIcon, LevelCompleteModal } from './components/LevelCompleteModal';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
@@ -76,11 +82,14 @@ import { StinkySockTileArt } from './components/SockArt';
 import { StinkySockView } from './components/StinkySockView';
 import { DecorateTileArt } from './components/DecorateArt';
 import { DecorateView } from './components/DecorateView';
+import { MakePieTileArt } from './components/PieArt';
+import { MakePieView } from './components/MakePieView';
 import BubblePopScene from './scenes/BubblePopScene';
 import MemoryOrderScene from './scenes/MemoryOrderScene';
 import FeedAnimalsScene from './scenes/FeedAnimalsScene';
 import StinkySockScene from './scenes/StinkySockScene';
 import DecorateScene from './scenes/DecorateScene';
+import MakePieScene from './scenes/MakePieScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import { installUiClickSfx } from './sfx';
@@ -93,6 +102,7 @@ const VALID_GAMES = new Set<string>([
   SceneName.FeedAnimalsScene,
   SceneName.StinkySockScene,
   SceneName.DecorateScene,
+  SceneName.MakePieScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -366,7 +376,8 @@ export default function App() {
       (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
       (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
       (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
-      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play'));
+      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play') ||
+      (activeScene() === SceneName.MakePieScene && pieScreen() === 'play'));
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -406,6 +417,7 @@ export default function App() {
     game.scene.add(SceneName.FeedAnimalsScene, FeedAnimalsScene);
     game.scene.add(SceneName.StinkySockScene, StinkySockScene);
     game.scene.add(SceneName.DecorateScene, DecorateScene);
+    game.scene.add(SceneName.MakePieScene, MakePieScene);
 
     phaserGame = game;
     registerGame(game);
@@ -584,6 +596,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Decorate!</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--pie"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.MakePieScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'pie',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <MakePieTileArt />
+              </div>
+              <span class="game-card__label">Make Pies!</span>
+            </button>
           </section>
 
 
@@ -630,7 +663,8 @@ export default function App() {
             (activeScene() === SceneName.MemoryOrderScene && orderScreen() === 'play') ||
             (activeScene() === SceneName.FeedAnimalsScene && feedScreen() === 'play') ||
             (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
-            (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play');
+            (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play') ||
+            (activeScene() === SceneName.MakePieScene && pieScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -649,6 +683,8 @@ export default function App() {
                         backToSockWorlds();
                       } else if (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels') {
                         backToDecorateWorlds();
+                      } else if (activeScene() === SceneName.MakePieScene && pieScreen() === 'levels') {
+                        backToPieWorlds();
                       } else {
                         launchScene(SceneName.TitleScene);
                       }
@@ -659,7 +695,8 @@ export default function App() {
                       {(activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') ||
                       (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels') ||
                       (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels') ||
-                      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels')
+                      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels') ||
+                      (activeScene() === SceneName.MakePieScene && pieScreen() === 'levels')
                         ? 'Worlds'
                         : 'Games'}
                     </span>
@@ -746,6 +783,7 @@ export default function App() {
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const isSock = () => activeScene() === SceneName.StinkySockScene;
           const isDecorate = () => activeScene() === SceneName.DecorateScene;
+          const isPie = () => activeScene() === SceneName.MakePieScene;
           const currentId = () =>
             isBubble()
               ? selectedBubbleLevelId()
@@ -757,7 +795,9 @@ export default function App() {
                     ? selectedSockLevelId()
                     : isDecorate()
                       ? selectedDecorateLevelId()
-                      : selectedLevelId();
+                      : isPie()
+                        ? selectedPieLevelId()
+                        : selectedLevelId();
           const maxId = () =>
             isBubble()
               ? BUBBLE_LEVELS.length
@@ -769,7 +809,9 @@ export default function App() {
                     ? SOCK_LEVELS.length
                     : isDecorate()
                       ? DECORATE_LEVELS.length
-                      : SHAPE_LEVELS.length;
+                      : isPie()
+                        ? PIE_LEVELS.length
+                        : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
@@ -791,6 +833,10 @@ export default function App() {
               const l = getDecorateLevel(currentId());
               return `${l.levelNumber} · ${l.title}`;
             }
+            if (isPie()) {
+              const l = getPieLevel(currentId());
+              return `${l.worldId}-${l.levelNumber} · ${l.title}`;
+            }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
           };
@@ -802,6 +848,7 @@ export default function App() {
             else if (isFeed()) startFeedLevel(next);
             else if (isSock()) startSockLevel(next);
             else if (isDecorate()) startDecorateLevel(next);
+            else if (isPie()) startPieLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -838,6 +885,7 @@ export default function App() {
           const isFeed = () => activeScene() === SceneName.FeedAnimalsScene;
           const isSock = () => activeScene() === SceneName.StinkySockScene;
           const isDecorate = () => activeScene() === SceneName.DecorateScene;
+          const isPie = () => activeScene() === SceneName.MakePieScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
@@ -846,6 +894,7 @@ export default function App() {
           const fLevel = () => getFeedLevel(selectedFeedLevelId());
           const kLevel = () => getSockLevel(selectedSockLevelId());
           const dLevel = () => getDecorateLevel(selectedDecorateLevelId());
+          const pLevel = () => getPieLevel(selectedPieLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -868,7 +917,9 @@ export default function App() {
                             ? `🧦 Stinky Sock`
                             : isDecorate()
                               ? `🎄 Decorate!`
-                              : `${sWorld().emoji} ${sWorld().name}`}
+                              : isPie()
+                                ? `🥧 Make Pies!`
+                                : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
@@ -881,7 +932,9 @@ export default function App() {
                             ? `Level ${kLevel().levelNumber} · ${kLevel().title}`
                             : isDecorate()
                               ? `Level ${dLevel().levelNumber} · ${dLevel().title}`
-                              : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                              : isPie()
+                                ? `Level ${pLevel().levelNumber} · ${pLevel().title}`
+                                : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -901,13 +954,25 @@ export default function App() {
                                   <Show
                                     when={isDecorate()}
                                     fallback={
-                                      <div class="side-nav-obj-text side-nav-obj-text--full">
-                                        <StarGoalRow
-                                          threeStar={sLevel().starTimes[0]}
-                                          twoStar={sLevel().starTimes[1]}
-                                          compact
-                                        />
-                                      </div>
+                                      <Show
+                                        when={isPie()}
+                                        fallback={
+                                          <div class="side-nav-obj-text side-nav-obj-text--full">
+                                            <StarGoalRow
+                                              threeStar={sLevel().starTimes[0]}
+                                              twoStar={sLevel().starTimes[1]}
+                                              compact
+                                            />
+                                          </div>
+                                        }
+                                      >
+                                        <div class="side-nav-obj-text side-nav-obj-text--full">
+                                          <span>
+                                            {PIE_WORLDS.find((w) => w.id === pLevel().worldId)?.name ?? 'Make Pies!'}
+                                          </span>
+                                          <span class="side-nav-obj-sub">{pLevel().pieName}</span>
+                                        </div>
+                                      </Show>
                                     }
                                   >
                                     <div class="side-nav-obj-text side-nav-obj-text--full">
@@ -1005,6 +1070,8 @@ export default function App() {
                         startSockLevel(selectedSockLevelId());
                       } else if (isDecorate()) {
                         startDecorateLevel(selectedDecorateLevelId());
+                      } else if (isPie()) {
+                        startPieLevel(selectedPieLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -1027,6 +1094,8 @@ export default function App() {
                         backToSockLevels();
                       } else if (isDecorate()) {
                         backToDecorateLevels();
+                      } else if (isPie()) {
+                        backToPieLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1511,6 +1580,10 @@ export default function App() {
         <DecorateView />
       </Show>
 
+      <Show when={activeScene() === SceneName.MakePieScene}>
+        <MakePieView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1534,7 +1607,14 @@ export default function App() {
                       fallback={
                         <Show
                           when={tile().info.variant === 'decorate'}
-                          fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                          fallback={
+                            <Show
+                              when={tile().info.variant === 'pie'}
+                              fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                            >
+                              <MakePieTileArt />
+                            </Show>
+                          }
                         >
                           <DecorateTileArt />
                         </Show>

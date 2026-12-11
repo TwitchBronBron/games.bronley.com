@@ -168,6 +168,13 @@ body,
     0 18px 30px rgba(0, 30, 60, 0.25);
 }
 
+.game-card--pie {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  box-shadow:
+    0 10px 0 #92400e,
+    0 18px 30px rgba(0, 30, 60, 0.25);
+}
+
 .game-card:hover {
   transform: translateY(-4px) scale(1.02);
 }
@@ -698,6 +705,10 @@ body,
 
 .hero-zoom-tile--decorate {
   background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+}
+
+.hero-zoom-tile--pie {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
 }
 
 .hero-zoom-tile img,
@@ -3474,6 +3485,103 @@ body,
 @keyframes shatter-flash {
   0% { opacity: 1; transform: translateX(-50%) scale(1.2); }
   100% { opacity: 0; transform: translateX(-50%) scale(0.7); }
+}
+
+/* Make Pies! Game */
+.pie-stage-area {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pie-pan-box {
+  position: relative;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.pie-pan-box.is-stirring {
+  cursor: grab;
+}
+
+.pie-feedback-pill {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 900;
+  font-size: 0.95rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  z-index: 12;
+  white-space: nowrap;
+}
+
+.pie-tray-action-text {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #78350f;
+}
+
+.pie-finish-crust-btn {
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #78350f;
+  font-weight: 900;
+  font-size: 1.05rem;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 5px 0 #a16207;
+  cursor: pointer;
+}
+
+.pie-boss-arena {
+  position: relative;
+  flex: 1;
+  width: min(560px, 100%);
+  min-height: 260px;
+  overflow: hidden;
+}
+
+.pie-boss-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pie-fork-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  cursor: pointer;
+  z-index: 6;
+}
+
+.pie-attacker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.pie-attacker-face {
+  font-size: 2rem;
+  line-height: 1;
 }
 
 /* Bystander animals reacting to stinky garment */

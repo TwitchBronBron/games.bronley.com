@@ -1,0 +1,566 @@
+import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
+import {
+  getPieLevel,
+  getPieWorldLevels,
+  getPieWorldStars,
+  getTotalPieStars,
+  PIE_INGREDIENT_LABELS,
+  PIE_WORLDS,
+  type ForkStyle,
+  type PieIngredientId,
+} from '../pieLevels';
+import {
+  backToPieLevels,
+  completePieLevel,
+  devMode,
+  openPieWorld,
+  pieLevelResult,
+  piePlayKey,
+  pieProgress,
+  pieScreen,
+  selectedPieLevelId,
+  selectedPieWorldId,
+  startPieLevel,
+} from '../gameBridge';
+import { sfx } from '../sfx';
+import { LevelCompleteModal } from './LevelCompleteModal';
+import {
+  ForkAttackerArt,
+  KitchenBackdropArt,
+  PieIngredientArt,
+  PiePanArt,
+} from './PieArt';
+
+interface TrayIngredient {
+  uid: string;
+  id: PieIngredientId;
+  used: boolean;
+}
+
+interface IncomingFork {
+  uid: number;
+  emoji: string;
+  name: string;
+  fork: ForkStyle;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angleDeg: number;
+}
+
+export function MakePieView(): JSX.Element {
+  const currentWorld = createMemo(
+    () => PIE_WORLDS.find((w) => w.id === selectedPieWorldId()) ?? PIE_WORLDS[0]
+  );
+  const worldLevels = createMemo(() => getPieWorldLevels(selectedPieWorldId()));
+  const level = createMemo(() => getPieLevel(selectedPieLevelId()));
+
+  // Normal baking state
+  const [bakePhase, setBakePhase] = createSignal<'ingredients' | 'stir' | 'top' | 'done'>('ingredients');
+  const [trayItems, setTrayItems] = createSignal<TrayIngredient[]>([]);
+  const [addedIngredients, setAddedIngredients] = createSignal<PieIngredientId[]>([]);
+  const [stirProgress, setStirProgress] = createSignal(0);
+  const [misses, setMisses] = createSignal(0);
+  const [feedback, setFeedback] = createSignal<string | null>(null);
+  const [activeDrag, setActiveDrag] = createSignal<{
+    uid: string;
+    id: PieIngredientId;
+    pointerId: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  // Fork-fend boss state
+  const [bossTimeLeft, setBossTimeLeft] = createSignal(10);
+  const [forks, setForks] = createSignal<IncomingFork[]>([]);
+  const [bitesTaken, setBitesTaken] = createSignal(0);
+
+  let panEl: HTMLDivElement | undefined;
+  let bossRaf: number | undefined;
+  let finishTimer: number | undefined;
+  let feedbackTimer: number | undefined;
+  let lastStirPt: { x: number; y: number } | null = null;
+  let lastStirSoundAt = 0;
+  let nextForkId = 1;
+
+  function showBriefFeedback(msg: string) {
+    setFeedback(msg);
+    clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => setFeedback(null), 800);
+  }
+
+  function buildTray(lvl: ReturnType<typeof level>): TrayIngredient[] {
+    const items: TrayIngredient[] = [
+      ...lvl.ingredients.map((id, i) => ({ uid: `ing-${i}-${id}`, id, used: false })),
+      ...lvl.decoys.map((id, i) => ({ uid: `dec-${i}-${id}`, id, used: false })),
+    ];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }
+
+  function startForkBoss(lvl: ReturnType<typeof level>) {
+    const totalSec = lvl.bossSeconds ?? 10;
+    const totalMs = totalSec * 1000;
+    const attackers = lvl.bossAttackers ?? [{ emoji: '👴', name: 'Grandpa', fork: 'silver' as ForkStyle }];
+    setBossTimeLeft(totalSec);
+    setForks([]);
+    setBitesTaken(0);
+
+    let elapsed = 0;
+    let spawnAccum = 550;
+    let last = performance.now();
+
+    const spawnFork = () => {
+      const att = attackers[Math.floor(Math.random() * attackers.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const startR = 46;
+      const sx = 50 + Math.cos(angle) * startR;
+      const sy = 50 + Math.sin(angle) * startR;
+      const speed = 15 + lvl.worldId * 2.5;
+      const dx = 50 - sx;
+      const dy = 50 - sy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      setForks((prev) => [
+        ...prev,
+        {
+          uid: nextForkId++,
+          emoji: att.emoji,
+          name: att.name,
+          fork: att.fork,
+          x: sx,
+          y: sy,
+          vx: (dx / dist) * speed,
+          vy: (dy / dist) * speed,
+          angleDeg,
+        },
+      ]);
+    };
+
+    const tick = (now: number) => {
+      if (pieScreen() !== 'play' || !level().isBoss) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt * 1000;
+      spawnAccum += dt * 1000;
+
+      setBossTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
+
+      const spawnInterval = Math.max(680, 1150 - lvl.worldId * 110);
+      if (spawnAccum >= spawnInterval) {
+        spawnAccum = 0;
+        spawnFork();
+      }
+
+      let stolenBites = 0;
+      setForks((prev) => {
+        const next: IncomingFork[] = [];
+        for (const f of prev) {
+          const nx = f.x + f.vx * dt;
+          const ny = f.y + f.vy * dt;
+          if (Math.hypot(nx - 50, ny - 50) <= 16) {
+            stolenBites++;
+          } else {
+            next.push({ ...f, x: nx, y: ny });
+          }
+        }
+        return next;
+      });
+
+      if (stolenBites > 0) {
+        sfx.crunch();
+        setBitesTaken((b) => b + stolenBites);
+        setMisses((m) => m + stolenBites);
+        showBriefFeedback('😋 Hey! My pie!');
+      }
+
+      if (elapsed >= totalMs) {
+        const finalMisses = misses();
+        finishTimer = window.setTimeout(() => {
+          completePieLevel(finalMisses);
+        }, 350);
+        return;
+      }
+
+      bossRaf = requestAnimationFrame(tick);
+    };
+
+    bossRaf = requestAnimationFrame(tick);
+  }
+
+  createEffect(() => {
+    const _k = piePlayKey();
+    const lvl = level();
+    if (pieScreen() !== 'play') return;
+    if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
+    clearTimeout(finishTimer);
+    clearTimeout(feedbackTimer);
+    setMisses(0);
+    setFeedback(null);
+    setActiveDrag(null);
+    lastStirPt = null;
+
+    if (lvl.isBoss) {
+      setBakePhase('done');
+      setAddedIngredients([]);
+      setStirProgress(100);
+      startForkBoss(lvl);
+    } else {
+      setBakePhase('ingredients');
+      setTrayItems(buildTray(lvl));
+      setAddedIngredients([]);
+      setStirProgress(0);
+      setBitesTaken(0);
+    }
+  });
+
+  onCleanup(() => {
+    if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
+    clearTimeout(finishTimer);
+    clearTimeout(feedbackTimer);
+  });
+
+  function tryAddIngredient(uid: string, id: PieIngredientId) {
+    if (bakePhase() !== 'ingredients') return;
+    const lvl = level();
+    if (lvl.ingredients.includes(id)) {
+      sfx.pop();
+      const nextAdded = [...addedIngredients(), id];
+      setAddedIngredients(nextAdded);
+      setTrayItems((prev) => prev.map((t) => (t.uid === uid ? { ...t, used: true } : t)));
+      if (nextAdded.length >= lvl.ingredients.length) {
+        setBakePhase('stir');
+        showBriefFeedback('🌀 Now stir it!');
+      }
+    } else {
+      sfx.yuck();
+      setMisses((m) => m + 1);
+      showBriefFeedback(`Yuck! No ${PIE_INGREDIENT_LABELS[id]}!`);
+    }
+  }
+
+  function advanceStir(amount: number) {
+    if (bakePhase() !== 'stir') return;
+    const now = performance.now();
+    if (now - lastStirSoundAt > 180) {
+      lastStirSoundAt = now;
+      sfx.whoosh();
+    }
+    const next = Math.min(100, stirProgress() + amount);
+    setStirProgress(next);
+    if (next >= 100) {
+      sfx.snap();
+      setBakePhase('top');
+      showBriefFeedback('🥧 Add the crust!');
+    }
+  }
+
+  function finishTopCrust() {
+    if (bakePhase() !== 'top') return;
+    sfx.snap();
+    setBakePhase('done');
+    const finalMisses = misses();
+    finishTimer = window.setTimeout(() => {
+      completePieLevel(finalMisses);
+    }, 320);
+  }
+
+  function swatFork(uid: number) {
+    sfx.bonk();
+    setForks((prev) => prev.filter((f) => f.uid !== uid));
+    showBriefFeedback('BONK! 🥄');
+  }
+
+  createEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const drag = activeDrag();
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      setActiveDrag({ ...drag, x: e.clientX, y: e.clientY });
+    };
+    const onUp = (e: PointerEvent) => {
+      const drag = activeDrag();
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      setActiveDrag(null);
+      if (!panEl) return;
+      const r = panEl.getBoundingClientRect();
+      const dropX = e.clientX;
+      const dropY = e.clientY - 46;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (Math.hypot(dropX - cx, dropY - cy) <= r.width * 0.62) {
+        tryAddIngredient(drag.uid, drag.id);
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    onCleanup(() => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    });
+  });
+
+  const remainingTray = createMemo(() => trayItems().filter((t) => !t.used));
+
+  return (
+    <>
+      <Show when={pieScreen() === 'worlds'}>
+        <div class="decorate-levels-screen">
+          <div class="decorate-levels-header">
+            <h1 class="decorate-levels-title">🥧 Make Pies!</h1>
+            <p class="decorate-levels-sub">Total Stars: {getTotalPieStars(pieProgress())} ★</p>
+          </div>
+          <div class="decorate-worlds-grid">
+            <For each={PIE_WORLDS}>
+              {(world) => {
+                const totalStars = () => getTotalPieStars(pieProgress());
+                const unlocked = () => devMode() || totalStars() >= world.requiredStars;
+                const worldStars = () => getPieWorldStars(world.id, pieProgress());
+                return (
+                  <button
+                    type="button"
+                    class={`decorate-world-card ${unlocked() ? '' : 'is-locked'}`}
+                    style={{
+                      background: `linear-gradient(155deg, ${world.bgGradient[0]}, ${world.bgGradient[1]})`,
+                    }}
+                    disabled={!unlocked()}
+                    onClick={() => openPieWorld(world.id)}
+                  >
+                    <div class="decorate-world-emoji">{world.emoji}</div>
+                    <div class="decorate-world-name">{world.name}</div>
+                    <div class="decorate-world-sub">{world.subtitle}</div>
+                    <div class="decorate-world-stars">
+                      {unlocked() ? `★ ${worldStars()} / 60` : `🔒 Need ${world.requiredStars} ★`}
+                    </div>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
+      <Show when={pieScreen() === 'levels'}>
+        <div class="decorate-levels-screen">
+          <div class="decorate-levels-header">
+            <h1 class="decorate-levels-title">
+              {currentWorld().emoji} {currentWorld().name}
+            </h1>
+            <p class="decorate-levels-sub">{currentWorld().subtitle}</p>
+          </div>
+          <div class="decorate-levels-grid">
+            <For each={worldLevels()}>
+              {(lvl) => {
+                const stars = () => pieProgress()[lvl.id]?.stars ?? 0;
+                return (
+                  <button
+                    type="button"
+                    class={`decorate-level-card ${lvl.isBoss ? 'decorate-level-card--bonus' : ''}`}
+                    onClick={() => startPieLevel(lvl.id)}
+                  >
+                    <div class="decorate-level-num">{lvl.levelNumber}</div>
+                    <div class="decorate-level-name">{lvl.title}</div>
+                    <Show when={lvl.isBoss}>
+                      <span class="decorate-bonus-badge">Fork Boss!</span>
+                    </Show>
+                    <div class="decorate-level-stars">
+                      <For each={[1, 2, 3]}>
+                        {(n) => <span class={n <= stars() ? 'star-filled' : 'star-empty'}>★</span>}
+                      </For>
+                    </div>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
+      <Show when={pieScreen() === 'play'}>
+        <div class="decorate-play-screen">
+          <KitchenBackdropArt theme={level().kitchen} />
+
+          <div class="decorate-story-banner">
+            <span class="decorate-disaster-emoji">{level().isBoss ? '🍴' : '🥧'}</span>
+            <div class="decorate-story-text">
+              <div class="decorate-story-title">{level().title}</div>
+              <div class="decorate-story-sub">
+                {level().isBoss
+                  ? 'Swat forks away!'
+                  : bakePhase() === 'ingredients'
+                    ? 'Add pie ingredients!'
+                    : bakePhase() === 'stir'
+                      ? 'Swirl to stir!'
+                      : 'Add the crust!'}
+              </div>
+            </div>
+            <div class="decorate-progress-pill">
+              {level().isBoss
+                ? `${bossTimeLeft()}s`
+                : bakePhase() === 'ingredients'
+                  ? `${addedIngredients().length}/${level().ingredients.length}`
+                  : bakePhase() === 'stir'
+                    ? `${Math.round(stirProgress())}%`
+                    : 'Bake!'}
+            </div>
+          </div>
+
+          <Show when={!level().isBoss}>
+            <div class="pie-stage-area">
+              <Show when={feedback()}>
+                <div class="pie-feedback-pill">{feedback()}</div>
+              </Show>
+              <div
+                ref={panEl}
+                class={`pie-pan-box ${bakePhase() === 'stir' ? 'is-stirring' : ''}`}
+                onPointerDown={(e) => {
+                  if (bakePhase() === 'stir') {
+                    lastStirPt = { x: e.clientX, y: e.clientY };
+                    advanceStir(14);
+                  } else if (bakePhase() === 'top') {
+                    finishTopCrust();
+                  }
+                }}
+                onPointerMove={(e) => {
+                  if (bakePhase() !== 'stir') return;
+                  if (e.buttons === 0 && e.pointerType !== 'touch') return;
+                  if (!lastStirPt) {
+                    lastStirPt = { x: e.clientX, y: e.clientY };
+                    return;
+                  }
+                  const d = Math.hypot(e.clientX - lastStirPt.x, e.clientY - lastStirPt.y);
+                  if (d >= 8) {
+                    lastStirPt = { x: e.clientX, y: e.clientY };
+                    advanceStir(Math.min(12, d * 0.22));
+                  }
+                }}
+              >
+                <PiePanArt
+                  fillingColor={level().fillingColor}
+                  crustColor={level().crustColor}
+                  addedIngredients={addedIngredients()}
+                  stirProgress={stirProgress()}
+                  baked={bakePhase() === 'done'}
+                  size={250}
+                />
+              </div>
+            </div>
+
+            <div class="decorate-tray">
+              <Show when={bakePhase() === 'ingredients'}>
+                <For each={remainingTray()}>
+                  {(item) => (
+                    <button
+                      type="button"
+                      class={`decorate-tray-item ${activeDrag()?.uid === item.uid ? 'decorate-tray-item--hidden' : ''}`}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        setActiveDrag({
+                          uid: item.uid,
+                          id: item.id,
+                          pointerId: e.pointerId,
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      }}
+                      onClick={() => tryAddIngredient(item.uid, item.id)}
+                      aria-label={PIE_INGREDIENT_LABELS[item.id]}
+                    >
+                      <PieIngredientArt id={item.id} size={58} />
+                    </button>
+                  )}
+                </For>
+              </Show>
+              <Show when={bakePhase() === 'stir'}>
+                <div class="pie-tray-action-text">🌀 Swirl your finger in the pie to mix!</div>
+              </Show>
+              <Show when={bakePhase() === 'top'}>
+                <button type="button" class="pie-finish-crust-btn" onClick={finishTopCrust}>
+                  <PieIngredientArt id="crust" size={50} />
+                  <span>Add {level().toppingLabel}!</span>
+                </button>
+              </Show>
+            </div>
+          </Show>
+
+          <Show when={level().isBoss}>
+            <div class="pie-boss-arena">
+              <Show when={feedback()}>
+                <div class="pie-feedback-pill">{feedback()}</div>
+              </Show>
+              <div class="pie-boss-center">
+                <PiePanArt
+                  fillingColor={level().fillingColor}
+                  crustColor={level().crustColor}
+                  addedIngredients={[]}
+                  stirProgress={100}
+                  baked
+                  bitesTaken={bitesTaken()}
+                  size={220}
+                />
+              </div>
+              <For each={forks()}>
+                {(f) => (
+                  <button
+                    type="button"
+                    class="pie-fork-btn"
+                    style={{ left: `${f.x}%`, top: `${f.y}%` }}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      swatFork(f.uid);
+                    }}
+                    aria-label={`Swat ${f.name}'s fork`}
+                  >
+                    <ForkAttackerArt emoji={f.emoji} fork={f.fork} angleDeg={f.angleDeg} />
+                  </button>
+                )}
+              </For>
+            </div>
+            <div class="decorate-chop-hint">Tap incoming forks!</div>
+          </Show>
+
+          <Show when={activeDrag()}>
+            {(drag) => (
+              <div
+                class="feed-drag-ghost"
+                style={{
+                  left: `${drag().x}px`,
+                  top: `${drag().y - 46}px`,
+                  transform: 'translate(-50%, -50%) scale(1.2)',
+                }}
+              >
+                <PieIngredientArt id={drag().id} size={66} />
+              </div>
+            )}
+          </Show>
+
+          <Show when={pieLevelResult()}>
+            {(res) => (
+              <LevelCompleteModal
+                stars={res().stars}
+                title={level().isBoss ? 'Pie Protected!' : 'Pie Baked!'}
+                subtitle={
+                  level().isBoss
+                    ? `${bitesTaken()} ${bitesTaken() === 1 ? 'bite' : 'bites'} stolen!`
+                    : res().misses === 0
+                      ? 'Master baker — zero mistakes!'
+                      : `${res().misses} ${res().misses === 1 ? 'mistake' : 'mistakes'}`
+                }
+                isNewBest={res().isNewBest}
+                hasNext={res().hasNext}
+                onBack={() => backToPieLevels()}
+                onNext={() => startPieLevel(res().levelId + 1)}
+                onReplay={() => startPieLevel(res().levelId)}
+              />
+            )}
+          </Show>
+        </div>
+      </Show>
+    </>
+  );
+}

@@ -1,0 +1,346 @@
+import { For, Show, type JSX } from 'solid-js';
+import type { ForkStyle, PieIngredientId, PieKitchenTheme } from '../pieLevels';
+
+export function PieIngredientArt(props: { id: PieIngredientId; size?: number }): JSX.Element {
+  const s = () => props.size ?? 54;
+  return (
+    <svg viewBox="0 0 64 64" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      {props.id === 'apple' && (
+        <g>
+          <path d="M32 16 C18 14 12 28 16 44 C19 54 27 56 32 52 C37 56 45 54 48 44 C52 28 46 14 32 16 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" />
+          <path d="M32 16 L34 8" stroke="#78350f" stroke-width="3.2" stroke-linecap="round" />
+          <ellipse cx="40" cy="12" rx="6" ry="3.5" transform="rotate(-20 40 12)" fill="#22c55e" stroke="#14532d" stroke-width="1.5" />
+          <circle cx="24" cy="28" r="4" fill="#fff" opacity="0.35" />
+        </g>
+      )}
+      {props.id === 'cherry' && (
+        <g>
+          <path d="M22 40 Q30 16 38 12 M44 42 Q40 20 38 12" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+          <circle cx="22" cy="44" r="11" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
+          <circle cx="44" cy="46" r="11" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.5" />
+          <circle cx="19" cy="40" r="3" fill="#fff" opacity="0.45" />
+          <circle cx="41" cy="42" r="3" fill="#fff" opacity="0.45" />
+        </g>
+      )}
+      {props.id === 'blueberry' && (
+        <g>
+          <circle cx="24" cy="40" r="12" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5" />
+          <circle cx="42" cy="36" r="12" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" />
+          <circle cx="32" cy="24" r="11" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2.5" />
+          <circle cx="28" cy="20" r="2.5" fill="#fff" opacity="0.4" />
+        </g>
+      )}
+      {props.id === 'peach' && (
+        <g>
+          <circle cx="32" cy="36" r="19" fill="#fb923c" stroke="#9a3412" stroke-width="2.6" />
+          <path d="M32 17 Q28 36 32 55" fill="none" stroke="#ea580c" stroke-width="2.5" />
+          <ellipse cx="40" cy="15" rx="7" ry="4" transform="rotate(-15 40 15)" fill="#22c55e" stroke="#14532d" stroke-width="1.5" />
+        </g>
+      )}
+      {props.id === 'pumpkin' && (
+        <g>
+          <rect x="29" y="10" width="6" height="10" rx="2" fill="#15803d" stroke="#14532d" stroke-width="2" />
+          <ellipse cx="32" cy="36" rx="22" ry="18" fill="#ea580c" stroke="#7c2d12" stroke-width="2.6" />
+          <ellipse cx="32" cy="36" rx="11" ry="18" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+        </g>
+      )}
+      {props.id === 'pecan' && (
+        <g>
+          <ellipse cx="32" cy="34" rx="16" ry="20" fill="#78350f" stroke="#451a03" stroke-width="2.6" />
+          <path d="M24 24 Q32 34 24 44 M40 24 Q32 34 40 44" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
+        </g>
+      )}
+      {props.id === 'lime' && (
+        <g>
+          <ellipse cx="32" cy="35" rx="20" ry="16" fill="#84cc16" stroke="#365314" stroke-width="2.6" />
+          <ellipse cx="26" cy="29" rx="5" ry="3" fill="#fff" opacity="0.35" />
+        </g>
+      )}
+      {props.id === 'coconut' && (
+        <g>
+          <circle cx="32" cy="34" r="20" fill="#78350f" stroke="#451a03" stroke-width="2.6" />
+          <circle cx="32" cy="34" r="13" fill="#f8fafc" />
+          <circle cx="32" cy="34" r="8" fill="#e0f2fe" />
+        </g>
+      )}
+      {props.id === 'mango' && (
+        <g>
+          <path d="M20 20 C36 10 52 24 46 44 C40 56 22 52 18 38 C15 29 16 23 20 20 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.6" />
+          <circle cx="28" cy="28" r="4" fill="#ef4444" opacity="0.45" />
+        </g>
+      )}
+      {props.id === 'banana' && (
+        <g>
+          <path d="M16 44 C26 52 48 44 50 18 C42 28 30 34 16 44 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.6" stroke-linejoin="round" />
+          <rect x="47" y="14" width="5" height="6" rx="1" fill="#78350f" />
+        </g>
+      )}
+      {props.id === 'chocolate' && (
+        <g>
+          <rect x="14" y="16" width="36" height="34" rx="4" fill="#451a03" stroke="#1c1917" stroke-width="2.6" />
+          <line x1="26" y1="16" x2="26" y2="50" stroke="#78350f" stroke-width="2" />
+          <line x1="38" y1="16" x2="38" y2="50" stroke="#78350f" stroke-width="2" />
+          <line x1="14" y1="28" x2="50" y2="28" stroke="#78350f" stroke-width="2" />
+          <line x1="14" y1="39" x2="50" y2="39" stroke="#78350f" stroke-width="2" />
+        </g>
+      )}
+      {props.id === 'peppermint' && (
+        <g>
+          <circle cx="32" cy="34" r="19" fill="#ffffff" stroke="#be123c" stroke-width="2.6" />
+          <path d="M32 15 L36 34 L32 53 M13 34 L32 30 L51 34" stroke="#ef4444" stroke-width="6" stroke-linecap="round" />
+        </g>
+      )}
+      {props.id === 'sugar' && (
+        <g>
+          <rect x="16" y="18" width="32" height="34" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" />
+          <rect x="20" y="28" width="24" height="14" rx="3" fill="#38bdf8" />
+          <text x="32" y="38" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">SUGAR</text>
+        </g>
+      )}
+      {props.id === 'butter' && (
+        <g>
+          <polygon points="12,38 24,22 52,22 40,38" fill="#fef08a" stroke="#ca8a04" stroke-width="2.2" />
+          <rect x="12" y="38" width="28" height="12" fill="#facc15" stroke="#ca8a04" stroke-width="2.2" />
+          <polygon points="40,38 52,22 52,34 40,50" fill="#eab308" stroke="#ca8a04" stroke-width="2.2" />
+        </g>
+      )}
+      {props.id === 'flour' && (
+        <g>
+          <path d="M20 18 L44 18 L48 52 L16 52 Z" fill="#fef3c7" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="32" y="40" text-anchor="middle" font-size="8.5" font-weight="900" fill="#78350f">FLOUR</text>
+        </g>
+      )}
+      {props.id === 'cinnamon' && (
+        <g>
+          <rect x="22" y="14" width="20" height="38" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+          <rect x="24" y="10" width="16" height="7" rx="2" fill="#ef4444" />
+          <circle cx="32" cy="34" r="6" fill="#fef3c7" />
+        </g>
+      )}
+      {props.id === 'cream' && (
+        <g>
+          <path d="M16 46 Q32 48 48 46 Q46 34 38 30 Q42 20 32 14 Q22 20 26 30 Q18 34 16 46 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5" stroke-linejoin="round" />
+        </g>
+      )}
+      {props.id === 'crust' && (
+        <g>
+          <ellipse cx="32" cy="34" rx="22" ry="16" fill="#d97706" stroke="#78350f" stroke-width="2.6" />
+          <line x1="16" y1="28" x2="48" y2="28" stroke="#92400e" stroke-width="3" />
+          <line x1="14" y1="36" x2="50" y2="36" stroke="#92400e" stroke-width="3" />
+          <line x1="24" y1="20" x2="24" y2="48" stroke="#92400e" stroke-width="3" />
+          <line x1="40" y1="20" x2="40" y2="48" stroke="#92400e" stroke-width="3" />
+        </g>
+      )}
+      {props.id === 'garlic' && (
+        <g>
+          <path d="M32 10 L29 20 C19 25 14 37 16 48 C18 54 25 56 32 56 C39 56 46 54 48 48 C50 37 45 25 35 20 Z" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" />
+        </g>
+      )}
+      {props.id === 'onion' && (
+        <g>
+          <circle cx="32" cy="38" r="17" fill="#a855f7" stroke="#581c87" stroke-width="2.5" />
+          <path d="M32 21 L32 10" stroke="#84cc16" stroke-width="3" stroke-linecap="round" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function PiePanArt(props: {
+  fillingColor: string;
+  crustColor: string;
+  addedIngredients: PieIngredientId[];
+  stirProgress: number;
+  baked?: boolean;
+  bitesTaken?: number;
+  size?: number;
+}): JSX.Element {
+  const s = () => props.size ?? 240;
+  const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (props.stirProgress / 100) * 0.35);
+  const bites = () => props.bitesTaken ?? 0;
+
+  return (
+    <svg viewBox="0 0 240 240" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      {/* Table shadow */}
+      <ellipse cx="120" cy="134" rx="108" ry="96" fill="rgba(0,0,0,0.25)" />
+      {/* Tin pie pan */}
+      <circle cx="120" cy="120" r="106" fill="#cbd5e1" stroke="#475569" stroke-width="4" />
+      {/* Scalloped pie crust rim */}
+      <circle cx="120" cy="120" r="95" fill={props.crustColor} stroke="#78350f" stroke-width="3.5" stroke-dasharray="14 6" />
+      {/* Base dough inside pan */}
+      <circle cx="120" cy="120" r="82" fill="#fef3c7" stroke="#b45309" stroke-width="2.5" />
+      {/* Filling */}
+      <Show when={props.addedIngredients.length > 0 || props.baked}>
+        <circle
+          cx="120"
+          cy="120"
+          r="80"
+          fill={props.fillingColor}
+          opacity={props.baked ? 1 : fillOpacity()}
+        />
+      </Show>
+      {/* Stirring swirl */}
+      <Show when={props.stirProgress > 8 && !props.baked}>
+        <path
+          d="M 120 120 Q 146 95 156 122 Q 154 162 114 160 Q 74 150 86 106 Q 106 72 150 84"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="6"
+          stroke-linecap="round"
+          opacity={0.35 + (props.stirProgress / 100) * 0.4}
+          style={{
+            transform: `rotate(${props.stirProgress * 7.2}deg)`,
+            'transform-origin': '120px 120px',
+          }}
+        />
+      </Show>
+      {/* Floating chunks of added ingredients while making pie */}
+      <Show when={!props.baked}>
+        <For each={props.addedIngredients.slice(-6)}>
+          {(ing, idx) => {
+            const angle = idx() * 1.15 + (props.stirProgress * 0.08);
+            const r = 34 + (idx() % 2) * 18;
+            const x = 120 + Math.cos(angle) * r - 18;
+            const y = 120 + Math.sin(angle) * r - 18;
+            return (
+              <g transform={`translate(${x}, ${y}) scale(0.55)`}>
+                <PieIngredientArt id={ing} size={64} />
+              </g>
+            );
+          }}
+        </For>
+      </Show>
+      {/* Baked golden lattice / cream finish */}
+      <Show when={props.baked}>
+        <g opacity="0.9">
+          <line x1="56" y1="90" x2="184" y2="90" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <line x1="48" y1="120" x2="192" y2="120" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <line x1="56" y1="150" x2="184" y2="150" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <line x1="90" y1="56" x2="90" y2="184" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <line x1="120" y1="48" x2="120" y2="192" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <line x1="150" y1="56" x2="150" y2="184" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+          <circle cx="120" cy="120" r="82" fill="none" stroke="#78350f" stroke-width="4" />
+        </g>
+      </Show>
+      {/* Missing bite wedges when boss forks steal bites! */}
+      <For each={Array.from({ length: Math.min(5, bites()) })}>
+        {(_, idx) => {
+          const deg = idx() * 72 - 36;
+          return (
+            <path
+              d="M 120 120 L 180 78 A 82 82 0 0 1 196 142 Z"
+              fill="#fef3c7"
+              opacity="0.85"
+              stroke="#78350f"
+              stroke-width="2"
+              style={{ transform: `rotate(${deg}deg)`, 'transform-origin': '120px 120px' }}
+            />
+          );
+        }}
+      </For>
+    </svg>
+  );
+}
+
+export function ForkAttackerArt(props: {
+  emoji: string;
+  fork: ForkStyle;
+  angleDeg: number;
+}): JSX.Element {
+  const handleColor = () => {
+    switch (props.fork) {
+      case 'wooden':
+        return '#92400e';
+      case 'spooky':
+        return '#581c87';
+      case 'tiki':
+        return '#15803d';
+      case 'candycane':
+        return '#dc2626';
+      case 'gold':
+        return '#eab308';
+      default:
+        return '#64748b';
+    }
+  };
+  const tineColor = () => (props.fork === 'gold' ? '#facc15' : '#e2e8f0');
+
+  return (
+    <div class="pie-attacker-wrap">
+      <svg
+        viewBox="0 0 120 44"
+        width="108"
+        height="40"
+        style={{ transform: `rotate(${props.angleDeg}deg)`, overflow: 'visible', display: 'block' }}
+      >
+        {/* Fork handle */}
+        <rect x="4" y="17" width="66" height="10" rx="5" fill={handleColor()} stroke="#1e293b" stroke-width="2" />
+        {/* Candy-cane stripe if candycane */}
+        {props.fork === 'candycane' && (
+          <line x1="10" y1="22" x2="64" y2="22" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 6" />
+        )}
+        {/* Fork neck & 3-4 tines */}
+        <rect x="68" y="12" width="12" height="20" rx="3" fill={tineColor()} stroke="#334155" stroke-width="2" />
+        <rect x="78" y="11" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
+        <rect x="78" y="19.5" width="34" height="5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
+        <rect x="78" y="28.5" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
+      </svg>
+      <span class="pie-attacker-face">{props.emoji}</span>
+    </div>
+  );
+}
+
+export function KitchenBackdropArt(props: { theme: PieKitchenTheme }): JSX.Element {
+  return (
+    <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" class="decorate-room-bg" aria-hidden="true">
+      {props.theme === 'cozy' && (
+        <g>
+          <rect width="400" height="500" fill="#78350f" />
+          <rect x="24" y="24" width="120" height="110" rx="8" fill="#0ea5e9" stroke="#fef3c7" stroke-width="6" />
+          <rect x="256" y="24" width="120" height="110" rx="8" fill="#b45309" stroke="#451a03" stroke-width="5" />
+          <rect y="360" width="400" height="140" fill="#92400e" />
+        </g>
+      )}
+      {props.theme === 'autumn' && (
+        <g>
+          <rect width="400" height="500" fill="#451a03" />
+          <circle cx="80" cy="90" r="46" fill="#ea580c" opacity="0.25" />
+          <circle cx="320" cy="110" r="54" fill="#f97316" opacity="0.2" />
+          <rect y="360" width="400" height="140" fill="#7c2d12" />
+        </g>
+      )}
+      {props.theme === 'beach' && (
+        <g>
+          <rect width="400" height="360" fill="#0284c7" />
+          <circle cx="330" cy="80" r="36" fill="#fde047" />
+          <rect y="280" width="400" height="90" fill="#0d9488" />
+          <rect y="360" width="400" height="140" fill="#eab308" />
+        </g>
+      )}
+      {props.theme === 'northpole' && (
+        <g>
+          <rect width="400" height="500" fill="#1e3a8a" />
+          <circle cx="65" cy="70" r="4" fill="#fff" opacity="0.8" />
+          <circle cx="155" cy="45" r="3" fill="#fff" opacity="0.7" />
+          <circle cx="290" cy="90" r="4" fill="#fff" opacity="0.8" />
+          <circle cx="345" cy="55" r="3" fill="#fff" opacity="0.7" />
+          <rect y="360" width="400" height="140" fill="#7f1d1d" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function MakePieTileArt(): JSX.Element {
+  return (
+    <svg viewBox="0 0 64 64" class="tile-art">
+      <circle cx="32" cy="34" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="2.5" />
+      <circle cx="32" cy="34" r="20" fill="#d97706" stroke="#78350f" stroke-width="2" stroke-dasharray="5 2" />
+      <circle cx="32" cy="34" r="15" fill="#dc2626" />
+      <line x1="20" y1="30" x2="44" y2="30" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="20" y1="38" x2="44" y2="38" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="28" y1="22" x2="28" y2="46" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="36" y1="22" x2="36" y2="46" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+    </svg>
+  );
+}

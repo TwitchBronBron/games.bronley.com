@@ -51,6 +51,14 @@ import {
   saveDecorateLevelResult,
   type DecorateLevelProgress,
 } from './decorateLevels';
+import {
+  calculatePieStars,
+  getPieLevel,
+  loadPieProgress,
+  PIE_LEVELS,
+  savePieLevelResult,
+  type PieLevelProgress,
+} from './pieLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -73,8 +81,16 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate' | 'pie';
   image: string;
+}
+
+export interface PieLevelResult {
+  levelId: number;
+  misses: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
 }
 
 export interface DecorateLevelResult {
@@ -200,6 +216,14 @@ const [decorateProgress, setDecorateProgress] = createSignal<Record<number, Deco
 );
 const [decorateLevelResult, setDecorateLevelResult] = createSignal<DecorateLevelResult | null>(null);
 const [decoratePlayKey, setDecoratePlayKey] = createSignal<number>(0);
+
+// Make Pies! state
+const [pieScreen, setPieScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedPieWorldId, setSelectedPieWorldId] = createSignal<number>(1);
+const [selectedPieLevelId, setSelectedPieLevelId] = createSignal<number>(1);
+const [pieProgress, setPieProgress] = createSignal<Record<number, PieLevelProgress>>(loadPieProgress());
+const [pieLevelResult, setPieLevelResult] = createSignal<PieLevelResult | null>(null);
+const [piePlayKey, setPiePlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -719,6 +743,80 @@ export function backToDecorateWorlds(fromPopState = false) {
   }
 }
 
+export function openPieWorld(worldId: number, fromPopState = false) {
+  const wasLevels = pieScreen() === 'levels';
+  setSelectedPieWorldId(worldId);
+  setPieScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.MakePieScene, pieScreen: 'levels', worldId },
+      { game: SceneName.MakePieScene, world: worldId },
+      wasLevels
+    );
+  }
+}
+
+export function startPieLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = pieScreen() === 'play';
+  const level = getPieLevel(levelId);
+  setSelectedPieWorldId(level.worldId);
+  setSelectedPieLevelId(level.id);
+  setPauseMenuOpen(false);
+  setPieLevelResult(null);
+  setPiePlayKey((k) => k + 1);
+  setPieScreen('play');
+
+  if (!fromPopState) {
+    pushNavState(
+      {
+        scene: SceneName.MakePieScene,
+        pieScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.MakePieScene, world: level.worldId, level: level.id },
+      wasPlaying
+    );
+  }
+}
+
+export function completePieLevel(misses: number) {
+  const level = getPieLevel(selectedPieLevelId());
+  const stars = calculatePieStars(misses);
+  const { progress, isNewBest } = savePieLevelResult(level.id, stars, misses);
+  setPieProgress(progress);
+  setPieLevelResult({
+    levelId: level.id,
+    misses,
+    stars,
+    isNewBest,
+    hasNext: level.id < PIE_LEVELS.length,
+  });
+}
+
+export function backToPieLevels(fromPopState = false) {
+  setPieLevelResult(null);
+  setPieScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedPieWorldId();
+    stepBackOrReplace(
+      { scene: SceneName.MakePieScene, pieScreen: 'levels', worldId },
+      { game: SceneName.MakePieScene, world: worldId }
+    );
+  }
+}
+
+export function backToPieWorlds(fromPopState = false) {
+  setPieLevelResult(null);
+  setPieScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    stepBackOrReplace(
+      { scene: SceneName.MakePieScene, pieScreen: 'worlds' },
+      { game: SceneName.MakePieScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -805,6 +903,20 @@ export function restoreFromUrl(search: string) {
     return;
   }
 
+  if (game === SceneName.MakePieScene) {
+    if (activeScene() !== SceneName.MakePieScene) {
+      launchScene(SceneName.MakePieScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= PIE_LEVELS.length) {
+      startPieLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openPieWorld(worldParam, true);
+    } else {
+      backToPieWorlds(true);
+    }
+    return;
+  }
+
   launchScene(SceneName.TitleScene, undefined, true);
 }
 
@@ -847,7 +959,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       (prev === SceneName.StinkySockScene && sockScreen() === 'worlds') ||
       (prev === SceneName.MemoryOrderScene && orderScreen() === 'levels') ||
       (prev === SceneName.FeedAnimalsScene && feedScreen() === 'levels') ||
-      (prev === SceneName.DecorateScene && decorateScreen() === 'worlds');
+      (prev === SceneName.DecorateScene && decorateScreen() === 'worlds') ||
+      (prev === SceneName.MakePieScene && pieScreen() === 'worlds');
     if (atTopLevelOfGame && (window.history.state as { inApp?: boolean } | null)?.inApp) {
       window.history.back();
       return;
@@ -865,6 +978,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setFeedLevelResult(null);
     setSockLevelResult(null);
     setDecorateLevelResult(null);
+    setPieLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -882,6 +996,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setSockScreen('worlds');
     } else if (scene === SceneName.DecorateScene) {
       setDecorateScreen('worlds');
+    } else if (scene === SceneName.MakePieScene) {
+      setPieScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -999,6 +1115,12 @@ export {
   decorateProgress,
   decorateLevelResult,
   decoratePlayKey,
+  pieScreen,
+  selectedPieWorldId,
+  selectedPieLevelId,
+  pieProgress,
+  pieLevelResult,
+  piePlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,
