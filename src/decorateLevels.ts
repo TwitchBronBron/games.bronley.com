@@ -89,13 +89,13 @@ export const DECORATE_LEVELS: DecorateLevel[] = [
   {
     id: 4,
     levelNumber: 4,
-    title: 'Save the Presents!',
-    storyText: 'The tree is going down! Tap presents & ornaments to save them!',
-    storyEmoji: '🎁',
+    title: 'Santa Shook the Tree!',
+    storyText: 'Ho-ho-WHOA! Catch the ornaments before they hit the ground!',
+    storyEmoji: '🎅',
     bgGradient: ['#b45309', '#f59e0b'],
     slots: [],
     isChopBonus: true,
-    chopCount: 8,
+    chopCount: 13,
   },
   {
     id: 5,

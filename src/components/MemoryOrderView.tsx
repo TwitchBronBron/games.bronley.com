@@ -247,7 +247,26 @@ export function MemoryOrderView() {
                 </Show>
               </div>
 
-              <Show when={phase() === 'memorize'}>
+              <Show
+                when={phase() === 'memorize'}
+                fallback={
+                  <div class="order-step-pips" aria-label={`Step ${pickedCount()} of ${lvl().sequence.length}`}>
+                    <For each={lvl().sequence}>
+                      {(_, idx) => (
+                        <span
+                          class={`order-step-pip ${
+                            idx() < pickedCount()
+                              ? 'is-done'
+                              : idx() === pickedCount() && phase() === 'pick'
+                                ? 'is-current'
+                                : ''
+                          }`}
+                        />
+                      )}
+                    </For>
+                  </div>
+                }
+              >
                 <div class="order-countdown-bar">
                   <div
                     class="order-countdown-bar__fill"

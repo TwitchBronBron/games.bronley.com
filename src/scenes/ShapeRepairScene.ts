@@ -64,6 +64,12 @@ export default class ShapeRepairScene extends Phaser.Scene {
             gameObject.x = dragX;
             gameObject.y = dragY;
 
+            for (const entry of this.highlightOverlays) {
+                if (entry.target === gameObject && entry.glow.active) {
+                    entry.glow.setPosition(dragX, dragY);
+                }
+            }
+
             const partner = this.shapePairMap.get(gameObject);
             const inZone = Boolean(partner && this.shapesAlignedForHighlight(gameObject, partner));
             if (partner && inZone !== isPairHighlighted) {
@@ -173,6 +179,7 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         // Clear movements array
         this.movements = [];
+        this.clearHighlightOverlays();
 
         // Destroy all children except physics world, but preserve sounds
         const children = [...this.children.list];
@@ -201,6 +208,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         playSound(this, 'whoosh');
         this.setPairHighlight(sprite, partner, true);
+        const glowSprites = this.highlightOverlays.map((entry) => entry.glow).filter((g) => g.active);
+        this.highlightOverlays = [];
 
         // Expanding shockwave ring + punchy scale pop + brisk fadeout
         const baseRadius = Math.min(partner.displayWidth, partner.displayHeight) * 0.45;
@@ -221,20 +230,23 @@ export default class ShapeRepairScene extends Phaser.Scene {
         });
 
         this.tweens.add({
-            targets: [sprite, partner],
+            targets: [sprite, partner, ...glowSprites],
             duration: 130,
             scaleX: 1.24,
             scaleY: 1.24,
             ease: 'Back.easeOut',
             onComplete: () => {
                 this.tweens.add({
-                    targets: [sprite, partner],
+                    targets: [sprite, partner, ...glowSprites],
                     duration: 580,
                     scaleX: 0.55,
                     scaleY: 0.55,
                     alpha: 0,
                     ease: 'Sine.easeOut',
                     onComplete: () => {
+                        for (const glow of glowSprites) {
+                            glow.destroy();
+                        }
                         sprite.destroy();
                         partner.destroy();
                         if (this.pairsRemaining <= 0) {
@@ -304,39 +316,19 @@ export default class ShapeRepairScene extends Phaser.Scene {
      * Draw the quadrants on the screen
      */
     private drawQuadrants() {
+        const graphics = this.add.graphics();
         for (const quadrant of this.quadrants) {
-            const graphics = this.add.graphics();
             graphics.strokeRect(quadrant.x, quadrant.y, quadrant.width, quadrant.height);
-            graphics.stroke();
         }
     }
 
-    private makeDraggable(sprite: Phaser.GameObjects.Sprite) {
+    private makeDraggable(sprite: Phaser.GameObjects.Sprite, bounds?: { minX: number; minY: number; maxX: number; maxY: number }) {
         const w = sprite.width;
         const h = sprite.height;
-        const key = sprite.texture.key;
-        let minX = w;
-        let minY = h;
-        let maxX = 0;
-        let maxY = 0;
-
-        for (let y = 0; y < h; y += 4) {
-            for (let x = 0; x < w; x += 4) {
-                if (this.textures.getPixelAlpha(x, y, key) > 0) {
-                    if (x < minX) minX = x;
-                    if (y < minY) minY = y;
-                    if (x > maxX) maxX = x;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-
-        if (minX > maxX || minY > maxY) {
-            minX = 0;
-            minY = 0;
-            maxX = w;
-            maxY = h;
-        }
+        const minX = bounds ? bounds.minX : 0;
+        const minY = bounds ? bounds.minY : 0;
+        const maxX = bounds ? bounds.maxX : w;
+        const maxY = bounds ? bounds.maxY : h;
 
         // Give smaller pieces a slightly larger finger margin (~14-26px)
         const pieceSpan = Math.min(maxX - minX, maxY - minY);
@@ -350,6 +342,50 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         sprite.setInteractive(hitRect, Phaser.Geom.Rectangle.Contains);
         this.input.setDraggable(sprite);
+    }
+
+    private computePolygonBounds(points: Point[]) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const p of points) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        }
+        return { minX, minY, maxX, maxY };
+    }
+
+    private computeCircleWedgeBounds(radius: number, startDegree: number, endDegree: number) {
+        const drawRadius = Math.max(4, radius - 2);
+        const pts: Point[] = [
+            { x: radius, y: radius },
+            {
+                x: radius + drawRadius * Math.cos(Phaser.Math.DegToRad(startDegree)),
+                y: radius + drawRadius * Math.sin(Phaser.Math.DegToRad(startDegree)),
+            },
+            {
+                x: radius + drawRadius * Math.cos(Phaser.Math.DegToRad(endDegree)),
+                y: radius + drawRadius * Math.sin(Phaser.Math.DegToRad(endDegree)),
+            },
+        ];
+
+        const normStart = ((startDegree % 360) + 360) % 360;
+        const span = Math.min(360, Math.max(0, endDegree - startDegree));
+        for (const cardinal of [0, 90, 180, 270]) {
+            const offset = ((cardinal - normStart) % 360 + 360) % 360;
+            if (offset <= span) {
+                const rad = Phaser.Math.DegToRad(cardinal);
+                pts.push({
+                    x: radius + drawRadius * Math.cos(rad),
+                    y: radius + drawRadius * Math.sin(rad),
+                });
+            }
+        }
+
+        return this.computePolygonBounds(pts);
     }
 
     private createHardcodedShapePair(spec: HardcodedShapePair, quadrant1: Quadrant, quadrant2: Quadrant) {
@@ -437,11 +473,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
             ]);
         }
 
-        this.makeDraggable(pieceA);
         pieceA.x = quadrant1.centerX;
         pieceA.y = quadrant1.centerY;
 
-        this.makeDraggable(pieceB);
         pieceB.x = quadrant2.centerX;
         pieceB.y = quadrant2.centerY;
 
@@ -471,7 +505,9 @@ export default class ShapeRepairScene extends Phaser.Scene {
         graphics.generateTexture(textureName, radius * 2, radius * 2);
         graphics.destroy();
 
-        return this.physics.add.sprite(radius, radius, textureName);
+        const sprite = this.physics.add.sprite(radius, radius, textureName);
+        this.makeDraggable(sprite, this.computePolygonBounds(points));
+        return sprite;
     }
 
 
@@ -501,17 +537,35 @@ export default class ShapeRepairScene extends Phaser.Scene {
         graphics.destroy();
 
         const sprite = this.physics.add.sprite(radius, radius, textureName);
+        this.makeDraggable(sprite, this.computeCircleWedgeBounds(radius, startDegree, endDegree));
         return sprite;
     }
+    private highlightOverlays: Array<{ target: Sprite; glow: Phaser.GameObjects.Sprite }> = [];
+
+    private clearHighlightOverlays() {
+        for (const entry of this.highlightOverlays) {
+            if (entry.glow.active) {
+                entry.glow.destroy();
+            }
+        }
+        this.highlightOverlays = [];
+    }
+
     private setPairHighlight(a: Sprite, b: Sprite, active: boolean) {
+        this.clearHighlightOverlays();
         for (const s of [a, b]) {
             if (!s.active) continue;
             s.setScale(active ? 1.06 : 1);
-            if (s.postFX) {
-                s.postFX.clear();
-                if (active) {
-                    s.postFX.addGlow(0xffffff, 5, 0, false, 0.25, 16);
-                }
+            if (active) {
+                // Lightweight tinted silhouette sprite avoids expensive per-frame WebGL postFX blur passes
+                const glow = this.add.sprite(s.x, s.y, s.texture.key)
+                    .setOrigin(s.originX, s.originY)
+                    .setAngle(s.angle)
+                    .setScale(1.13)
+                    .setTintFill(0xffffff)
+                    .setAlpha(0.78)
+                    .setDepth(s.depth - 0.1);
+                this.highlightOverlays.push({ target: s, glow });
             }
         }
     }

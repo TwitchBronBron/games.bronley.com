@@ -95,19 +95,26 @@ export function DecorateView(): JSX.Element {
   const [activeDrag, setActiveDrag] = createSignal<ActiveDrag | null>(null);
   const [wrongSlotId, setWrongSlotId] = createSignal<string | null>(null);
 
-  // Tree Destruction Boss state (Level 4)
-  interface FallingLoot {
+  // Santa Tree-Shake Boss state (Level 4)
+  interface TreeOrnament {
+    id: string;
+    x: number;
+    y: number;
+    shape: TreeSlotShape;
+  }
+  interface FallingOrnament {
     uid: number;
-    emoji: string;
+    shape: TreeSlotShape;
     x: number;
     y: number;
     vy: number;
   }
-  const [treeHealth, setTreeHealth] = createSignal(100);
+  const [onTreeOrnaments, setOnTreeOrnaments] = createSignal<TreeOrnament[]>([]);
+  const [fallingOrnaments, setFallingOrnaments] = createSignal<FallingOrnament[]>([]);
   const [savedCount, setSavedCount] = createSignal(0);
-  const [fallingLoot, setFallingLoot] = createSignal<FallingLoot[]>([]);
-  const [treeFallen, setTreeFallen] = createSignal(false);
-  const [wreckerX, setWreckerX] = createSignal(22);
+  const [missedOrnaments, setMissedOrnaments] = createSignal(0);
+  const [santaX, setSantaX] = createSignal(22);
+  const [treeShaking, setTreeShaking] = createSignal(false);
 
   let stageEl: HTMLDivElement | undefined;
   let bossRaf: number | undefined;
@@ -127,64 +134,79 @@ export function DecorateView(): JSX.Element {
     return list;
   }
 
-  const LOOT_EMOJIS = ['🎁', '🧸', '🍬', '⭐', '🔔', '🎁'];
-
   function startTreeDestructionBoss() {
-    setTreeHealth(100);
+    const initial = getBaselineDecorations(4);
+    setOnTreeOrnaments(initial);
+    setFallingOrnaments([]);
     setSavedCount(0);
-    setFallingLoot([]);
-    setTreeFallen(false);
-    setWreckerX(22);
+    setMissedOrnaments(0);
+    setSantaX(22);
+    setTreeShaking(true);
 
-    const totalMs = 9500;
     let elapsed = 0;
-    let spawnAccum = 0;
+    let dropAccum = 450; // drop first ornament quickly
     let last = performance.now();
 
-    const spawnLoot = (burst = false) => {
-      const count = burst ? 2 : 1;
-      const added: FallingLoot[] = Array.from({ length: count }, () => ({
-        uid: nextLootId++,
-        emoji: LOOT_EMOJIS[Math.floor(Math.random() * LOOT_EMOJIS.length)],
-        x: 16 + Math.random() * 68,
-        y: 18 + Math.random() * 20,
-        vy: 16 + Math.random() * 14,
-      }));
-      setFallingLoot((prev) => [...prev.slice(-10), ...added]);
+    const dropOneOrTwo = () => {
+      const remaining = onTreeOrnaments();
+      if (remaining.length === 0) return;
+      const dropCount = Math.min(remaining.length, Math.random() < 0.45 ? 2 : 1);
+      const copy = [...remaining];
+      const spawned: FallingOrnament[] = [];
+      for (let i = 0; i < dropCount; i++) {
+        const idx = Math.floor(Math.random() * copy.length);
+        const picked = copy.splice(idx, 1)[0];
+        spawned.push({
+          uid: nextLootId++,
+          shape: picked.shape,
+          x: picked.x,
+          y: picked.y,
+          vy: 19 + Math.random() * 10,
+        });
+      }
+      setOnTreeOrnaments(copy);
+      setFallingOrnaments((prev) => [...prev, ...spawned]);
     };
-
-    spawnLoot(true);
 
     const tick = (now: number) => {
       if (decorateScreen() !== 'play' || !level().isChopBonus) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsed += dt * 1000;
-      spawnAccum += dt * 1000;
+      dropAccum += dt * 1000;
 
-      const hp = Math.max(0, 100 - (elapsed / totalMs) * 100);
-      setTreeHealth(hp);
-      setWreckerX(50 + Math.sin(elapsed / 420) * 30);
+      setSantaX(50 + Math.sin(elapsed / 380) * 32);
 
-      if (spawnAccum >= 620) {
-        spawnAccum = 0;
-        spawnLoot(false);
+      if (dropAccum >= 720 && onTreeOrnaments().length > 0) {
+        dropAccum = 0;
+        dropOneOrTwo();
       }
 
-      setFallingLoot((prev) =>
-        prev
-          .map((item) => ({ ...item, y: item.y + item.vy * dt }))
-          .filter((item) => item.y < 96)
-      );
+      let hitGroundCount = 0;
+      setFallingOrnaments((prev) => {
+        const next: FallingOrnament[] = [];
+        for (const item of prev) {
+          const ny = item.y + item.vy * dt;
+          if (ny >= 92) {
+            hitGroundCount++;
+          } else {
+            next.push({ ...item, y: ny });
+          }
+        }
+        return next;
+      });
 
-      if (elapsed >= totalMs) {
-        sfx.chop();
-        setTreeFallen(true);
-        const saved = savedCount();
-        const pseudoMisses = saved >= 8 ? 0 : saved >= 5 ? 1 : 3;
+      if (hitGroundCount > 0) {
+        sfx.yuck();
+        setMissedOrnaments((m) => m + hitGroundCount);
+      }
+
+      if (onTreeOrnaments().length === 0 && fallingOrnaments().length === 0) {
+        setTreeShaking(false);
+        const missed = missedOrnaments();
         finishTimer = window.setTimeout(() => {
-          completeDecorateLevel(pseudoMisses);
-        }, 700);
+          completeDecorateLevel(missed);
+        }, 450);
         return;
       }
 
@@ -285,33 +307,10 @@ export function DecorateView(): JSX.Element {
     });
   });
 
-  function handleSaveLoot(uid: number) {
-    if (treeFallen()) return;
+  function handleCatchOrnament(uid: number) {
     sfx.pop();
     setSavedCount((c) => c + 1);
-    setFallingLoot((prev) => prev.filter((item) => item.uid !== uid));
-  }
-
-  function handleBonkWrecker() {
-    if (treeFallen()) return;
-    sfx.bonk();
-    setFallingLoot((prev) => [
-      ...prev.slice(-9),
-      {
-        uid: nextLootId++,
-        emoji: '🎁',
-        x: 20 + Math.random() * 60,
-        y: 22,
-        vy: 15,
-      },
-      {
-        uid: nextLootId++,
-        emoji: '🎁',
-        x: 20 + Math.random() * 60,
-        y: 26,
-        vy: 18,
-      },
-    ]);
+    setFallingOrnaments((prev) => prev.filter((item) => item.uid !== uid));
   }
 
   const remainingItems = createMemo(() => trayItems().filter((i) => !i.placed));
@@ -341,7 +340,7 @@ export function DecorateView(): JSX.Element {
                     <div class="decorate-level-num">{lvl.id}</div>
                     <div class="decorate-level-name">{lvl.title}</div>
                     <Show when={lvl.isChopBonus}>
-                      <span class="decorate-bonus-badge">Save Presents!</span>
+                      <span class="decorate-bonus-badge">Save Ornaments!</span>
                     </Show>
                     <div class="decorate-level-stars">
                       <For each={[1, 2, 3]}>
@@ -377,7 +376,7 @@ export function DecorateView(): JSX.Element {
             </Show>
             <Show when={level().isChopBonus}>
               <div class="decorate-progress-pill">
-                🎁 Saved: {savedCount()}
+                ⭐ Caught: {savedCount()}
               </div>
             </Show>
           </div>
@@ -460,45 +459,41 @@ export function DecorateView(): JSX.Element {
           <Show when={level().isChopBonus}>
             <div class="decorate-destruction-stage">
               <div class="decorate-tree-hp-wrap">
-                <span class="decorate-tree-hp-label">Tree Strength</span>
+                <span class="decorate-tree-hp-label">On Tree: {onTreeOrnaments().length}</span>
                 <div class="decorate-tree-hp-bar">
-                  <div class="decorate-tree-hp-fill" style={{ width: `${treeHealth()}%` }} />
+                  <div
+                    class="decorate-tree-hp-fill"
+                    style={{
+                      width: `${(onTreeOrnaments().length / Math.max(1, getBaselineDecorations(4).length)) * 100}%`,
+                    }}
+                  />
                 </div>
               </div>
 
-              <div class={`decorate-destruction-arena ${treeFallen() ? 'is-fallen' : 'is-shaking'}`}>
+              <div class={`decorate-destruction-arena ${treeShaking() ? 'is-shaking' : ''}`}>
                 <div class="decorate-tree-stage">
-                  <ChristmasTreeArt fallen={treeFallen()} size={treeFallen() ? 300 : 280} />
-                  <Show when={!treeFallen()}>
-                    <For each={baselineItems()}>
-                      {(base) => (
-                        <div
-                          class="decorate-slot decorate-slot--wobble"
-                          style={{ left: `${base.x}%`, top: `${base.y}%` }}
-                        >
-                          <DecorItemArt shape={base.shape} size={base.shape === 'star' ? 54 : 42} />
-                        </div>
-                      )}
-                    </For>
-                  </Show>
+                  <ChristmasTreeArt size={290} />
+                  <For each={onTreeOrnaments()}>
+                    {(base) => (
+                      <div
+                        class="decorate-slot decorate-slot--wobble"
+                        style={{ left: `${base.x}%`, top: `${base.y}%` }}
+                      >
+                        <DecorItemArt shape={base.shape} size={base.shape === 'star' ? 56 : 44} />
+                      </div>
+                    )}
+                  </For>
                 </div>
 
-                <Show when={!treeFallen()}>
-                  <button
-                    type="button"
-                    class="decorate-wrecker-btn"
-                    style={{ left: `${wreckerX()}%` }}
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      handleBonkWrecker();
-                    }}
-                    aria-label="Bonk Tree Wrecker"
-                  >
-                    😈
-                  </button>
-                </Show>
+                <div
+                  class="decorate-wrecker-btn"
+                  style={{ left: `${santaX()}%` }}
+                  aria-hidden="true"
+                >
+                  🎅
+                </div>
 
-                <For each={fallingLoot()}>
+                <For each={fallingOrnaments()}>
                   {(item) => (
                     <button
                       type="button"
@@ -506,20 +501,20 @@ export function DecorateView(): JSX.Element {
                       style={{ left: `${item.x}%`, top: `${item.y}%` }}
                       onPointerDown={(e) => {
                         e.preventDefault();
-                        handleSaveLoot(item.uid);
+                        handleCatchOrnament(item.uid);
                       }}
-                      aria-label="Save Present"
+                      aria-label="Catch Ornament"
                     >
-                      {item.emoji}
+                      <DecorItemArt shape={item.shape} size={item.shape === 'star' ? 54 : 46} />
                     </button>
                   )}
                 </For>
               </div>
 
               <div class="decorate-chop-hint">
-                {treeFallen()
-                  ? 'Timber!! The tree fell—great job saving the presents!'
-                  : 'Tap falling 🎁 presents & ornaments! Bonk 😈 for bonus gifts!'}
+                {onTreeOrnaments().length === 0 && fallingOrnaments().length === 0
+                  ? 'The tree is bare! Great catching!'
+                  : 'Santa bumped the tree! Tap the falling ornaments before they hit the ground!'}
               </div>
             </div>
           </Show>
@@ -543,10 +538,10 @@ export function DecorateView(): JSX.Element {
             {(res) => (
               <LevelCompleteModal
                 stars={res().stars}
-                title={level().isChopBonus ? 'Presents Saved!' : 'Tree Decorated!'}
+                title={level().isChopBonus ? 'Ornaments Saved!' : 'Tree Decorated!'}
                 subtitle={
                   level().isChopBonus
-                    ? `Tree destroyed! Saved ${savedCount()} presents & ornaments!`
+                    ? `Caught ${savedCount()} ornaments (${missedOrnaments()} dropped)!`
                     : res().misses === 0
                       ? 'Perfect placement — zero misses!'
                       : `${res().misses} ${res().misses === 1 ? 'miss' : 'misses'}`
