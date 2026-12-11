@@ -545,15 +545,26 @@ export function RollDoughArt(props: {
           <line x1="64" y1="108" x2="176" y2="108" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.65" />
         </g>
       </Show>
-      {/* Pizza wheel cutter following finger in cut phase */}
-      <Show when={props.cuttingMode && props.cutterPos}>
-        {(pos) => (
-          <g transform={`translate(${pos().x}, ${pos().y})`}>
-            <circle cx="0" cy="0" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
-            <circle cx="0" cy="0" r="4" fill="#475569" />
-            <rect x="-4" y="8" width="8" height="24" rx="4" fill="#ef4444" stroke="#7f1d1d" stroke-width="2" />
-          </g>
-        )}
+      {/* Kitchen cutting knife (resting on board when idle, following finger while cutting) */}
+      <Show when={props.cuttingMode}>
+        <g
+          transform={`translate(${props.cutterPos ? props.cutterPos.x : 186}, ${props.cutterPos ? props.cutterPos.y : 68}) rotate(${props.cutterPos ? -32 : 20})`}
+          style={{ 'pointer-events': 'none' }}
+        >
+          {/* Blade */}
+          <path
+            d="M 0 0 L 8 -46 Q 16 -42 16 -26 L 12 4 Z"
+            fill="#e2e8f0"
+            stroke="#334155"
+            stroke-width="2.2"
+            stroke-linejoin="round"
+          />
+          <line x1="5" y1="-8" x2="9" y2="-38" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+          {/* Handle */}
+          <rect x="-1" y="2" width="14" height="36" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2.2" />
+          <circle cx="6" cy="12" r="2" fill="#cbd5e1" />
+          <circle cx="6" cy="24" r="2" fill="#cbd5e1" />
+        </g>
       </Show>
     </svg>
   );

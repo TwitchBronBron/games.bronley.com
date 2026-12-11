@@ -620,12 +620,9 @@ export function MakePieView(): JSX.Element {
     const slowFactor = Math.max(0.16, Math.pow(1 - prog / 100, 1.35));
     const next = Math.min(100, prog + rawAmount * slowFactor);
     setRollProgress(next);
-    if (next >= 100) {
-      sfx.snap();
-      setBakePhase('cut');
-      setCutLines([]);
-      setCutterPos(null);
-      showBriefFeedback('🍕 Drag across lines to cut strips!');
+    if (prog < 100 && next >= 100) {
+      sfx.pop();
+      showBriefFeedback('✨ Rolled! Lift finger to cut!');
     }
   }
 
@@ -771,6 +768,13 @@ export function MakePieView(): JSX.Element {
       }
     };
     const onUp = (e: PointerEvent) => {
+      if (bakePhase() === 'roll' && rollProgress() >= 100) {
+        sfx.snap();
+        setBakePhase('cut');
+        setCutLines([]);
+        setCutterPos(null);
+        showBriefFeedback('🔪 Drag the knife across lines to cut!');
+      }
       if (bakePhase() === 'cut') {
         setCutterPos(null);
       }
