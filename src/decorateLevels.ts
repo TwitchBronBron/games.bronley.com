@@ -13,7 +13,15 @@ export type TreeSlotShape =
   | 'gingerbread'
   | 'broken_ball'
   | 'santa_ornament'
-  | 'wreath';
+  | 'wreath'
+  | 'blanket'
+  | 'pillow'
+  | 'santa_picture'
+  | 'mistletoe'
+  | 'stocking'
+  | 'garland'
+  | 'cookie_plate'
+  | 'mug';
 
 export type DecorateStageKind =
   | 'tree'
@@ -161,30 +169,98 @@ const HOUSE_PHASE_SLOTS: TreeSlot[][] = [
   ],
 ];
 
-const ROOM_PHASE_SLOTS: TreeSlot[][] = [
+const ROOM_CHAPTER_SLOTS: TreeSlot[][][] = [
+  // Chapter 0: Kitchen (cabinets y~11-39, window x~37-63 y~14-38, counter y~56-88)
   [
-    { id: 'r1a', shape: 'light_red', label: 'Red Light', x: 24, y: 26 },
-    { id: 'r1b', shape: 'light_gold', label: 'Gold Light', x: 50, y: 22 },
-    { id: 'r1c', shape: 'light_blue', label: 'Blue Light', x: 76, y: 26 },
-    { id: 'r1d', shape: 'star', label: 'Center Star', x: 50, y: 38 },
+    [
+      { id: 'k1a', shape: 'light_red', label: 'Cabinet Light', x: 20, y: 18 },
+      { id: 'k1b', shape: 'light_gold', label: 'Window Light', x: 50, y: 16 },
+      { id: 'k1c', shape: 'light_blue', label: 'Cabinet Light', x: 80, y: 18 },
+    ],
+    [
+      { id: 'k2a', shape: 'mistletoe', label: 'Mistletoe', x: 50, y: 26 },
+      { id: 'k2b', shape: 'bow', label: 'Cabinet Bow', x: 20, y: 34 },
+      { id: 'k2c', shape: 'bow', label: 'Cabinet Bow', x: 80, y: 34 },
+    ],
+    [
+      { id: 'k3a', shape: 'cookie_plate', label: 'Cookie Plate', x: 30, y: 54 },
+      { id: 'k3b', shape: 'mug', label: 'Cocoa Mug', x: 70, y: 54 },
+      { id: 'k3c', shape: 'gingerbread', label: 'Gingerbread', x: 50, y: 54 },
+    ],
+    [
+      { id: 'k4a', shape: 'snowflake', label: 'Window Flake', x: 50, y: 36 },
+      { id: 'k4b', shape: 'wreath', label: 'Kitchen Wreath', x: 20, y: 74 },
+      { id: 'k4c', shape: 'santa_picture', label: 'Santa Picture', x: 80, y: 74 },
+    ],
   ],
+  // Chapter 1: Living Room (wall picture x~50 y~22, sofa y~50-78)
   [
-    { id: 'r2a', shape: 'bow', label: 'Holiday Bow', x: 34, y: 48 },
-    { id: 'r2b', shape: 'bow', label: 'Holiday Bow', x: 66, y: 48 },
-    { id: 'r2c', shape: 'bell', label: 'Jingle Bell', x: 26, y: 66 },
-    { id: 'r2d', shape: 'bell', label: 'Jingle Bell', x: 74, y: 66 },
+    [
+      { id: 'l1a', shape: 'blanket', label: 'Cozy Blanket', x: 50, y: 66 },
+      { id: 'l1b', shape: 'pillow', label: 'Holiday Pillow', x: 28, y: 62 },
+      { id: 'l1c', shape: 'pillow', label: 'Holiday Pillow', x: 72, y: 62 },
+    ],
+    [
+      { id: 'l2a', shape: 'santa_picture', label: 'Santa Picture', x: 50, y: 22 },
+      { id: 'l2b', shape: 'wreath', label: 'Wall Wreath', x: 24, y: 26 },
+      { id: 'l2c', shape: 'wreath', label: 'Wall Wreath', x: 76, y: 26 },
+    ],
+    [
+      { id: 'l3a', shape: 'mistletoe', label: 'Arch Mistletoe', x: 50, y: 40 },
+      { id: 'l3b', shape: 'light_gold', label: 'Wall Light', x: 24, y: 42 },
+      { id: 'l3c', shape: 'light_red', label: 'Wall Light', x: 76, y: 42 },
+    ],
+    [
+      { id: 'l4a', shape: 'mug', label: 'Cocoa Mug', x: 38, y: 84 },
+      { id: 'l4b', shape: 'cookie_plate', label: 'Cookie Plate', x: 62, y: 84 },
+      { id: 'l4c', shape: 'stocking', label: 'Sofa Stocking', x: 16, y: 72 },
+    ],
   ],
+  // Chapter 2: Staircase (diagonal banister from (16,58) up to (84,18))
   [
-    { id: 'r3a', shape: 'candy_cane', label: 'Candy Cane', x: 36, y: 64 },
-    { id: 'r3b', shape: 'gingerbread', label: 'Gingerbread', x: 50, y: 54 },
-    { id: 'r3c', shape: 'candy_cane', label: 'Candy Cane', x: 64, y: 64 },
-    { id: 'r3d', shape: 'snowflake', label: 'Snowflake', x: 50, y: 34 },
+    [
+      { id: 's1a', shape: 'garland', label: 'Rail Garland', x: 28, y: 50 },
+      { id: 's1b', shape: 'garland', label: 'Rail Garland', x: 52, y: 36 },
+      { id: 's1c', shape: 'garland', label: 'Rail Garland', x: 76, y: 22 },
+    ],
+    [
+      { id: 's2a', shape: 'light_red', label: 'Rail Light', x: 22, y: 56 },
+      { id: 's2b', shape: 'light_gold', label: 'Rail Light', x: 46, y: 42 },
+      { id: 's2c', shape: 'light_blue', label: 'Rail Light', x: 70, y: 28 },
+    ],
+    [
+      { id: 's3a', shape: 'bow', label: 'Post Bow', x: 18, y: 66 },
+      { id: 's3b', shape: 'bell', label: 'Stair Bell', x: 42, y: 54 },
+      { id: 's3c', shape: 'mistletoe', label: 'Stair Mistletoe', x: 66, y: 40 },
+    ],
+    [
+      { id: 's4a', shape: 'stocking', label: 'Step Stocking', x: 32, y: 74 },
+      { id: 's4b', shape: 'santa_picture', label: 'Wall Picture', x: 30, y: 22 },
+      { id: 's4c', shape: 'wreath', label: 'Stair Wreath', x: 82, y: 58 },
+    ],
   ],
+  // Chapter 3: Fireplace Mantle (shelf y~40, wall above y~22, firebox below y~56-84)
   [
-    { id: 'r4a', shape: 'ball_red', label: 'Red Ball', x: 30, y: 34 },
-    { id: 'r4b', shape: 'ball_gold', label: 'Gold Ball', x: 70, y: 34 },
-    { id: 'r4c', shape: 'ball_blue', label: 'Blue Ball', x: 42, y: 74 },
-    { id: 'r4d', shape: 'ball_red', label: 'Red Ball', x: 58, y: 74 },
+    [
+      { id: 'm1a', shape: 'stocking', label: 'Mantle Stocking', x: 30, y: 54 },
+      { id: 'm1b', shape: 'stocking', label: 'Mantle Stocking', x: 50, y: 54 },
+      { id: 'm1c', shape: 'stocking', label: 'Mantle Stocking', x: 70, y: 54 },
+    ],
+    [
+      { id: 'm2a', shape: 'garland', label: 'Mantle Garland', x: 30, y: 40 },
+      { id: 'm2b', shape: 'garland', label: 'Mantle Garland', x: 70, y: 40 },
+      { id: 'm2c', shape: 'light_gold', label: 'Mantle Light', x: 50, y: 40 },
+    ],
+    [
+      { id: 'm3a', shape: 'santa_picture', label: 'Santa Portrait', x: 50, y: 22 },
+      { id: 'm3b', shape: 'wreath', label: 'Mantle Wreath', x: 24, y: 24 },
+      { id: 'm3c', shape: 'wreath', label: 'Mantle Wreath', x: 76, y: 24 },
+    ],
+    [
+      { id: 'm4a', shape: 'cookie_plate', label: 'Santa Cookies', x: 24, y: 82 },
+      { id: 'm4b', shape: 'mug', label: 'Cocoa Mug', x: 76, y: 82 },
+      { id: 'm4c', shape: 'mistletoe', label: 'Hearth Mistletoe', x: 50, y: 12 },
+    ],
   ],
 ];
 
@@ -253,11 +329,12 @@ function buildWorldLevels(
   worldId: number,
   startId: number,
   stageKinds: DecorateStageKind[],
-  phaseSlots: TreeSlot[][],
+  phaseSlots: TreeSlot[][] | TreeSlot[][][],
   chapterThemes: Array<{ titles: [string, string, string, string, string]; stories: [string, string, string, string, string]; emojis: [string, string, string, string, string]; bg: [string, string] }>,
   bossKind: DecorateBossKind
 ): DecorateLevel[] {
   const out: DecorateLevel[] = [];
+  const isPerChapter = Array.isArray(phaseSlots[0]?.[0]);
   for (let i = 0; i < 20; i++) {
     const levelNumber = i + 1;
     const chapter = Math.floor(i / 5); // 0..3
@@ -265,6 +342,9 @@ function buildWorldLevels(
     const isBoss = step === 4;
     const theme = chapterThemes[chapter];
     const stageKind = stageKinds[chapter % stageKinds.length];
+    const rawSlots = isPerChapter
+      ? (phaseSlots as TreeSlot[][][])[chapter][step]
+      : (phaseSlots as TreeSlot[][])[step];
 
     const levelId = startId + i;
     out.push({
@@ -276,7 +356,7 @@ function buildWorldLevels(
       storyEmoji: theme.emojis[step],
       stageKind,
       bgGradient: theme.bg,
-      slots: isBoss ? [] : tweakSlotsForChapter(phaseSlots[step], chapter, levelId <= 4),
+      slots: isBoss ? [] : tweakSlotsForChapter(rawSlots, chapter, levelId <= 4),
       isChopBonus: isBoss,
       bossKind: isBoss ? bossKind : undefined,
       chopCount: isBoss ? 14 : undefined,
@@ -405,58 +485,58 @@ const WORLD3_LEVELS = buildWorldLevels(
   3,
   41,
   ['kitchen', 'living_room', 'staircase', 'mantle'],
-  ROOM_PHASE_SLOTS,
+  ROOM_CHAPTER_SLOTS,
   [
     {
-      titles: ['Kitchen String Lights', 'Cabinet Bows', 'Cookie Counter', 'Sweet Kitchen!', 'Cookie Jar Raid!'],
+      titles: ['Kitchen Lights', 'Mistletoe & Bows', 'Cookies & Cocoa', 'Sweet Kitchen!', 'Dog Kitchen Dash!'],
       stories: [
-        'Hang twinkling lights across the kitchen!',
-        'Add red bows & bells to the cabinets!',
-        'Decorate with gingerbread & candy canes!',
-        'Finish the festive holiday kitchen!',
-        'Santa reached for cookies and knocked the kitchen decor loose! Catch it!',
+        'Hang kitchen lights!',
+        'Add mistletoe & bows!',
+        'Set out cookies & cocoa!',
+        'Finish the kitchen!',
+        'Dog dashed through! Catch it!',
       ],
-      emojis: ['🍳', '🎀', '🍪', '✨', '🎅'],
+      emojis: ['🍳', '🎀', '🍪', '✨', '🐕'],
       bg: ['#b45309', '#451a03'],
     },
     {
-      titles: ['Living Room Lights', 'Sofa Bows & Bells', 'Cozy Snowflakes', 'Festive Living Room!', 'Overflowing Gift Sack!'],
+      titles: ['Blanket & Pillows', 'Santa Portrait', 'Wall Mistletoe', 'Cozy Living Room!', 'Couch Zoomies!'],
       stories: [
-        'String warm lights around the living room!',
-        'Hang bows and bells over the cozy parlor!',
-        'Add snowflakes and gingerbread treats!',
-        'Complete the cozy living room!',
-        'Santa’s giant gift sack brushed the decor loose! Catch it!',
+        'Cozy up the couch!',
+        'Hang Santa & wreaths!',
+        'Add mistletoe & lights!',
+        'Finish the living room!',
+        'Dog zoomed over the couch!',
       ],
-      emojis: ['🛋️', '🔔', '❄️', '🍪', '🎅'],
+      emojis: ['🛋️', '🖼️', '🌿', '☕', '🐕'],
       bg: ['#991b1b', '#1e293b'],
     },
     {
-      titles: ['Staircase Lights', 'Railing Bows', 'Banister Canes', 'Grand Staircase!', 'Banister Slip!'],
+      titles: ['Banister Garland', 'Railing Lights', 'Bells & Mistletoe', 'Grand Staircase!', 'Staircase Stampede!'],
       stories: [
-        'Wrap glowing lights up the staircase!',
-        'Tie bright bows and bells on the railing!',
-        'Hang candy canes along the banister!',
-        'Finish decorating the grand staircase!',
-        'Santa slipped on the stairs and sent ornaments flying! Catch them!',
+        'Wrap the railing!',
+        'String stair lights!',
+        'Hang bells & mistletoe!',
+        'Finish the staircase!',
+        'Dog bounded down the stairs!',
       ],
-      emojis: ['🪜', '🎀', '🍬', '🔔', '🎅'],
+      emojis: ['🪜', '💡', '🔔', '🧦', '🐕'],
       bg: ['#0f766e', '#0f172a'],
     },
     {
-      titles: ['Mantle Lights', 'Stocking Bows', 'Hearth Cookies', 'Cozy Mantlepiece!', 'Chimney Sneeze!'],
+      titles: ['Hang Stockings', 'Mantle Garland', 'Portrait & Wreaths', 'Cozy Mantle!', 'Hearth Zoomies!'],
       stories: [
-        'Drape lights over the fireplace mantle!',
-        'Add bows and bells above the stockings!',
-        'Set gingerbread & canes on the hearth!',
-        'Finish the cozy fireplace mantle!',
-        'Santa sneezed down the chimney, blowing decor off the mantle! Catch it!',
+        'Hang the stockings!',
+        'Drape garland & lights!',
+        'Hang Santa & wreaths!',
+        'Leave cookies & cocoa!',
+        'Dog crashed past the hearth!',
       ],
-      emojis: ['🔥', '🧦', '🍪', '⭐', '🎅'],
+      emojis: ['🧦', '🎄', '🖼️', '🍪', '🐕'],
       bg: ['#7c2d12', '#1c1917'],
     },
   ],
-  'santa_walk'
+  'pet_shake'
 );
 
 const WORLD4_LEVELS = buildWorldLevels(

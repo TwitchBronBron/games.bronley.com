@@ -464,6 +464,195 @@ export function DecorItemArt(props: {
             )}
           </g>
         );
+      case 'blanket':
+        return (
+          <g>
+            <rect
+              x="10"
+              y="18"
+              width="44"
+              height="28"
+              rx="6"
+              fill={sil ? '#fef08a' : '#dc2626'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <line x1="12" y1="27" x2="52" y2="27" stroke="#16a34a" stroke-width="5" />
+                <line x1="12" y1="37" x2="52" y2="37" stroke="#facc15" stroke-width="3" />
+                <path d="M 14 46 L 14 52 M 24 46 L 24 52 M 34 46 L 34 52 M 44 46 L 44 52" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" />
+              </>
+            )}
+          </g>
+        );
+      case 'pillow':
+        return (
+          <g>
+            <path
+              d="M 14 16 Q 32 12 50 16 Q 54 32 50 48 Q 32 52 14 48 Q 10 32 14 16 Z"
+              fill={sil ? '#fef08a' : '#16a34a'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+              stroke-linejoin="round"
+            />
+            {!sil && (
+              <>
+                <circle cx="32" cy="32" r="7" fill="#ef4444" stroke="#f8fafc" stroke-width="2" />
+                <circle cx="32" cy="32" r="2.5" fill="#facc15" />
+              </>
+            )}
+          </g>
+        );
+      case 'santa_picture':
+        return (
+          <g>
+            <rect
+              x="12"
+              y="10"
+              width="40"
+              height="44"
+              rx="4"
+              fill={sil ? '#fef08a' : '#78350f'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.8"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <rect x="17" y="15" width="30" height="34" rx="2" fill="#e0f2fe" />
+                <circle cx="32" cy="33" r="10" fill="#fed7aa" />
+                <path d="M 22 29 Q 32 16 42 29 Z" fill="#dc2626" />
+                <rect x="21" y="27" width="22" height="4" rx="2" fill="#f8fafc" />
+                <path d="M 22 34 Q 32 47 42 34 Z" fill="#f8fafc" />
+              </>
+            )}
+          </g>
+        );
+      case 'mistletoe':
+        return (
+          <g>
+            <path
+              d="M 32 14 Q 16 24 14 40 Q 26 42 32 28 Q 38 42 50 40 Q 48 24 32 14 Z"
+              fill={sil ? '#fef08a' : '#16a34a'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+              stroke-linejoin="round"
+            />
+            {!sil && (
+              <>
+                <circle cx="28" cy="40" r="3.5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.2" />
+                <circle cx="36" cy="40" r="3.5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.2" />
+                <circle cx="32" cy="45" r="3.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2" />
+                <path d="M 26 14 L 38 14 L 32 20 Z" fill="#ef4444" />
+              </>
+            )}
+          </g>
+        );
+      case 'stocking':
+        return (
+          <g>
+            <path
+              d="M 22 10 L 42 10 L 42 36 L 52 44 C 55 52 46 56 38 52 L 22 42 Z"
+              fill={sil ? '#fef08a' : '#dc2626'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+              stroke-linejoin="round"
+            />
+            {!sil && (
+              <rect x="19" y="8" width="26" height="9" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            )}
+          </g>
+        );
+      case 'garland':
+        return (
+          <g>
+            <path
+              d="M 8 24 Q 32 46 56 24"
+              fill="none"
+              stroke={sil ? '#fef08a' : '#14532d'}
+              stroke-opacity={sil ? 0.65 : 1}
+              stroke-width="11"
+              stroke-linecap="round"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <path d="M 8 24 Q 32 46 56 24" fill="none" stroke="#16a34a" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="20" cy="31" r="3" fill="#ef4444" />
+                <circle cx="32" cy="35" r="3.2" fill="#facc15" />
+                <circle cx="44" cy="31" r="3" fill="#ef4444" />
+              </>
+            )}
+          </g>
+        );
+      case 'cookie_plate':
+        return (
+          <g>
+            <ellipse
+              cx="32"
+              cy="40"
+              rx="23"
+              ry="11"
+              fill={sil ? '#fef08a' : '#f8fafc'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <circle cx="25" cy="38" r="6" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
+                <circle cx="39" cy="39" r="6" fill="#d97706" stroke="#78350f" stroke-width="1.5" />
+                <circle cx="32" cy="32" r="5.5" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
+                <circle cx="24" cy="37" r="1.2" fill="#1e293b" />
+                <circle cx="33" cy="31" r="1.2" fill="#ef4444" />
+              </>
+            )}
+          </g>
+        );
+      case 'mug':
+        return (
+          <g>
+            <rect
+              x="18"
+              y="22"
+              width="24"
+              height="28"
+              rx="4"
+              fill={sil ? '#fef08a' : '#dc2626'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+            />
+            <path
+              d="M 42 27 C 52 27 52 43 42 43"
+              fill="none"
+              stroke={sil ? '#fef08a' : '#dc2626'}
+              stroke-opacity={fillOpacity}
+              stroke-width="4.5"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <ellipse cx="30" cy="22" rx="11" ry="3.5" fill="#78350f" />
+                <circle cx="27" cy="21" r="2.8" fill="#f8fafc" />
+                <circle cx="33" cy="21" r="2.5" fill="#f8fafc" />
+                <path d="M 25 14 Q 23 9 26 5 M 35 14 Q 33 9 36 5" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" />
+              </>
+            )}
+          </g>
+        );
     }
   };
 
