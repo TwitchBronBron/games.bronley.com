@@ -3658,6 +3658,11 @@ body,
   z-index: 7;
 }
 
+.pie-fork-btn.is-dancing {
+  pointer-events: none;
+  z-index: 8;
+}
+
 /* Bystander animals reacting to stinky garment */
 .sock-bystander {
   position: absolute;

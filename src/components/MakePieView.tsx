@@ -70,6 +70,11 @@ interface IncomingFork {
   scooping?: boolean;
   swatted?: boolean;
   carryingSlice?: boolean;
+  dancing?: boolean;
+  baseX?: number;
+  baseY?: number;
+  baseAngle?: number;
+  dancePhase?: number;
 }
 
 interface DroppedSlice {
@@ -272,6 +277,20 @@ export function MakePieView(): JSX.Element {
         for (const f of prev) {
           const nx = f.x + f.vx * dt;
           const ny = f.y + f.vy * dt;
+          if (f.dancing) {
+            const t = elapsed / 1000;
+            const ph = f.dancePhase ?? 0;
+            const bx = f.baseX ?? f.x;
+            const by = f.baseY ?? f.y;
+            const ba = f.baseAngle ?? f.angleDeg;
+            next.push({
+              ...f,
+              x: bx + Math.sin(t * 9 + ph) * 2.5,
+              y: by - Math.abs(Math.cos(t * 8 + ph)) * 3.8,
+              angleDeg: ba + Math.sin(t * 12 + ph) * 22,
+            });
+            continue;
+          }
           if (f.swatted) {
             // Keep swatted fork flying outward until it leaves the arena!
             if (nx > -15 && nx < 115 && ny > -15 && ny < 115) {
@@ -376,11 +395,37 @@ export function MakePieView(): JSX.Element {
         if (allGone && lostAt === null) {
           lostAt = elapsed;
           sfx.yuck();
-          showBriefFeedback('😭 All the pie is gone!');
+          showBriefFeedback('🕺 Forks stole the whole pie!');
+          // Spawn a ring of 8 dancing forks around the empty pie pan!
+          const dancers: IncomingFork[] = Array.from({ length: 8 }, (_, idx) => {
+            const att = attackers[idx % attackers.length];
+            const ang = ((idx * 45 + 22.5) * Math.PI) / 180;
+            const bx = 50 + Math.cos(ang) * 29;
+            const by = 50 + Math.sin(ang) * 29;
+            const ba = (Math.atan2(50 - by, 50 - bx) * 180) / Math.PI;
+            return {
+              uid: nextForkId++,
+              emoji: att.emoji,
+              name: att.name,
+              fork: att.fork,
+              x: bx,
+              y: by,
+              vx: 0,
+              vy: 0,
+              angleDeg: ba,
+              targetSlice: idx,
+              dancing: true,
+              baseX: bx,
+              baseY: by,
+              baseAngle: ba,
+              dancePhase: idx * 0.8,
+            };
+          });
+          setForks(dancers);
         }
       }
 
-      if (lostAt !== null && elapsed - lostAt >= 650) {
+      if (lostAt !== null && elapsed - lostAt >= 2500) {
         const finalMisses = misses();
         completePieLevel(finalMisses, true);
         return;
@@ -993,9 +1038,9 @@ export function MakePieView(): JSX.Element {
                 {(f) => (
                   <button
                     type="button"
-                    class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''} ${f.carryingSlice ? 'is-retreating' : ''}`}
+                    class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''} ${f.carryingSlice ? 'is-retreating' : ''} ${f.dancing ? 'is-dancing' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
-                    disabled={Boolean(f.swatted)}
+                    disabled={Boolean(f.swatted || f.dancing)}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       swatFork(f.uid);
