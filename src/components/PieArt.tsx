@@ -195,9 +195,7 @@ export function PiePanArt(props: {
   size?: number;
 }): JSX.Element {
   const s = () => props.size ?? 240;
-  const fillOpacity = () => Math.min(1, 0.22 + props.addedIngredients.length * 0.14 + (Math.min(100, props.stirProgress) / 100) * 0.45);
-  const darkOverlayOpacity = () =>
-    props.stirProgress > 115 ? Math.min(0.55, ((props.stirProgress - 115) / 35) * 0.55) : 0;
+  const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (Math.min(100, props.stirProgress) / 100) * 0.35);
   const eaten = () => props.takenSlices ?? [];
   const wovenSet = () => props.wovenStrips ?? [];
 
@@ -220,9 +218,6 @@ export function PiePanArt(props: {
           fill={props.fillingColor}
           opacity={props.baked ? 1 : fillOpacity()}
         />
-        <Show when={darkOverlayOpacity() > 0}>
-          <circle cx="120" cy="120" r="80" fill="#1e1b18" opacity={darkOverlayOpacity()} />
-        </Show>
       </Show>
       {/* Stirring swirl following player's finger trail */}
       <Show when={(props.stirTrail?.length ?? 0) >= 2 && !props.baked}>

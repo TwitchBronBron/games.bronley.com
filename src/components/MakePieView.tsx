@@ -549,19 +549,8 @@ export function MakePieView(): JSX.Element {
 
   function finishStirPhase() {
     if (bakePhase() !== 'stir' || stirSpinning()) return;
-    const prog = stirProgress();
-    if (prog < 85) {
-      sfx.yuck();
-      setMisses((m) => m + 1);
-      showBriefFeedback('Too light! Stirred too little!');
-    } else if (prog > 120) {
-      sfx.yuck();
-      setMisses((m) => m + 1);
-      showBriefFeedback('Too dark! Over-stirred!');
-    } else {
-      sfx.snap();
-      showBriefFeedback('✨ Just right!');
-    }
+    sfx.snap();
+    showBriefFeedback('✨ Mixed great!');
 
     setStirSpinning(true);
     const startTime = performance.now();
@@ -598,16 +587,11 @@ export function MakePieView(): JSX.Element {
       sfx.whoosh();
     }
     const prev = stirProgress();
-    const next = Math.min(145, prev + amount);
+    const next = Math.min(100, prev + amount);
     setStirProgress(next);
-    if (prev < 85 && next >= 85) {
+    if (prev < 100 && next >= 100) {
       sfx.pop();
-      showBriefFeedback('✨ Looking good! Lift finger when ready!');
-    } else if (prev <= 120 && next > 120) {
-      showBriefFeedback('⚠️ Too dark! Stop stirring!');
-    }
-    if (next >= 145) {
-      finishStirPhase();
+      showBriefFeedback('✨ Ready! Lift finger when done!');
     }
   }
 
@@ -747,7 +731,7 @@ export function MakePieView(): JSX.Element {
     };
     const onUp = (e: PointerEvent) => {
       if (bakePhase() === 'stir' && !stirSpinning()) {
-        if (stirProgress() >= 85) {
+        if (stirProgress() >= 100) {
           finishStirPhase();
         } else {
           setStirTrail([]);
@@ -920,7 +904,7 @@ export function MakePieView(): JSX.Element {
                     if (d >= 7) {
                       lastStirPt = { x: e.clientX, y: e.clientY };
                       recordStirPoint(e.clientX, e.clientY);
-                      advanceStir(Math.min(4.5, d * 0.085));
+                      advanceStir(Math.min(3.5, d * 0.065));
                     }
                   }}
                 >
