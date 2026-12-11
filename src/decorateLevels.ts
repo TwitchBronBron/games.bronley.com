@@ -89,28 +89,27 @@ export const DECORATE_LEVELS: DecorateLevel[] = [
   {
     id: 4,
     levelNumber: 4,
-    title: 'Santa Shook the Tree!',
-    storyText: 'Ho-ho-WHOA! Catch the ornaments before they hit the ground!',
-    storyEmoji: '🎅',
-    bgGradient: ['#b45309', '#f59e0b'],
-    slots: [],
-    isChopBonus: true,
-    chopCount: 13,
+    title: 'Bows, Bells & Cookies',
+    storyText: 'Add bows, bells & gingerbread to finish the tree!',
+    storyEmoji: '🎀',
+    bgGradient: ['#be185d', '#f472b6'],
+    slots: [
+      { id: 's1', shape: 'bow', label: 'Red Bow', x: 50, y: 40 },
+      { id: 's2', shape: 'bell', label: 'Gold Bell', x: 38, y: 58 },
+      { id: 's3', shape: 'gingerbread', label: 'Gingerbread', x: 60, y: 58 },
+      { id: 's4', shape: 'snowflake', label: 'Snowflake', x: 50, y: 76 },
+    ],
   },
   {
     id: 5,
     levelNumber: 5,
-    title: 'Cat Wrecked It!',
-    storyText: 'Meow! The cat jumped in! Re-decorate!',
-    storyEmoji: '🐱',
-    bgGradient: ['#be185d', '#f472b6'],
-    slots: [
-      { id: 's1', shape: 'star', label: 'Tree Star', x: 50, y: 12 },
-      { id: 's2', shape: 'light_red', label: 'Red Light', x: 42, y: 34 },
-      { id: 's3', shape: 'ball_gold', label: 'Gold Ball', x: 58, y: 38 },
-      { id: 's4', shape: 'bow', label: 'Red Bow', x: 36, y: 58 },
-      { id: 's5', shape: 'bell', label: 'Gold Bell', x: 62, y: 62 },
-    ],
+    title: 'Santa Bumped the Tree!',
+    storyText: 'Ho-ho-WHOA! Catch the ornaments as Santa bumps the tree!',
+    storyEmoji: '🎅',
+    bgGradient: ['#b45309', '#f59e0b'],
+    slots: [],
+    isChopBonus: true,
+    chopCount: 15,
   },
   {
     id: 6,
@@ -180,19 +179,13 @@ export const DECORATE_LEVELS: DecorateLevel[] = [
   {
     id: 10,
     levelNumber: 10,
-    title: 'Reindeer Zoomies!',
-    storyText: 'Rudolph dashed by! Match every shape!',
-    storyEmoji: '🦌',
+    title: "Santa's Big Rush!",
+    storyText: 'Santa is carrying too many gifts! Catch the falling ornaments!',
+    storyEmoji: '🎅',
     bgGradient: ['#7c2d12', '#f59e0b'],
-    slots: [
-      { id: 's1', shape: 'star', label: 'Tree Star', x: 50, y: 12 },
-      { id: 's2', shape: 'bell', label: 'Gold Bell', x: 40, y: 32 },
-      { id: 's3', shape: 'candy_cane', label: 'Candy Cane', x: 60, y: 34 },
-      { id: 's4', shape: 'gingerbread', label: 'Gingerbread', x: 33, y: 54 },
-      { id: 's5', shape: 'ball_gold', label: 'Gold Ball', x: 51, y: 54 },
-      { id: 's6', shape: 'light_red', label: 'Red Light', x: 67, y: 58 },
-      { id: 's7', shape: 'bow', label: 'Red Bow', x: 42, y: 72 },
-    ],
+    slots: [],
+    isChopBonus: true,
+    chopCount: 16,
   },
   {
     id: 11,
@@ -235,6 +228,14 @@ export const DECORATE_LEVELS: DecorateLevel[] = [
 
 export function getDecorateLevel(id: number): DecorateLevel {
   return DECORATE_LEVELS.find((l) => l.id === id) ?? DECORATE_LEVELS[0];
+}
+
+export type LivingRoomTheme = 'fireplace' | 'parlor' | 'cabin';
+
+export function getDecorateRoom(levelId: number): LivingRoomTheme {
+  if (levelId <= 5) return 'fireplace';
+  if (levelId <= 10) return 'parlor';
+  return 'cabin';
 }
 
 export function calculateDecorateStars(misses: number): number {
