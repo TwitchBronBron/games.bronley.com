@@ -3060,6 +3060,12 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: 50% 88%;
+  transition: transform 0.65s cubic-bezier(0.45, 0, 0.75, 0.75);
+}
+
+.decorate-tree-stage.is-falling {
+  transform: rotate(84deg) translateY(24px);
 }
 
 .decorate-slot {
@@ -3264,6 +3270,44 @@ body,
   pointer-events: none;
   z-index: 4;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+}
+
+.decorate-santa-walker.is-escaping {
+  animation: santa-up-chimney 0.85s ease-in forwards;
+}
+
+@keyframes santa-up-chimney {
+  0% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  35% {
+    left: 22%;
+    transform: translate(-50%, -18px) scale(0.95);
+    opacity: 1;
+  }
+  100% {
+    left: 22%;
+    transform: translate(-50%, -320px) scale(0.35);
+    opacity: 0;
+  }
+}
+
+.decorate-santa-oops {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #dc2626;
+  font-weight: 900;
+  font-size: 0.95rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2.5px solid #dc2626;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  z-index: 8;
 }
 
 .decorate-falling-ornament {

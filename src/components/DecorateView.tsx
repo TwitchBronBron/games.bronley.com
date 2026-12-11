@@ -130,8 +130,10 @@ export function DecorateView(): JSX.Element {
   const [fallingOrnaments, setFallingOrnaments] = createSignal<FallingOrnament[]>([]);
   const [savedCount, setSavedCount] = createSignal(0);
   const [missedOrnaments, setMissedOrnaments] = createSignal(0);
-  const [santaX, setSantaX] = createSignal(12);
+  const [santaX, setSantaX] = createSignal(-24);
   const [santaFacingLeft, setSantaFacingLeft] = createSignal(false);
+  const [santaOops, setSantaOops] = createSignal(false);
+  const [santaEscaping, setSantaEscaping] = createSignal(false);
   const [treeShaking, setTreeShaking] = createSignal(false);
   const [treeFallen, setTreeFallen] = createSignal(false);
 
@@ -161,6 +163,8 @@ export function DecorateView(): JSX.Element {
     setMissedOrnaments(0);
     setSantaX(-24);
     setSantaFacingLeft(false);
+    setSantaOops(false);
+    setSantaEscaping(false);
     setTreeShaking(false);
     setTreeFallen(false);
 
@@ -168,6 +172,7 @@ export function DecorateView(): JSX.Element {
     let dir = 1; // 1 = walking right, -1 = walking left
     let bumpedThisPass = false;
     let shakeRemainingMs = 0;
+    let santaPauseMs = 0;
     let finishing = false;
     let last = performance.now();
 
@@ -198,39 +203,54 @@ export function DecorateView(): JSX.Element {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // Full-body Santa walks off-screen to off-screen carrying gifts
-      sx += dir * 34 * dt;
-      if (sx >= 124) {
-        sx = 124;
-        dir = -1;
-        bumpedThisPass = false;
-        setSantaFacingLeft(true);
-      } else if (sx <= -24) {
-        sx = -24;
-        dir = 1;
-        bumpedThisPass = false;
-        setSantaFacingLeft(false);
+      // Full-body Santa walks off-screen to off-screen carrying gifts (pauses briefly on "Oops!")
+      if (santaPauseMs > 0) {
+        santaPauseMs -= dt * 1000;
+        if (santaPauseMs <= 0) {
+          setSantaOops(false);
+        }
+      } else {
+        sx += dir * 34 * dt;
+        if (sx >= 124) {
+          sx = 124;
+          dir = -1;
+          bumpedThisPass = false;
+          setSantaFacingLeft(true);
+        } else if (sx <= -24) {
+          sx = -24;
+          dir = 1;
+          bumpedThisPass = false;
+          setSantaFacingLeft(false);
+        }
+        setSantaX(sx);
       }
-      setSantaX(sx);
 
       // Bump the tree each time Santa walks past center
       if (!bumpedThisPass && ((dir === 1 && sx >= 46) || (dir === -1 && sx <= 54))) {
         bumpedThisPass = true;
         if (onTreeOrnaments().length > 0) {
           sfx.bonk();
+          santaPauseMs = 420;
+          setSantaOops(true);
           shakeRemainingMs = 450;
           setTreeShaking(true);
           knockLooseOrnaments();
         } else if (!finishing && fallingOrnaments().length === 0) {
-          // Final walk past knocks the bare tree down!
+          // Final walk past knocks the bare tree down, Santa looks OOPS and zips up the fireplace!
           finishing = true;
           sfx.chop();
           setTreeShaking(false);
           setTreeFallen(true);
+          setSantaOops(true);
+          setSantaFacingLeft(true);
+          window.setTimeout(() => {
+            sfx.whoosh();
+            setSantaEscaping(true);
+          }, 420);
           const missed = missedOrnaments();
           finishTimer = window.setTimeout(() => {
             completeDecorateLevel(missed);
-          }, 800);
+          }, 1450);
           return;
         }
       }
@@ -574,8 +594,8 @@ export function DecorateView(): JSX.Element {
               </div>
 
               <div class={`decorate-destruction-arena ${treeShaking() ? 'is-shaking' : ''}`}>
-                <div class="decorate-tree-stage">
-                  <DecorateStageArt stageKind={level().stageKind} fallen={treeFallen()} size={330} />
+                <div class={`decorate-tree-stage ${treeFallen() ? 'is-falling' : ''}`}>
+                  <DecorateStageArt stageKind={level().stageKind} size={330} />
                   <Show when={!treeFallen()}>
                     <For each={onTreeOrnaments()}>
                       {(base) => (
@@ -607,7 +627,7 @@ export function DecorateView(): JSX.Element {
                 </div>
 
                 <div
-                  class="decorate-santa-walker"
+                  class={`decorate-santa-walker ${santaEscaping() ? 'is-escaping' : ''}`}
                   style={{ left: `${santaX()}%` }}
                   aria-hidden="true"
                 >
@@ -616,7 +636,13 @@ export function DecorateView(): JSX.Element {
                     fallback={
                       <Show
                         when={level().bossKind === 'pet_shake'}
-                        fallback={<SantaFullBodyArt size={188} flip={santaFacingLeft()} />}
+                        fallback={
+                          <SantaFullBodyArt
+                            size={188}
+                            flip={santaFacingLeft()}
+                            oops={santaOops()}
+                          />
+                        }
                       >
                         <div style={{ 'font-size': '4.6rem', transform: santaFacingLeft() ? 'scaleX(-1)' : undefined }}>
                           🐕💨

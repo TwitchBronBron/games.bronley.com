@@ -375,53 +375,71 @@ export function DecorateTileArt(): JSX.Element {
   );
 }
 
-export function SantaFullBodyArt(props: { size?: number; flip?: boolean }): JSX.Element {
+export function SantaFullBodyArt(props: {
+  size?: number;
+  flip?: boolean;
+  oops?: boolean;
+}): JSX.Element {
   const s = () => props.size ?? 120;
   return (
-    <svg
-      viewBox="0 0 120 150"
-      width={s() * 0.8}
-      height={s()}
-      style={{
-        transform: props.flip ? 'scaleX(-1)' : undefined,
-        overflow: 'visible',
-        display: 'block',
-      }}
-    >
-      {/* Gift sack on back */}
-      <ellipse cx="32" cy="76" rx="24" ry="30" fill="#92400e" stroke="#451a03" stroke-width="3" />
-      {/* Presents peeking out of sack */}
-      <rect x="18" y="44" width="14" height="14" rx="2" fill="#22c55e" stroke="#14532d" stroke-width="2" />
-      <rect x="31" y="40" width="14" height="16" rx="2" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2" />
-      <line x1="25" y1="44" x2="25" y2="58" stroke="#facc15" stroke-width="2.5" />
-      <line x1="38" y1="40" x2="38" y2="56" stroke="#ef4444" stroke-width="2.5" />
-      {/* Boots */}
-      <rect x="46" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-      <rect x="70" y="122" width="16" height="18" rx="5" fill="#1e293b" />
-      <rect x="44" y="134" width="22" height="9" rx="4" fill="#0f172a" />
-      <rect x="68" y="134" width="22" height="9" rx="4" fill="#0f172a" />
-      {/* Coat body */}
-      <ellipse cx="66" cy="92" rx="26" ry="34" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
-      {/* Belt & buckle */}
-      <rect x="41" y="92" width="50" height="10" rx="3" fill="#1e293b" />
-      <rect x="64" y="90" width="14" height="14" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="2" />
-      {/* White coat trim */}
-      <rect x="44" y="116" width="44" height="10" rx="4" fill="#f8fafc" />
-      {/* Arm holding sack */}
-      <path d="M 76 74 Q 58 64 44 68" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
-      <circle cx="43" cy="68" r="6" fill="#f8fafc" />
-      {/* Head & beard */}
-      <circle cx="68" cy="44" r="17" fill="#fed7aa" stroke="#9a3412" stroke-width="2" />
-      <path d="M 52 46 Q 68 78 86 48 Q 74 52 52 46 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
-      {/* Eyes & rosy nose */}
-      <circle cx="72" cy="40" r="2.2" fill="#1e293b" />
-      <circle cx="78" cy="44" r="3.5" fill="#f87171" />
-      {/* Santa Hat */}
-      <path d="M 50 35 Q 66 10 86 35 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
-      <path d="M 50 34 Q 40 24 38 36" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
-      <circle cx="37" cy="37" r="6" fill="#f8fafc" />
-      <rect x="48" y="31" width="40" height="8" rx="4" fill="#f8fafc" />
-    </svg>
+    <div style={{ position: 'relative', display: 'inline-block' }}>
+      {props.oops && (
+        <div class="decorate-santa-oops" aria-hidden="true">
+          OOPS! 😅
+        </div>
+      )}
+      <svg
+        viewBox="0 0 130 150"
+        width={s() * 0.87}
+        height={s()}
+        style={{
+          transform: props.flip ? 'scaleX(-1)' : undefined,
+          overflow: 'visible',
+          display: 'block',
+        }}
+      >
+        {/* Boots */}
+        <rect x="34" y="122" width="16" height="18" rx="5" fill="#1e293b" />
+        <rect x="58" y="122" width="16" height="18" rx="5" fill="#1e293b" />
+        <rect x="32" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+        <rect x="56" y="134" width="22" height="9" rx="4" fill="#0f172a" />
+        {/* Coat body */}
+        <ellipse cx="54" cy="92" rx="26" ry="34" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
+        {/* Belt & buckle */}
+        <rect x="29" y="92" width="50" height="10" rx="3" fill="#1e293b" />
+        <rect x="52" y="90" width="14" height="14" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+        {/* White coat trim */}
+        <rect x="32" y="116" width="44" height="10" rx="4" fill="#f8fafc" />
+        {/* Head & beard */}
+        <circle cx="56" cy="44" r="17" fill="#fed7aa" stroke="#9a3412" stroke-width="2" />
+        <path d="M 40 46 Q 56 78 74 48 Q 62 52 40 46 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+        {/* Eyes (wide when oops!) & rosy nose */}
+        {props.oops ? (
+          <>
+            <circle cx="61" cy="39" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+            <circle cx="62" cy="39" r="1.8" fill="#1e293b" />
+          </>
+        ) : (
+          <circle cx="61" cy="40" r="2.2" fill="#1e293b" />
+        )}
+        <circle cx="67" cy="44" r="3.5" fill="#f87171" />
+        {/* Santa Hat */}
+        <path d="M 38 35 Q 54 10 74 35 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
+        <path d="M 38 34 Q 28 24 26 36" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
+        <circle cx="25" cy="37" r="6" fill="#f8fafc" />
+        <rect x="36" y="31" width="40" height="8" rx="4" fill="#f8fafc" />
+        {/* Tall stack of presents carried in front with both hands */}
+        <rect x="76" y="76" width="32" height="24" rx="3" fill="#22c55e" stroke="#14532d" stroke-width="2.5" />
+        <line x1="92" y1="76" x2="92" y2="100" stroke="#facc15" stroke-width="3.5" />
+        <rect x="78" y="54" width="28" height="22" rx="3" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" />
+        <line x1="92" y1="54" x2="92" y2="76" stroke="#ef4444" stroke-width="3.5" />
+        <rect x="82" y="34" width="22" height="20" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.5" />
+        <line x1="93" y1="34" x2="93" y2="54" stroke="#dc2626" stroke-width="3" />
+        {/* Both arms wrapping around the stack of gifts */}
+        <path d="M 54 78 Q 68 88 82 88" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+        <circle cx="84" cy="88" r="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      </svg>
+    </div>
   );
 }
 
