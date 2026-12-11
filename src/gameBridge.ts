@@ -192,7 +192,8 @@ const [sockLevelResult, setSockLevelResult] = createSignal<SockLevelResult | nul
 const [sockPlayKey, setSockPlayKey] = createSignal<number>(0);
 
 // Decorate! state
-const [decorateScreen, setDecorateScreen] = createSignal<'levels' | 'play'>('levels');
+const [decorateScreen, setDecorateScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedDecorateWorldId, setSelectedDecorateWorldId] = createSignal<number>(1);
 const [selectedDecorateLevelId, setSelectedDecorateLevelId] = createSignal<number>(1);
 const [decorateProgress, setDecorateProgress] = createSignal<Record<number, DecorateLevelProgress>>(
   loadDecorateProgress()
@@ -644,9 +645,23 @@ export function backToSockWorlds(fromPopState = false) {
   }
 }
 
+export function openDecorateWorld(worldId: number, fromPopState = false) {
+  const wasLevels = decorateScreen() === 'levels';
+  setSelectedDecorateWorldId(worldId);
+  setDecorateScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.DecorateScene, decorateScreen: 'levels', worldId },
+      { game: SceneName.DecorateScene, world: worldId },
+      wasLevels
+    );
+  }
+}
+
 export function startDecorateLevel(levelId: number, fromPopState = false) {
   const wasPlaying = decorateScreen() === 'play';
   const level = getDecorateLevel(levelId);
+  setSelectedDecorateWorldId(level.worldId);
   setSelectedDecorateLevelId(level.id);
   setPauseMenuOpen(false);
   setDecorateLevelResult(null);
@@ -655,8 +670,13 @@ export function startDecorateLevel(levelId: number, fromPopState = false) {
 
   if (!fromPopState) {
     pushNavState(
-      { scene: SceneName.DecorateScene, decorateScreen: 'play', levelId: level.id },
-      { game: SceneName.DecorateScene, level: level.id },
+      {
+        scene: SceneName.DecorateScene,
+        decorateScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.DecorateScene, world: level.worldId, level: level.id },
       wasPlaying
     );
   }
@@ -680,8 +700,20 @@ export function backToDecorateLevels(fromPopState = false) {
   setDecorateLevelResult(null);
   setDecorateScreen('levels');
   if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedDecorateWorldId();
     stepBackOrReplace(
-      { scene: SceneName.DecorateScene, decorateScreen: 'levels' },
+      { scene: SceneName.DecorateScene, decorateScreen: 'levels', worldId },
+      { game: SceneName.DecorateScene, world: worldId }
+    );
+  }
+}
+
+export function backToDecorateWorlds(fromPopState = false) {
+  setDecorateLevelResult(null);
+  setDecorateScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    stepBackOrReplace(
+      { scene: SceneName.DecorateScene, decorateScreen: 'worlds' },
       { game: SceneName.DecorateScene }
     );
   }
@@ -765,8 +797,10 @@ export function restoreFromUrl(search: string) {
     }
     if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= DECORATE_LEVELS.length) {
       startDecorateLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openDecorateWorld(worldParam, true);
     } else {
-      backToDecorateLevels(true);
+      backToDecorateWorlds(true);
     }
     return;
   }
@@ -813,7 +847,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       (prev === SceneName.StinkySockScene && sockScreen() === 'worlds') ||
       (prev === SceneName.MemoryOrderScene && orderScreen() === 'levels') ||
       (prev === SceneName.FeedAnimalsScene && feedScreen() === 'levels') ||
-      (prev === SceneName.DecorateScene && decorateScreen() === 'levels');
+      (prev === SceneName.DecorateScene && decorateScreen() === 'worlds');
     if (atTopLevelOfGame && (window.history.state as { inApp?: boolean } | null)?.inApp) {
       window.history.back();
       return;
@@ -847,7 +881,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     } else if (scene === SceneName.StinkySockScene) {
       setSockScreen('worlds');
     } else if (scene === SceneName.DecorateScene) {
-      setDecorateScreen('levels');
+      setDecorateScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -960,6 +994,7 @@ export {
   sockLevelResult,
   sockPlayKey,
   decorateScreen,
+  selectedDecorateWorldId,
   selectedDecorateLevelId,
   decorateProgress,
   decorateLevelResult,

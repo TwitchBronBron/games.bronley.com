@@ -1,8 +1,12 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
 import {
   DECORATE_LEVELS,
+  DECORATE_WORLDS,
   getDecorateLevel,
   getDecorateRoom,
+  getDecorateWorldLevels,
+  getDecorateWorldStars,
+  getTotalDecorateStars,
   type TreeSlot,
   type TreeSlotShape,
 } from '../decorateLevels';
@@ -13,11 +17,20 @@ import {
   decoratePlayKey,
   decorateProgress,
   decorateScreen,
+  devMode,
+  openDecorateWorld,
   selectedDecorateLevelId,
+  selectedDecorateWorldId,
   startDecorateLevel,
 } from '../gameBridge';
 import { sfx } from '../sfx';
-import { ChristmasTreeArt, DecorItemArt, LivingRoomBackdrop, SantaFullBodyArt } from './DecorateArt';
+import {
+  DecorateStageArt,
+  DecorItemArt,
+  LivingRoomBackdrop,
+  SantaFullBodyArt,
+  SantaRoofArt,
+} from './DecorateArt';
 import { LevelCompleteModal } from './LevelCompleteModal';
 
 interface TrayOrnament {
@@ -56,19 +69,14 @@ function saveBaselineForLevel(levelId: number, shapes: Record<string, TreeSlotSh
 }
 
 function getBaselineDecorations(levelId: number): Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> {
-  // Levels 1..4 build Tree 1 -> Level 5 boss shakes it down. Levels 6..9 build Tree 2 -> Level 10 boss shakes it down.
+  // Each 5-level chapter builds up 1-4 and shakes it down on the 5th level mini-boss
+  const current = getDecorateLevel(levelId);
+  const stepInChapter = (current.levelNumber - 1) % 5; // 0..4
+  if (stepInChapter === 0) return [];
+  const chapterStartId = levelId - stepInChapter;
   const saved = loadBaselineMap();
-  let priorIds: number[] = [];
-  if (levelId >= 2 && levelId <= 5) {
-    priorIds = Array.from({ length: levelId - 1 }, (_, i) => i + 1);
-  } else if (levelId >= 7 && levelId <= 10) {
-    priorIds = Array.from({ length: levelId - 6 }, (_, i) => i + 6);
-  } else if (levelId === 12) {
-    priorIds = [11];
-  }
-  if (priorIds.length === 0) return [];
   const result: Array<{ id: string; x: number; y: number; shape: TreeSlotShape }> = [];
-  for (const pid of priorIds) {
+  for (let pid = chapterStartId; pid < levelId; pid++) {
     const lvl = DECORATE_LEVELS.find((l) => l.id === pid);
     if (!lvl) continue;
     const savedShapes = saved[pid] ?? {};
@@ -365,16 +373,63 @@ export function DecorateView(): JSX.Element {
   const placedCount = createMemo(() => Object.keys(placedShapes()).length);
   const baselineItems = createMemo(() => getBaselineDecorations(level().id));
 
+  const currentWorld = createMemo(
+    () => DECORATE_WORLDS.find((w) => w.id === selectedDecorateWorldId()) ?? DECORATE_WORLDS[0]
+  );
+  const worldLevels = createMemo(() => getDecorateWorldLevels(selectedDecorateWorldId()));
+
   return (
     <>
+      <Show when={decorateScreen() === 'worlds'}>
+        <div class="decorate-levels-screen">
+          <div class="decorate-levels-header">
+            <h1 class="decorate-levels-title">🎄 Decorate!</h1>
+            <p class="decorate-levels-sub">
+              Total Stars: {getTotalDecorateStars(decorateProgress())} ★
+            </p>
+          </div>
+          <div class="decorate-worlds-grid">
+            <For each={DECORATE_WORLDS}>
+              {(world) => {
+                const totalStars = () => getTotalDecorateStars(decorateProgress());
+                const unlocked = () => devMode() || totalStars() >= world.requiredStars;
+                const worldStars = () => getDecorateWorldStars(world.id, decorateProgress());
+                return (
+                  <button
+                    type="button"
+                    class={`decorate-world-card ${unlocked() ? '' : 'is-locked'}`}
+                    style={{
+                      background: `linear-gradient(155deg, ${world.bgGradient[0]}, ${world.bgGradient[1]})`,
+                    }}
+                    disabled={!unlocked()}
+                    onClick={() => openDecorateWorld(world.id)}
+                  >
+                    <div class="decorate-world-emoji">{world.emoji}</div>
+                    <div class="decorate-world-name">{world.name}</div>
+                    <div class="decorate-world-sub">{world.subtitle}</div>
+                    <div class="decorate-world-stars">
+                      {unlocked()
+                        ? `★ ${worldStars()} / 60`
+                        : `🔒 Need ${world.requiredStars} ★`}
+                    </div>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+
       <Show when={decorateScreen() === 'levels'}>
         <div class="decorate-levels-screen">
           <div class="decorate-levels-header">
-            <h1 class="decorate-levels-title">Christmas Tree</h1>
-            <p class="decorate-levels-sub">Match every ornament to its spot on the tree!</p>
+            <h1 class="decorate-levels-title">
+              {currentWorld().emoji} {currentWorld().name}
+            </h1>
+            <p class="decorate-levels-sub">{currentWorld().subtitle}</p>
           </div>
           <div class="decorate-levels-grid">
-            <For each={DECORATE_LEVELS}>
+            <For each={worldLevels()}>
               {(lvl) => {
                 const prog = () => decorateProgress()[lvl.id];
                 const stars = () => prog()?.stars ?? 0;
@@ -384,10 +439,10 @@ export function DecorateView(): JSX.Element {
                     class={`decorate-level-card ${lvl.isChopBonus ? 'decorate-level-card--bonus' : ''}`}
                     onClick={() => startDecorateLevel(lvl.id)}
                   >
-                    <div class="decorate-level-num">{lvl.id}</div>
+                    <div class="decorate-level-num">{lvl.levelNumber}</div>
                     <div class="decorate-level-name">{lvl.title}</div>
                     <Show when={lvl.isChopBonus}>
-                      <span class="decorate-bonus-badge">Save Ornaments!</span>
+                      <span class="decorate-bonus-badge">Mini Boss!</span>
                     </Show>
                     <div class="decorate-level-stars">
                       <For each={[1, 2, 3]}>
@@ -432,7 +487,7 @@ export function DecorateView(): JSX.Element {
           <Show when={!level().isChopBonus}>
             <div class="decorate-stage-wrap">
               <div class="decorate-tree-stage" ref={stageEl}>
-                <ChristmasTreeArt size={330} />
+                <DecorateStageArt stageKind={level().stageKind} size={330} />
                 <For each={baselineItems()}>
                   {(base) => (
                     <div
@@ -520,7 +575,7 @@ export function DecorateView(): JSX.Element {
 
               <div class={`decorate-destruction-arena ${treeShaking() ? 'is-shaking' : ''}`}>
                 <div class="decorate-tree-stage">
-                  <ChristmasTreeArt fallen={treeFallen()} size={330} />
+                  <DecorateStageArt stageKind={level().stageKind} fallen={treeFallen()} size={330} />
                   <Show when={!treeFallen()}>
                     <For each={onTreeOrnaments()}>
                       {(base) => (
@@ -556,7 +611,21 @@ export function DecorateView(): JSX.Element {
                   style={{ left: `${santaX()}%` }}
                   aria-hidden="true"
                 >
-                  <SantaFullBodyArt size={188} flip={santaFacingLeft()} />
+                  <Show
+                    when={level().bossKind === 'santa_roof'}
+                    fallback={
+                      <Show
+                        when={level().bossKind === 'pet_shake'}
+                        fallback={<SantaFullBodyArt size={188} flip={santaFacingLeft()} />}
+                      >
+                        <div style={{ 'font-size': '4.6rem', transform: santaFacingLeft() ? 'scaleX(-1)' : undefined }}>
+                          🐕💨
+                        </div>
+                      </Show>
+                    }
+                  >
+                    <SantaRoofArt size={150} flip={santaFacingLeft()} />
+                  </Show>
                 </div>
               </div>
 

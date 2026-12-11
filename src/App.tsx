@@ -55,6 +55,7 @@ import {
   backToSockLevels,
   backToSockWorlds,
   backToDecorateLevels,
+  backToDecorateWorlds,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -65,7 +66,7 @@ import { BUBBLE_LEVELS, BUBBLE_WORLDS, getBubbleLevel, getBubbleWorldLevels } fr
 import { getOrderLevel, ORDER_LEVELS } from './orderLevels';
 import { FEED_LEVELS, getFeedLevel } from './feedLevels';
 import { getSockLevel, SOCK_LEVELS } from './sockLevels';
-import { DECORATE_LEVELS, getDecorateLevel } from './decorateLevels';
+import { DECORATE_LEVELS, DECORATE_WORLDS, getDecorateLevel } from './decorateLevels';
 import { BackIcon, LevelCompleteModal } from './components/LevelCompleteModal';
 import { MemoryOrderTileArt } from './components/OrderItemArt';
 import { MemoryOrderView } from './components/MemoryOrderView';
@@ -646,6 +647,8 @@ export default function App() {
                         backToBubbleWorlds();
                       } else if (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels') {
                         backToSockWorlds();
+                      } else if (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels') {
+                        backToDecorateWorlds();
                       } else {
                         launchScene(SceneName.TitleScene);
                       }
@@ -655,7 +658,8 @@ export default function App() {
                     <span>
                       {(activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'levels') ||
                       (activeScene() === SceneName.BubblePopScene && bubbleScreen() === 'levels') ||
-                      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels')
+                      (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels') ||
+                      (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels')
                         ? 'Worlds'
                         : 'Games'}
                     </span>
@@ -907,7 +911,9 @@ export default function App() {
                                     }
                                   >
                                     <div class="side-nav-obj-text side-nav-obj-text--full">
-                                      <span>Christmas Tree</span>
+                                      <span>
+                                        {DECORATE_WORLDS.find((w) => w.id === dLevel().worldId)?.name ?? 'Decorate!'}
+                                      </span>
                                       <span class="side-nav-obj-sub">{dLevel().storyText}</span>
                                     </div>
                                   </Show>

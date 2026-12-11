@@ -1,5 +1,5 @@
 import type { JSX } from 'solid-js';
-import type { LivingRoomTheme, TreeSlotShape } from '../decorateLevels';
+import type { DecorateStageKind, LivingRoomTheme, TreeSlotShape } from '../decorateLevels';
 
 export function ChristmasTreeArt(props: {
   fallen?: boolean;
@@ -485,6 +485,221 @@ export function LivingRoomBackdrop(props: { room: LivingRoomTheme }): JSX.Elemen
           {/* Cozy propane heater on right */}
           <rect x="326" y="290" width="46" height="86" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
           <rect x="334" y="304" width="30" height="32" rx="4" fill="#38bdf8" opacity="0.85" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function SantaRoofArt(props: { size?: number; flip?: boolean }): JSX.Element {
+  const s = () => props.size ?? 170;
+  return (
+    <svg
+      viewBox="0 0 180 130"
+      width={s() * 1.38}
+      height={s()}
+      style={{
+        transform: props.flip ? 'scaleX(-1)' : undefined,
+        overflow: 'visible',
+        display: 'block',
+      }}
+    >
+      {/* Reindeer leading Santa */}
+      <ellipse cx="132" cy="84" rx="24" ry="15" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+      <rect x="116" y="96" width="6" height="22" rx="2" fill="#78350f" />
+      <rect x="142" y="96" width="6" height="22" rx="2" fill="#78350f" />
+      <circle cx="152" cy="64" r="12" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+      {/* Antlers */}
+      <path d="M 148 52 L 142 36 M 154 52 L 160 36 M 144 43 L 138 40 M 158 43 L 164 40" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+      {/* Rudolph red nose */}
+      <circle cx="164" cy="66" r="4.5" fill="#ef4444" />
+      {/* Reins */}
+      <line x1="90" y1="74" x2="144" y2="68" stroke="#facc15" stroke-width="2.5" />
+      {/* Mini sleigh + Santa */}
+      <path d="M 22 96 L 86 96 C 98 96 102 82 94 78 L 84 88 L 28 88 L 24 72 L 16 74 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M 14 106 L 96 106 Q 106 106 108 98" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round" />
+      <ellipse cx="58" cy="68" rx="18" ry="20" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
+      <circle cx="60" cy="40" r="12" fill="#fed7aa" stroke="#9a3412" stroke-width="2" />
+      <path d="M 48 42 Q 60 62 72 42 Z" fill="#f8fafc" />
+      <path d="M 46 34 Q 58 14 74 34 Z" fill="#dc2626" />
+      <rect x="45" y="30" width="30" height="6" rx="3" fill="#f8fafc" />
+    </svg>
+  );
+}
+
+export function DecorateStageArt(props: {
+  stageKind: DecorateStageKind;
+  fallen?: boolean;
+  size?: number;
+}): JSX.Element {
+  const s = () => props.size ?? 330;
+
+  if (props.stageKind === 'tree') {
+    return <ChristmasTreeArt fallen={props.fallen} size={s()} />;
+  }
+
+  return (
+    <svg
+      viewBox="0 0 260 300"
+      width={s()}
+      height={s() * 1.15}
+      style={{ overflow: 'visible', display: 'block' }}
+    >
+      {props.stageKind === 'house' && (
+        <g>
+          {/* Chimney */}
+          <rect x="176" y="42" width="32" height="58" rx="3" fill="#991b1b" stroke="#450a0a" stroke-width="3" />
+          <rect x="171" y="36" width="42" height="10" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+          {/* House body */}
+          <rect x="34" y="122" width="192" height="148" rx="6" fill="#fef3c7" stroke="#92400e" stroke-width="3.5" />
+          {/* Snowy roof */}
+          <path d="M 16 128 L 130 34 L 244 128 Z" fill="#991b1b" stroke="#450a0a" stroke-width="3.5" stroke-linejoin="round" />
+          <path d="M 16 128 Q 130 34 244 128" fill="none" stroke="#f8fafc" stroke-width="10" stroke-linecap="round" />
+          {/* Front door */}
+          <rect x="108" y="186" width="44" height="84" rx="4" fill="#7c2d12" stroke="#451a03" stroke-width="3" />
+          <circle cx="143" cy="230" r="3.5" fill="#facc15" />
+          {/* Windows */}
+          <rect x="52" y="156" width="38" height="44" rx="4" fill="#38bdf8" stroke="#78350f" stroke-width="3" />
+          <line x1="71" y1="156" x2="71" y2="200" stroke="#78350f" stroke-width="2.5" />
+          <line x1="52" y1="178" x2="90" y2="178" stroke="#78350f" stroke-width="2.5" />
+          <rect x="170" y="156" width="38" height="44" rx="4" fill="#38bdf8" stroke="#78350f" stroke-width="3" />
+          <line x1="189" y1="156" x2="189" y2="200" stroke="#78350f" stroke-width="2.5" />
+          <line x1="170" y1="178" x2="208" y2="178" stroke="#78350f" stroke-width="2.5" />
+          {/* Snowy ground */}
+          <ellipse cx="130" cy="274" rx="115" ry="12" fill="#f8fafc" opacity="0.9" />
+        </g>
+      )}
+      {props.stageKind === 'kitchen' && (
+        <g>
+          {/* Upper cabinets & window */}
+          <rect x="20" y="34" width="66" height="84" rx="5" fill="#b45309" stroke="#451a03" stroke-width="3" />
+          <rect x="174" y="34" width="66" height="84" rx="5" fill="#b45309" stroke="#451a03" stroke-width="3" />
+          <rect x="96" y="42" width="68" height="72" rx="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="4" />
+          {/* Counter & oven */}
+          <rect x="16" y="168" width="228" height="106" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3.5" />
+          <rect x="12" y="160" width="236" height="14" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+          <rect x="92" y="186" width="76" height="72" rx="6" fill="#334155" stroke="#1e293b" stroke-width="3" />
+          <rect x="104" y="202" width="52" height="36" rx="4" fill="#f97316" opacity="0.85" />
+        </g>
+      )}
+      {props.stageKind === 'living_room' && (
+        <g>
+          {/* Cozy wall picture + sofa */}
+          <rect x="86" y="36" width="88" height="64" rx="5" fill="#fef3c7" stroke="#78350f" stroke-width="4" />
+          <path d="M 130 48 L 110 86 L 150 86 Z" fill="#16a34a" />
+          {/* Sofa */}
+          <rect x="34" y="150" width="192" height="74" rx="18" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3.5" />
+          <rect x="24" y="174" width="28" height="62" rx="10" fill="#991b1b" stroke="#7f1d1d" stroke-width="3" />
+          <rect x="208" y="174" width="28" height="62" rx="10" fill="#991b1b" stroke="#7f1d1d" stroke-width="3" />
+          <rect x="44" y="204" width="172" height="34" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" />
+          <ellipse cx="130" cy="264" rx="108" ry="18" fill="#166534" opacity="0.85" />
+        </g>
+      )}
+      {props.stageKind === 'staircase' && (
+        <g>
+          {/* Stair steps climbing up */}
+          <path
+            d="M 24 258 L 24 224 L 68 224 L 68 188 L 114 188 L 114 152 L 160 152 L 160 116 L 206 116 L 206 80 L 240 80 L 240 258 Z"
+            fill="#92400e"
+            stroke="#451a03"
+            stroke-width="3.5"
+            stroke-linejoin="round"
+          />
+          {/* Banister & railing */}
+          <line x1="28" y1="168" x2="226" y2="38" stroke="#78350f" stroke-width="10" stroke-linecap="round" />
+          <line x1="42" y1="224" x2="42" y2="160" stroke="#78350f" stroke-width="6" />
+          <line x1="92" y1="188" x2="92" y2="126" stroke="#78350f" stroke-width="6" />
+          <line x1="142" y1="152" x2="142" y2="94" stroke="#78350f" stroke-width="6" />
+          <line x1="192" y1="116" x2="192" y2="60" stroke="#78350f" stroke-width="6" />
+        </g>
+      )}
+      {props.stageKind === 'mantle' && (
+        <g>
+          {/* Brick chimney & mantlepiece */}
+          <rect x="34" y="42" width="192" height="232" rx="6" fill="#991b1b" stroke="#450a0a" stroke-width="3.5" />
+          <rect x="20" y="114" width="220" height="22" rx="5" fill="#78350f" stroke="#451a03" stroke-width="3.5" />
+          {/* Firebox */}
+          <path d="M 68 274 L 68 176 A 62 62 0 0 1 192 176 L 192 274 Z" fill="#1c1917" stroke="#451a03" stroke-width="3" />
+          <path d="M 102 264 Q 130 198 158 264 Z" fill="#f97316" />
+          <path d="M 112 264 Q 130 220 148 264 Z" fill="#facc15" />
+          {/* Hanging stockings */}
+          <path d="M 52 136 L 72 136 L 72 164 L 84 172 C 88 182 78 188 68 182 L 52 170 Z" fill="#dc2626" stroke="#f8fafc" stroke-width="2.5" />
+          <path d="M 188 136 L 208 136 L 208 164 L 220 172 C 224 182 214 188 204 182 L 188 170 Z" fill="#16a34a" stroke="#f8fafc" stroke-width="2.5" />
+        </g>
+      )}
+      {(props.stageKind === 'pet_dog' ||
+        props.stageKind === 'pet_cat' ||
+        props.stageKind === 'pet_bunny' ||
+        props.stageKind === 'pet_reindeer') && (
+        <g>
+          <ellipse cx="130" cy="264" rx="76" ry="12" fill="#000" opacity="0.2" />
+          {/* Pet body */}
+          <ellipse
+            cx="130"
+            cy="194"
+            rx="56"
+            ry="62"
+            fill={
+              props.stageKind === 'pet_dog'
+                ? '#d97706'
+                : props.stageKind === 'pet_cat'
+                  ? '#94a3b8'
+                  : props.stageKind === 'pet_bunny'
+                    ? '#f8fafc'
+                    : '#92400e'
+            }
+            stroke="#334155"
+            stroke-width="3.5"
+          />
+          {/* Paws */}
+          <ellipse cx="96" cy="248" rx="18" ry="12" fill="#fef3c7" stroke="#334155" stroke-width="3" />
+          <ellipse cx="164" cy="248" rx="18" ry="12" fill="#fef3c7" stroke="#334155" stroke-width="3" />
+          {/* Ears / Antlers */}
+          {props.stageKind === 'pet_dog' && (
+            <>
+              <ellipse cx="78" cy="108" rx="18" ry="34" transform="rotate(14 78 108)" fill="#92400e" stroke="#334155" stroke-width="3" />
+              <ellipse cx="182" cy="108" rx="18" ry="34" transform="rotate(-14 182 108)" fill="#92400e" stroke="#334155" stroke-width="3" />
+            </>
+          )}
+          {props.stageKind === 'pet_cat' && (
+            <>
+              <polygon points="82,92 94,46 116,78" fill="#94a3b8" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+              <polygon points="178,92 166,46 144,78" fill="#94a3b8" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+            </>
+          )}
+          {props.stageKind === 'pet_bunny' && (
+            <>
+              <ellipse cx="102" cy="54" rx="14" ry="42" transform="rotate(-10 102 54)" fill="#f8fafc" stroke="#334155" stroke-width="3" />
+              <ellipse cx="158" cy="54" rx="14" ry="42" transform="rotate(10 158 54)" fill="#f8fafc" stroke="#334155" stroke-width="3" />
+            </>
+          )}
+          {props.stageKind === 'pet_reindeer' && (
+            <path d="M 104 72 L 88 30 M 96 52 L 76 46 M 156 72 L 172 30 M 164 52 L 184 46" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
+          )}
+          {/* Head */}
+          <circle
+            cx="130"
+            cy="112"
+            r="48"
+            fill={
+              props.stageKind === 'pet_dog'
+                ? '#f59e0b'
+                : props.stageKind === 'pet_cat'
+                  ? '#cbd5e1'
+                  : props.stageKind === 'pet_bunny'
+                    ? '#ffffff'
+                    : '#b45309'
+            }
+            stroke="#334155"
+            stroke-width="3.5"
+          />
+          {/* Eyes, nose, smile */}
+          <circle cx="112" cy="104" r="5" fill="#1e293b" />
+          <circle cx="148" cy="104" r="5" fill="#1e293b" />
+          <circle cx="130" cy="120" r={props.stageKind === 'pet_reindeer' ? 9 : 6} fill={props.stageKind === 'pet_reindeer' ? '#ef4444' : '#1e293b'} />
+          <path d="M 120 132 Q 130 140 140 132" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+          {/* Festive collar */}
+          <rect x="92" y="152" width="76" height="12" rx="6" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" />
         </g>
       )}
     </svg>
