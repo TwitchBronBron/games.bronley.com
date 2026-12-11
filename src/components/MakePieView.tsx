@@ -25,6 +25,7 @@ import {
 import { sfx } from '../sfx';
 import { LevelCompleteModal } from './LevelCompleteModal';
 import {
+  CrustStripArt,
   DroppedSliceArt,
   ForkAttackerArt,
   KitchenBackdropArt,
@@ -522,6 +523,7 @@ export function MakePieView(): JSX.Element {
           spinRaf = requestAnimationFrame(spinStep);
         } else {
           setStirSpinning(false);
+          setStirTrail([]);
           setBakePhase('roll');
           setRollProgress(0);
           setPinOffset({ x: 0, y: 0 });
@@ -659,6 +661,10 @@ export function MakePieView(): JSX.Element {
       }
     };
     const onUp = (e: PointerEvent) => {
+      if (bakePhase() === 'stir' && !stirSpinning()) {
+        setStirTrail([]);
+        lastStirPt = null;
+      }
       const drag = activeDrag();
       if (!drag || drag.pointerId !== e.pointerId) return;
       setActiveDrag(null);
@@ -834,7 +840,7 @@ export function MakePieView(): JSX.Element {
                     crustColor={level().crustColor}
                     addedIngredients={addedIngredients()}
                     stirProgress={stirProgress()}
-                    stirTrail={stirTrail()}
+                    stirTrail={bakePhase() === 'stir' ? stirTrail() : []}
                     stirAngleDeg={stirAngleDeg()}
                     stirSpinDeg={stirSpinDeg()}
                     wovenStrips={wovenStrips()}
@@ -925,7 +931,7 @@ export function MakePieView(): JSX.Element {
                         }}
                         aria-label="Crust Strip"
                       >
-                        <PieIngredientArt id="crust" size={48} />
+                        <CrustStripArt crustColor={level().crustColor} width={118} />
                         <span class="pie-tray-label">Crust Strip</span>
                       </button>
                     );
@@ -1019,10 +1025,14 @@ export function MakePieView(): JSX.Element {
                 style={{
                   left: `${drag().x}px`,
                   top: `${drag().y - 46}px`,
-                  transform: 'translate(-50%, -50%) scale(1.2)',
+                  transform: drag().id === 'crust' ? 'translate(-50%, -50%)' : 'translate(-50%, -50%) scale(1.2)',
                 }}
               >
-                <PieIngredientArt id={drag().id} size={66} />
+                {drag().id === 'crust' ? (
+                  <CrustStripArt crustColor={level().crustColor} width={152} />
+                ) : (
+                  <PieIngredientArt id={drag().id} size={66} />
+                )}
               </div>
             )}
           </Show>

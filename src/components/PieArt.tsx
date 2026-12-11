@@ -124,22 +124,9 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
       )}
       {props.id === 'crust' && (
         <g>
-          {/* Sliver / strip of pie crust dough */}
-          <path
-            d="M8 30 Q20 24 32 28 Q44 32 56 26 L56 38 Q44 43 32 39 Q20 35 8 40 Z"
-            fill="#eab308"
-            stroke="#78350f"
-            stroke-width="2.6"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M12 33 Q22 29 32 32 Q42 35 52 31"
-            fill="none"
-            stroke="#fef08a"
-            stroke-width="2"
-            stroke-linecap="round"
-            opacity="0.7"
-          />
+          {/* Straight dough crust strip */}
+          <rect x="6" y="24" width="52" height="16" rx="8" fill="#eab308" stroke="#78350f" stroke-width="2.6" />
+          <line x1="13" y1="30" x2="51" y2="30" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
         </g>
       )}
       {props.id === 'garlic' && (
@@ -159,6 +146,17 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
           <path d="M28 53 L26 58 M32 54 L32 59 M36 53 L38 58" stroke="#a16207" stroke-width="2" stroke-linecap="round" />
         </g>
       )}
+    </svg>
+  );
+}
+
+export function CrustStripArt(props: { crustColor: string; width?: number }): JSX.Element {
+  const w = () => props.width ?? 148;
+  const h = () => Math.round((w() * 20) / 148);
+  return (
+    <svg viewBox="0 0 148 20" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+      <rect x="2" y="3" width="144" height="14" rx="7" fill={props.crustColor} stroke="#78350f" stroke-width="2.2" />
+      <line x1="12" y1="8" x2="136" y2="8" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" opacity="0.55" />
     </svg>
   );
 }
