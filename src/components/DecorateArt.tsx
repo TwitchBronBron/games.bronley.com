@@ -285,7 +285,7 @@ export function DecorItemArt(props: {
       case 'snowflake':
         return (
           <g>
-            {/* Dark navy outline so snowflake pops against white trays and snowy roofs */}
+            {/* Dark navy outline only on the actual item so it pops in the tray */}
             {!sil && (
               <g stroke="#0c4a6e" stroke-width="7" stroke-linecap="round">
                 <line x1="32" y1="8" x2="32" y2="56" />
@@ -294,11 +294,11 @@ export function DecorItemArt(props: {
               </g>
             )}
             <g
-              stroke={sil ? '#38bdf8' : '#38bdf8'}
+              stroke={sil ? '#fef08a' : '#38bdf8'}
               stroke-width="4"
               stroke-linecap="round"
               stroke-dasharray={dash}
-              opacity={sil ? 0.9 : 1}
+              opacity={sil ? 0.85 : 1}
             >
               <line x1="32" y1="8" x2="32" y2="56" />
               <line x1="11" y1="20" x2="53" y2="44" />
