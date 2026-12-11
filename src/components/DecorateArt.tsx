@@ -375,12 +375,25 @@ export function DecorateTileArt(): JSX.Element {
   );
 }
 
+const SANTA_PRESENTS = [
+  { box: '#22c55e', stroke: '#14532d', ribbon: '#facc15' },
+  { box: '#3b82f6', stroke: '#1e3a8a', ribbon: '#ef4444' },
+  { box: '#facc15', stroke: '#854d0e', ribbon: '#dc2626' },
+  { box: '#a855f7', stroke: '#581c87', ribbon: '#f8fafc' },
+  { box: '#ef4444', stroke: '#7f1d1d', ribbon: '#22c55e' },
+];
+
 export function SantaFullBodyArt(props: {
   size?: number;
   flip?: boolean;
   oops?: boolean;
+  presentIndex?: number | null;
 }): JSX.Element {
   const s = () => props.size ?? 120;
+  const gift = () =>
+    props.presentIndex != null
+      ? SANTA_PRESENTS[props.presentIndex % SANTA_PRESENTS.length]
+      : null;
   return (
     <div style={{ position: 'relative', display: 'inline-block' }}>
       {props.oops && (
@@ -428,16 +441,31 @@ export function SantaFullBodyArt(props: {
         <path d="M 38 34 Q 28 24 26 36" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
         <circle cx="25" cy="37" r="6" fill="#f8fafc" />
         <rect x="36" y="31" width="40" height="8" rx="4" fill="#f8fafc" />
-        {/* Tall stack of presents carried in front with both hands */}
-        <rect x="76" y="76" width="32" height="24" rx="3" fill="#22c55e" stroke="#14532d" stroke-width="2.5" />
-        <line x1="92" y1="76" x2="92" y2="100" stroke="#facc15" stroke-width="3.5" />
-        <rect x="78" y="54" width="28" height="22" rx="3" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" />
-        <line x1="92" y1="54" x2="92" y2="76" stroke="#ef4444" stroke-width="3.5" />
-        <rect x="82" y="34" width="22" height="20" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.5" />
-        <line x1="93" y1="34" x2="93" y2="54" stroke="#dc2626" stroke-width="3" />
-        {/* Both arms wrapping around the stack of gifts */}
-        <path d="M 54 78 Q 68 88 82 88" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
-        <circle cx="84" cy="88" r="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+        {/* Single wrapped gift carried in front (or empty-handed on return trip!) */}
+        {gift() ? (
+          <>
+            <rect
+              x="76"
+              y="66"
+              width="34"
+              height="32"
+              rx="4"
+              fill={gift()!.box}
+              stroke={gift()!.stroke}
+              stroke-width="2.5"
+            />
+            <line x1="93" y1="66" x2="93" y2="98" stroke={gift()!.ribbon} stroke-width="4" />
+            <line x1="76" y1="82" x2="110" y2="82" stroke={gift()!.ribbon} stroke-width="4" />
+            <path d="M 86 66 Q 93 56 100 66" fill="none" stroke={gift()!.ribbon} stroke-width="3" />
+            <path d="M 54 78 Q 68 88 82 86" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+            <circle cx="84" cy="86" r="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          </>
+        ) : (
+          <>
+            <path d="M 54 76 Q 66 92 74 102" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+            <circle cx="75" cy="103" r="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          </>
+        )}
       </svg>
     </div>
   );

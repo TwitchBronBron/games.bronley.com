@@ -134,6 +134,7 @@ export function DecorateView(): JSX.Element {
   const [santaFacingLeft, setSantaFacingLeft] = createSignal(false);
   const [santaOops, setSantaOops] = createSignal(false);
   const [santaEscaping, setSantaEscaping] = createSignal(false);
+  const [santaPresentIdx, setSantaPresentIdx] = createSignal<number | null>(0);
   const [treeShaking, setTreeShaking] = createSignal(false);
   const [treeFallen, setTreeFallen] = createSignal(false);
 
@@ -165,11 +166,13 @@ export function DecorateView(): JSX.Element {
     setSantaFacingLeft(false);
     setSantaOops(false);
     setSantaEscaping(false);
+    setSantaPresentIdx(0);
     setTreeShaking(false);
     setTreeFallen(false);
 
     let sx = -24;
-    let dir = 1; // 1 = walking right, -1 = walking left
+    let dir = 1; // 1 = carrying 1 present right, -1 = returning empty-handed left
+    let tripIdx = 0;
     let bumpedThisPass = false;
     let shakeRemainingMs = 0;
     let santaPauseMs = 0;
@@ -210,23 +213,26 @@ export function DecorateView(): JSX.Element {
           setSantaOops(false);
         }
       } else {
-        sx += dir * 34 * dt;
+        sx += dir * (dir === 1 ? 42 : 62) * dt;
         if (sx >= 124) {
           sx = 124;
           dir = -1;
           bumpedThisPass = false;
           setSantaFacingLeft(true);
+          setSantaPresentIdx(null); // Empty-handed on the way back!
         } else if (sx <= -24) {
           sx = -24;
           dir = 1;
           bumpedThisPass = false;
+          tripIdx++;
           setSantaFacingLeft(false);
+          setSantaPresentIdx(tripIdx); // Pick up a different present each trip!
         }
         setSantaX(sx);
       }
 
-      // Bump the tree each time Santa walks past center
-      if (!bumpedThisPass && ((dir === 1 && sx >= 46) || (dir === -1 && sx <= 54))) {
+      // Bump the tree when Santa walks past carrying a present
+      if (!bumpedThisPass && dir === 1 && sx >= 46) {
         bumpedThisPass = true;
         if (onTreeOrnaments().length > 0) {
           sfx.bonk();
@@ -643,6 +649,7 @@ export function DecorateView(): JSX.Element {
                             size={188}
                             flip={santaFacingLeft()}
                             oops={santaOops()}
+                            presentIndex={santaPresentIdx()}
                           />
                         }
                       >
