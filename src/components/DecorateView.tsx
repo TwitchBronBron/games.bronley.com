@@ -888,9 +888,7 @@ export function DecorateView(): JSX.Element {
               <span class="decorate-disaster-emoji">{level().storyEmoji}</span>
             </Show>
             <div class="decorate-story-text">
-              <div class="decorate-story-title">
-                Level {level().id}: {level().title}
-              </div>
+              <div class="decorate-story-title">{level().title}</div>
               <div class="decorate-story-sub">{level().storyText}</div>
             </div>
             <Show when={!level().isChopBonus}>
@@ -1191,15 +1189,15 @@ export function DecorateView(): JSX.Element {
               <div class="decorate-chop-hint">
                 {level().bossKind === 'santa_roof'
                   ? roofPhase() === 'takeoff'
-                    ? 'Whoa!! Santa & Rudolph are taking off!'
-                    : 'Santa is on the roof! Tap the falling lights & ornaments to catch them!'
+                    ? 'Takeoff! Catch the last ones!'
+                    : 'Tap falling lights!'
                   : level().stageKind === 'tree'
                     ? treeFallen()
-                      ? 'Timber!! Santa knocked the tree down!'
-                      : 'Santa is bumping the tree! Tap the falling ornaments to catch them!'
+                      ? 'Timber! Tree fell!'
+                      : 'Tap falling ornaments!'
                     : santaOops() && santaEscaping()
-                      ? 'Whoa!! Santa made a quick getaway!'
-                      : 'Santa knocked decorations loose! Tap them to catch them!'}
+                      ? 'Santa escaped!'
+                      : 'Tap falling decor!'}
               </div>
             </div>
           </Show>
