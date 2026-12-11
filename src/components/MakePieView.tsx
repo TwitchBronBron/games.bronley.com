@@ -134,6 +134,7 @@ export function MakePieView(): JSX.Element {
     let elapsed = 0;
     let spawnAccum = 550;
     let last = performance.now();
+    let lostAt: number | null = null;
 
     const spawnFork = () => {
       const att = attackers[Math.floor(Math.random() * attackers.length)];
@@ -172,7 +173,7 @@ export function MakePieView(): JSX.Element {
       setBossTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
 
       const spawnInterval = Math.max(680, 1150 - lvl.worldId * 110);
-      if (spawnAccum >= spawnInterval) {
+      if (lostAt === null && spawnAccum >= spawnInterval) {
         spawnAccum = 0;
         spawnFork();
       }
@@ -198,6 +199,10 @@ export function MakePieView(): JSX.Element {
             }
             continue;
           }
+          if (lostAt !== null) {
+            // Once all pie slices are gone, stop remaining incoming forks from attacking
+            continue;
+          }
           if (Math.hypot(nx - 50, ny - 50) <= 16) {
             // Approach angle from pie center (50, 50) -> fork (nx, ny) maps to a 45-deg slice
             const fromCenterDeg = (Math.atan2(ny - 50, nx - 50) * 180) / Math.PI;
@@ -221,6 +226,7 @@ export function MakePieView(): JSX.Element {
 
       if (hitAngles.length > 0) {
         sfx.crunch();
+        let allGone = false;
         setTakenSlices((prev) => {
           const next = [...prev];
           for (const deg of hitAngles) {
@@ -236,13 +242,26 @@ export function MakePieView(): JSX.Element {
             }
             if (!next.includes(chosen)) next.push(chosen);
           }
+          allGone = next.length >= 8;
           return next;
         });
         setMisses((m) => m + hitAngles.length);
-        showBriefFeedback('😋 Hey! My pie!');
+        if (allGone && lostAt === null) {
+          lostAt = elapsed;
+          sfx.yuck();
+          showBriefFeedback('😭 All the pie is gone!');
+        } else {
+          showBriefFeedback('😋 Hey! My pie!');
+        }
       }
 
-      if (elapsed >= totalMs) {
+      if (lostAt !== null && elapsed - lostAt >= 650) {
+        const finalMisses = misses();
+        completePieLevel(finalMisses, true);
+        return;
+      }
+
+      if (lostAt === null && elapsed >= totalMs) {
         const finalMisses = misses();
         finishTimer = window.setTimeout(() => {
           completePieLevel(finalMisses);
@@ -682,10 +701,19 @@ export function MakePieView(): JSX.Element {
             {(res) => (
               <LevelCompleteModal
                 stars={res().stars}
-                title={level().isBoss ? 'Pie Protected!' : 'Pie Baked!'}
+                failed={res().stars === 0}
+                title={
+                  level().isBoss
+                    ? res().stars === 0
+                      ? 'All Pie Eaten!'
+                      : 'Pie Protected!'
+                    : 'Pie Baked!'
+                }
                 subtitle={
                   level().isBoss
-                    ? `${takenSlices().length} / 8 slices eaten!`
+                    ? res().stars === 0
+                      ? 'The forks ate every slice!'
+                      : `${takenSlices().length} / 8 slices eaten!`
                     : res().misses === 0
                       ? 'Master baker — zero mistakes!'
                       : `${res().misses} ${res().misses === 1 ? 'mistake' : 'mistakes'}`

@@ -780,9 +780,9 @@ export function startPieLevel(levelId: number, fromPopState = false) {
   }
 }
 
-export function completePieLevel(misses: number) {
+export function completePieLevel(misses: number, lost = false) {
   const level = getPieLevel(selectedPieLevelId());
-  const stars = calculatePieStars(misses);
+  const stars = lost ? 0 : calculatePieStars(misses);
   const { progress, isNewBest } = savePieLevelResult(level.id, stars, misses);
   setPieProgress(progress);
   setPieLevelResult({
@@ -790,7 +790,7 @@ export function completePieLevel(misses: number) {
     misses,
     stars,
     isNewBest,
-    hasNext: level.id < PIE_LEVELS.length,
+    hasNext: !lost && level.id < PIE_LEVELS.length,
   });
 }
 

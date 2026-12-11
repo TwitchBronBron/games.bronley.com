@@ -49,11 +49,14 @@ export interface LevelCompleteModalProps {
   onNext: () => void;
   onReplay: () => void;
   extra?: JSX.Element;
+  failed?: boolean;
 }
 
 export function LevelCompleteModal(props: LevelCompleteModalProps) {
   onMount(() => {
-    playVictorySound();
+    if (!props.failed) {
+      playVictorySound();
+    }
   });
 
   return (

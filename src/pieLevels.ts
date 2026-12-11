@@ -446,6 +446,9 @@ export function savePieLevelResult(
   misses: number
 ): { progress: Record<number, PieLevelProgress>; isNewBest: boolean } {
   const progress = loadPieProgress();
+  if (stars <= 0) {
+    return { progress, isNewBest: false };
+  }
   const prev = progress[levelId];
   const prevStars = prev?.stars ?? 0;
   const isNewBest = stars > prevStars || (stars === prevStars && (prev?.bestMisses ?? 999) > misses);
