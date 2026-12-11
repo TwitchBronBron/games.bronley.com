@@ -195,7 +195,10 @@ export function PiePanArt(props: {
   size?: number;
 }): JSX.Element {
   const s = () => props.size ?? 240;
-  const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (Math.min(100, props.stirProgress) / 100) * 0.35);
+  const stirRatio = () => Math.max(0, Math.min(1, props.stirProgress / 100));
+  const fillOpacity = () =>
+    props.baked ? 1 : props.addedIngredients.length === 0 ? 0 : 0.08 + stirRatio() * 0.92;
+  const chunkOpacity = () => Math.max(0, 1 - stirRatio() * 0.92);
   const eaten = () => props.takenSlices ?? [];
   const wovenSet = () => props.wovenStrips ?? [];
 
@@ -235,21 +238,51 @@ export function PiePanArt(props: {
           }}
         />
       </Show>
-      {/* Floating chunks of added ingredients while making pie */}
+      {/* Rotating soupy mixture & blending ingredients inside the pie */}
       <Show when={!props.baked}>
-        <For each={props.addedIngredients.slice(-6)}>
-          {(ing, idx) => {
-            const angle = idx() * 1.15 + ((props.stirAngleDeg ?? props.stirProgress * 7.2) * Math.PI) / 180;
-            const r = 34 + (idx() % 2) * 18;
-            const x = 120 + Math.cos(angle) * r - 18;
-            const y = 120 + Math.sin(angle) * r - 18;
-            return (
-              <g transform={`translate(${x - 6}, ${y - 6}) scale(0.75)`}>
-                <PieIngredientArt id={ing} size={64} />
-              </g>
-            );
+        <g
+          style={{
+            transform: `rotate(${props.stirAngleDeg ?? 0}deg)`,
+            'transform-origin': '120px 120px',
           }}
-        </For>
+        >
+          {/* Soupy marbling ribbons that appear and rotate as ingredients blend */}
+          <Show when={props.stirProgress > 4}>
+            <g opacity={stirRatio() * 0.48}>
+              <path
+                d="M 120 120 Q 148 92 158 122 Q 152 162 112 158 Q 76 146 88 104 Q 108 72 152 86"
+                fill="none"
+                stroke="#fef3c7"
+                stroke-width="7"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 120 120 Q 94 142 86 116 Q 94 84 126 88 Q 156 96 146 132"
+                fill="none"
+                stroke="#ffffff"
+                stroke-width="4.5"
+                stroke-linecap="round"
+                opacity="0.7"
+              />
+            </g>
+          </Show>
+          {/* Floating chunks that rotate and fade/shrink into the soupy mixture */}
+          <g opacity={chunkOpacity()}>
+            <For each={props.addedIngredients.slice(-6)}>
+              {(ing, idx) => {
+                const baseAngle = idx() * 1.15;
+                const r = 34 + (idx() % 2) * 18;
+                const x = 120 + Math.cos(baseAngle) * r - 24;
+                const y = 120 + Math.sin(baseAngle) * r - 24;
+                return (
+                  <g transform={`translate(${x}, ${y}) scale(0.75)`}>
+                    <PieIngredientArt id={ing} size={64} />
+                  </g>
+                );
+              }}
+            </For>
+          </g>
+        </g>
       </Show>
       {/* Interactive lattice crust guides + woven strips */}
       <Show when={props.showLatticeGuides && !props.baked}>
