@@ -235,7 +235,7 @@ export function PiePanArt(props: {
             const x = 120 + Math.cos(angle) * r - 18;
             const y = 120 + Math.sin(angle) * r - 18;
             return (
-              <g transform={`translate(${x}, ${y}) scale(0.55)`}>
+              <g transform={`translate(${x - 6}, ${y - 6}) scale(0.75)`}>
                 <PieIngredientArt id={ing} size={64} />
               </g>
             );

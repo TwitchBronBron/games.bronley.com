@@ -899,7 +899,7 @@ export function MakePieView(): JSX.Element {
                     highlightStripIdx={highlightStripIdx()}
                     showLatticeGuides={bakePhase() === 'top'}
                     baked={bakePhase() === 'done'}
-                    size={235}
+                    size={205}
                   />
                 </div>
               </Show>
@@ -954,7 +954,7 @@ export function MakePieView(): JSX.Element {
                       onClick={() => tryAddIngredient(item.uid, item.id)}
                       aria-label={PIE_INGREDIENT_LABELS[item.id]}
                     >
-                      <PieIngredientArt id={item.id} size={46} />
+                      <PieIngredientArt id={item.id} size={96} />
                       <span class="pie-tray-label">{PIE_INGREDIENT_LABELS[item.id]}</span>
                     </button>
                   )}
@@ -1077,13 +1077,13 @@ export function MakePieView(): JSX.Element {
                 style={{
                   left: `${drag().x}px`,
                   top: `${drag().y - 46}px`,
-                  transform: drag().id === 'crust' ? 'translate(-50%, -50%)' : 'translate(-50%, -50%) scale(1.2)',
+                  transform: drag().id === 'crust' ? 'translate(-50%, -50%)' : 'translate(-50%, -50%) scale(1.12)',
                 }}
               >
                 {drag().id === 'crust' ? (
                   <CrustStripArt crustColor={level().crustColor} width={152} />
                 ) : (
-                  <PieIngredientArt id={drag().id} size={66} />
+                  <PieIngredientArt id={drag().id} size={128} />
                 )}
               </div>
             )}

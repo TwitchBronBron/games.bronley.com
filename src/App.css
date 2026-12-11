@@ -3506,7 +3506,7 @@ body,
 }
 
 .pie-pan-box.is-zoomed {
-  transform: scale(1.18);
+  transform: scale(1.28);
 }
 
 .pie-pan-box.is-stirring {
@@ -3602,11 +3602,11 @@ body,
 }
 
 .pie-tray-label {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 800;
   color: #ffffff;
   background: rgba(15, 23, 42, 0.72);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   line-height: 1.1;
 }
