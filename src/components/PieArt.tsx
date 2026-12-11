@@ -337,25 +337,26 @@ export function ForkAttackerArt(props: {
         <rect x="78" y="11" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="19.5" width="34" height="5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="28.5" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
-        {/* Stolen pie slice impaled on tines */}
+        {/* Actual full-size stolen pie slice impaled on tines */}
         {props.sliceColors && (
-          <g transform="translate(98, 22)">
+          <g>
             <path
-              d="M -12 0 L 26 -16 A 30 30 0 0 1 26 16 Z"
+              d="M 138 22 L 58 -11 A 86 86 0 0 1 58 55 Z"
               fill={props.sliceColors.filling}
-              stroke="#451a03"
-              stroke-width="2"
+              stroke="#78350f"
+              stroke-width="2.5"
               stroke-linejoin="round"
             />
             <path
-              d="M 22 -14 A 28 28 0 0 1 22 14"
+              d="M 58 -11 A 86 86 0 0 1 58 55"
               fill="none"
               stroke={props.sliceColors.crust}
-              stroke-width="6"
+              stroke-width="11"
               stroke-linecap="round"
             />
-            <line x1="2" y1="-6" x2="18" y2="8" stroke={props.sliceColors.crust} stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
-            <line x1="2" y1="6" x2="18" y2="-8" stroke={props.sliceColors.crust} stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+            <line x1="70" y1="0" x2="112" y2="18" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
+            <line x1="70" y1="44" x2="112" y2="26" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
+            <line x1="86" y1="-2" x2="86" y2="46" stroke={props.sliceColors.crust} stroke-width="5" stroke-linecap="round" opacity="0.9" />
           </g>
         )}
       </svg>

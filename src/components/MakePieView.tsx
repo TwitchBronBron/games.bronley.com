@@ -63,6 +63,7 @@ interface IncomingFork {
   vy: number;
   angleDeg: number;
   targetSlice: number;
+  scooping?: boolean;
   swatted?: boolean;
   carryingSlice?: boolean;
 }
@@ -98,6 +99,7 @@ export function MakePieView(): JSX.Element {
   const [spoonStrike, setSpoonStrike] = createSignal<{ angleDeg: number; liftPx: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
+  let arenaEl: HTMLDivElement | undefined;
   let bossRaf: number | undefined;
   let finishTimer: number | undefined;
   let feedbackTimer: number | undefined;
@@ -220,7 +222,19 @@ export function MakePieView(): JSX.Element {
             // Once all pie slices are gone, stop remaining incoming forks from attacking
             continue;
           }
-          if (Math.hypot(nx - 50, ny - 50) <= 10) {
+          const distFromCenter = Math.hypot(nx - 50, ny - 50);
+          if (!f.scooping && distFromCenter <= 24) {
+            // Fork tines just touched the outer crust — slow slightly as it scoops in deeper
+            next.push({
+              ...f,
+              x: nx,
+              y: ny,
+              vx: f.vx * 0.72,
+              vy: f.vy * 0.72,
+              scooping: true,
+            });
+          } else if (f.scooping && distFromCenter <= 17) {
+            // Deep enough to lift its dedicated slice and pull that exact slice away
             const canTake = !currentTaken.includes(f.targetSlice) && !takenSliceIds.includes(f.targetSlice);
             if (canTake) {
               takenSliceIds.push(f.targetSlice);
@@ -229,8 +243,9 @@ export function MakePieView(): JSX.Element {
               ...f,
               x: nx,
               y: ny,
-              vx: -f.vx * 0.9,
-              vy: -f.vy * 0.9,
+              vx: -f.vx * 1.15,
+              vy: -f.vy * 1.15,
+              scooping: false,
               carryingSlice: canTake,
             });
           } else {
@@ -404,11 +419,22 @@ export function MakePieView(): JSX.Element {
     const target = forks().find((f) => f.uid === uid && !f.swatted && !f.carryingSlice);
     if (!target) return;
     sfx.bonk();
-    const angleDeg = (Math.atan2(target.x - 50, 102 - target.y) * 180) / Math.PI;
-    const liftPx = Math.round(Math.max(18, (100 - target.y) * 1.45));
+    let angleDeg = (Math.atan2(target.x - 50, 102 - target.y) * 180) / Math.PI;
+    let liftPx = Math.round(Math.max(20, (100 - target.y) * 2.2));
+    if (arenaEl) {
+      const r = arenaEl.getBoundingClientRect();
+      const forkPxX = (target.x / 100) * r.width;
+      const forkPxY = (target.y / 100) * r.height;
+      const pivotX = r.width / 2;
+      const pivotY = r.height + 28;
+      const dx = forkPxX - pivotX;
+      const dy = pivotY - forkPxY;
+      angleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
+      liftPx = Math.max(0, Math.round(Math.hypot(dx, dy) - 132));
+    }
     setSpoonStrike({ angleDeg, liftPx, key: Date.now() });
     clearTimeout(spoonTimer);
-    spoonTimer = window.setTimeout(() => setSpoonStrike(null), 170);
+    spoonTimer = window.setTimeout(() => setSpoonStrike(null), 180);
     setForks((prev) =>
       prev.map((f) =>
         f.uid === uid
@@ -677,7 +703,7 @@ export function MakePieView(): JSX.Element {
           </Show>
 
           <Show when={level().isBoss}>
-            <div class="pie-boss-arena">
+            <div ref={arenaEl} class="pie-boss-arena">
               <Show when={feedback()}>
                 <div class="pie-feedback-pill">{feedback()}</div>
               </Show>
