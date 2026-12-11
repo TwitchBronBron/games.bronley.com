@@ -283,6 +283,7 @@ export function PiePanArt(props: {
 export function ForkAttackerArt(props: {
   fork: ForkStyle;
   angleDeg: number;
+  sliceColors?: { filling: string; crust: string };
 }): JSX.Element {
   const handleColor = () => {
     switch (props.fork) {
@@ -321,6 +322,27 @@ export function ForkAttackerArt(props: {
         <rect x="78" y="11" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="19.5" width="34" height="5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
         <rect x="78" y="28.5" width="32" height="4.5" rx="2" fill={tineColor()} stroke="#334155" stroke-width="1.5" />
+        {/* Stolen pie slice impaled on tines */}
+        {props.sliceColors && (
+          <g transform="translate(98, 22)">
+            <path
+              d="M -12 0 L 26 -16 A 30 30 0 0 1 26 16 Z"
+              fill={props.sliceColors.filling}
+              stroke="#451a03"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M 22 -14 A 28 28 0 0 1 22 14"
+              fill="none"
+              stroke={props.sliceColors.crust}
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <line x1="2" y1="-6" x2="18" y2="8" stroke={props.sliceColors.crust} stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+            <line x1="2" y1="6" x2="18" y2="-8" stroke={props.sliceColors.crust} stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+          </g>
+        )}
       </svg>
     </div>
   );

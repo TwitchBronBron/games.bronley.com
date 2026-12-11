@@ -62,6 +62,7 @@ interface IncomingFork {
   vy: number;
   angleDeg: number;
   swatted?: boolean;
+  carryingSlice?: boolean;
 }
 
 export function MakePieView(): JSX.Element {
@@ -176,6 +177,7 @@ export function MakePieView(): JSX.Element {
         spawnFork();
       }
 
+      let slicesAvailable = 8 - takenSlices().length;
       const hitAngles: number[] = [];
       setForks((prev) => {
         const next: IncomingFork[] = [];
@@ -189,10 +191,27 @@ export function MakePieView(): JSX.Element {
             }
             continue;
           }
+          if (f.carryingSlice) {
+            // Fork pulls the stolen pie slice away offscreen
+            if (nx > -18 && nx < 118 && ny > -18 && ny < 118) {
+              next.push({ ...f, x: nx, y: ny });
+            }
+            continue;
+          }
           if (Math.hypot(nx - 50, ny - 50) <= 16) {
             // Approach angle from pie center (50, 50) -> fork (nx, ny) maps to a 45-deg slice
             const fromCenterDeg = (Math.atan2(ny - 50, nx - 50) * 180) / Math.PI;
             hitAngles.push(((fromCenterDeg % 360) + 360) % 360);
+            const stoleSlice = slicesAvailable > 0;
+            if (stoleSlice) slicesAvailable -= 1;
+            next.push({
+              ...f,
+              x: nx,
+              y: ny,
+              vx: -f.vx * 0.9,
+              vy: -f.vy * 0.9,
+              carryingSlice: stoleSlice,
+            });
           } else {
             next.push({ ...f, x: nx, y: ny });
           }
@@ -612,16 +631,20 @@ export function MakePieView(): JSX.Element {
                 {(f) => (
                   <button
                     type="button"
-                    class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''}`}
+                    class={`pie-fork-btn ${f.swatted ? 'is-swatted' : ''} ${f.carryingSlice ? 'is-retreating' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
-                    disabled={Boolean(f.swatted)}
+                    disabled={Boolean(f.swatted || f.carryingSlice)}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       swatFork(f.uid);
                     }}
                     aria-label="Swat fork"
                   >
-                    <ForkAttackerArt fork={f.fork} angleDeg={f.angleDeg} />
+                    <ForkAttackerArt
+                      fork={f.fork}
+                      angleDeg={f.angleDeg}
+                      sliceColors={f.carryingSlice ? { filling: level().fillingColor, crust: level().crustColor } : undefined}
+                    />
                   </button>
                 )}
               </For>
