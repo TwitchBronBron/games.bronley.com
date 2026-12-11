@@ -150,6 +150,63 @@ export function PieIngredientArt(props: { id: PieIngredientId; size?: number }):
   );
 }
 
+export function CrustStripShape(props: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  crustColor: string;
+}): JSX.Element {
+  const isVert = () => Math.abs(props.x2 - props.x1) < Math.abs(props.y2 - props.y1);
+  return isVert() ? (
+    <g>
+      <rect
+        x={props.x1 - 6.5}
+        y={props.y1}
+        width="13"
+        height={props.y2 - props.y1}
+        rx="6.5"
+        fill={props.crustColor}
+        stroke="#78350f"
+        stroke-width="2"
+      />
+      <line
+        x1={props.x1 - 2}
+        y1={props.y1 + 8}
+        x2={props.x1 - 2}
+        y2={props.y2 - 8}
+        stroke="#fef08a"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        opacity="0.55"
+      />
+    </g>
+  ) : (
+    <g>
+      <rect
+        x={props.x1}
+        y={props.y1 - 6.5}
+        width={props.x2 - props.x1}
+        height="13"
+        rx="6.5"
+        fill={props.crustColor}
+        stroke="#78350f"
+        stroke-width="2"
+      />
+      <line
+        x1={props.x1 + 8}
+        y1={props.y1 - 2}
+        x2={props.x2 - 8}
+        y2={props.y1 - 2}
+        stroke="#fef08a"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        opacity="0.55"
+      />
+    </g>
+  );
+}
+
 export function CrustStripArt(props: {
   crustColor: string;
   width?: number;
@@ -292,31 +349,49 @@ export function PiePanArt(props: {
               const woven = () => wovenSet().includes(idx());
               const highlighted = () => !woven() && props.highlightStripIdx === idx();
               return (
-                <line
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke={woven() ? props.crustColor : highlighted() ? '#fde047' : '#fef08a'}
-                  stroke-width={woven() ? 11 : highlighted() ? 9 : 5}
-                  stroke-dasharray={woven() ? undefined : '8 6'}
-                  stroke-linecap="round"
-                  opacity={woven() ? 0.95 : highlighted() ? 1 : 0.78}
-                />
+                <Show
+                  when={woven()}
+                  fallback={
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke={highlighted() ? '#fde047' : '#fef08a'}
+                      stroke-width={highlighted() ? 9 : 5}
+                      stroke-dasharray="8 6"
+                      stroke-linecap="round"
+                      opacity={highlighted() ? 1 : 0.78}
+                    />
+                  }
+                >
+                  <CrustStripShape
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    crustColor={props.crustColor}
+                  />
+                </Show>
               );
             }}
           </For>
         </g>
       </Show>
-      {/* Baked golden lattice / cream finish */}
+      {/* Baked golden lattice finish */}
       <Show when={props.baked}>
-        <g opacity="0.9">
-          <line x1="56" y1="90" x2="184" y2="90" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
-          <line x1="48" y1="120" x2="192" y2="120" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
-          <line x1="56" y1="150" x2="184" y2="150" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
-          <line x1="90" y1="56" x2="90" y2="184" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
-          <line x1="120" y1="48" x2="120" y2="192" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
-          <line x1="150" y1="56" x2="150" y2="184" stroke={props.crustColor} stroke-width="11" stroke-linecap="round" />
+        <g>
+          <For each={PIE_LATTICE_STRIPS}>
+            {(line) => (
+              <CrustStripShape
+                x1={line.x1}
+                y1={line.y1}
+                x2={line.x2}
+                y2={line.y2}
+                crustColor={props.crustColor}
+              />
+            )}
+          </For>
           <circle cx="120" cy="120" r="82" fill="none" stroke="#78350f" stroke-width="4" />
         </g>
       </Show>
@@ -451,6 +526,7 @@ export function RollDoughArt(props: {
   pinOffset: { x: number; y: number };
   cuttingMode?: boolean;
   cutLines?: number[];
+  cutSpans?: Record<number, { minT: number; maxT: number }>;
   cutterPos?: { x: number; y: number } | null;
   size?: number;
 }): JSX.Element {
@@ -490,6 +566,7 @@ export function RollDoughArt(props: {
             {(line, idx) => {
               const isCut = () => cutSet().includes(idx());
               const isVertical = idx() >= 3;
+              const span = () => props.cutSpans?.[idx()];
               return (
                 <g>
                   <line
@@ -503,6 +580,25 @@ export function RollDoughArt(props: {
                     stroke-linecap="round"
                     opacity={isCut() ? 0.65 : 0.78}
                   />
+                  <Show when={!isCut() && span()}>
+                    {(sp) => {
+                      const sx1 = line.x1 + (line.x2 - line.x1) * sp().minT;
+                      const sy1 = line.y1 + (line.y2 - line.y1) * sp().minT;
+                      const sx2 = line.x1 + (line.x2 - line.x1) * sp().maxT;
+                      const sy2 = line.y1 + (line.y2 - line.y1) * sp().maxT;
+                      return (
+                        <line
+                          x1={sx1}
+                          y1={sy1}
+                          x2={sx2}
+                          y2={sy2}
+                          stroke="#78350f"
+                          stroke-width="5"
+                          stroke-linecap="round"
+                        />
+                      );
+                    }}
+                  </Show>
                   <Show when={isCut()}>
                     <g class="pie-cut-strip-fly">
                       {isVertical ? (

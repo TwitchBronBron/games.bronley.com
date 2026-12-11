@@ -104,6 +104,7 @@ export function MakePieView(): JSX.Element {
   const [rollProgress, setRollProgress] = createSignal(0);
   const [pinOffset, setPinOffset] = createSignal<{ x: number; y: number }>({ x: 0, y: 0 });
   const [cutLines, setCutLines] = createSignal<number[]>([]);
+  const [cutSpans, setCutSpans] = createSignal<Record<number, { minT: number; maxT: number }>>({});
   const [cutterPos, setCutterPos] = createSignal<{ x: number; y: number } | null>(null);
   const [wovenStrips, setWovenStrips] = createSignal<number[]>([]);
   const [highlightStripIdx, setHighlightStripIdx] = createSignal<number | null>(null);
@@ -478,6 +479,7 @@ export function MakePieView(): JSX.Element {
       setRollProgress(100);
       setPinOffset({ x: 0, y: 0 });
       setCutLines([]);
+      setCutSpans({});
       setCutterPos(null);
       startForkBoss(lvl);
     } else {
@@ -492,6 +494,7 @@ export function MakePieView(): JSX.Element {
       setRollProgress(0);
       setPinOffset({ x: 0, y: 0 });
       setCutLines([]);
+      setCutSpans({});
       setCutterPos(null);
       setWovenStrips([]);
       setTakenSlices([]);
@@ -626,7 +629,7 @@ export function MakePieView(): JSX.Element {
     }
   }
 
-  function advanceCut(clientX: number, clientY: number) {
+  function advanceCut(clientX: number, clientY: number, isMove: boolean) {
     if (bakePhase() !== 'cut' || !rollEl) return;
     const r = rollEl.getBoundingClientRect();
     const sx = ((clientX - r.left) / r.width) * 240;
@@ -634,25 +637,51 @@ export function MakePieView(): JSX.Element {
     setCutterPos({ x: sx, y: sy });
 
     const already = cutLines();
+    const spans = { ...cutSpans() };
+    let spansChanged = false;
+
     for (let i = 0; i < DOUGH_CUT_LINES.length; i++) {
       if (already.includes(i)) continue;
       const line = DOUGH_CUT_LINES[i];
-      if (distToSegment(sx, sy, line.x1, line.y1, line.x2, line.y2) <= 13) {
-        const next = [...already, i];
-        setCutLines(next);
-        sfx.chop();
-        if (next.length >= DOUGH_CUT_LINES.length) {
-          sfx.snap();
-          setCutterPos(null);
-          showBriefFeedback('🥧 Strips ready!');
-          finishTimer = window.setTimeout(() => {
-            setBakePhase('top');
-            setWovenStrips([]);
-            showBriefFeedback('🥧 Drag crust strips onto the pie!');
-          }, 420);
+      const dx = line.x2 - line.x1;
+      const dy = line.y2 - line.y1;
+      const lenSq = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((sx - line.x1) * dx + (sy - line.y1) * dy) / lenSq));
+      const d = Math.hypot(sx - (line.x1 + t * dx), sy - (line.y1 + t * dy));
+      if (d <= 15) {
+        const prevSpan = spans[i];
+        if (!prevSpan) {
+          spans[i] = { minT: t, maxT: t };
+          spansChanged = true;
+        } else if (isMove) {
+          const nextMin = Math.min(prevSpan.minT, t);
+          const nextMax = Math.max(prevSpan.maxT, t);
+          if (nextMin !== prevSpan.minT || nextMax !== prevSpan.maxT) {
+            spans[i] = { minT: nextMin, maxT: nextMax };
+            spansChanged = true;
+          }
+          if (nextMax - nextMin >= 0.62) {
+            const next = [...already, i];
+            setCutLines(next);
+            sfx.chop();
+            if (next.length >= DOUGH_CUT_LINES.length) {
+              sfx.snap();
+              setCutterPos(null);
+              showBriefFeedback('🥧 Strips ready!');
+              finishTimer = window.setTimeout(() => {
+                setBakePhase('top');
+                setWovenStrips([]);
+                showBriefFeedback('🥧 Drag crust strips onto the pie!');
+              }, 420);
+            }
+            break;
+          }
         }
-        break;
       }
+    }
+
+    if (spansChanged) {
+      setCutSpans(spans);
     }
   }
 
@@ -772,6 +801,7 @@ export function MakePieView(): JSX.Element {
         sfx.snap();
         setBakePhase('cut');
         setCutLines([]);
+        setCutSpans({});
         setCutterPos(null);
         showBriefFeedback('🔪 Drag the knife across lines to cut!');
       }
@@ -1061,7 +1091,7 @@ export function MakePieView(): JSX.Element {
                         lastRollPt = { x: e.clientX, y: e.clientY };
                         advanceRoll(3.2, e.clientX, e.clientY);
                       } else if (bakePhase() === 'cut') {
-                        advanceCut(e.clientX, e.clientY);
+                        advanceCut(e.clientX, e.clientY, false);
                       }
                     }}
                     onPointerMove={(e) => {
@@ -1077,7 +1107,7 @@ export function MakePieView(): JSX.Element {
                           advanceRoll(Math.min(3.6, d * 0.085), e.clientX, e.clientY);
                         }
                       } else if (bakePhase() === 'cut') {
-                        advanceCut(e.clientX, e.clientY);
+                        advanceCut(e.clientX, e.clientY, true);
                       }
                     }}
                   >
@@ -1087,6 +1117,7 @@ export function MakePieView(): JSX.Element {
                       pinOffset={pinOffset()}
                       cuttingMode={bakePhase() === 'cut'}
                       cutLines={cutLines()}
+                      cutSpans={cutSpans()}
                       cutterPos={cutterPos()}
                       size={270}
                     />
