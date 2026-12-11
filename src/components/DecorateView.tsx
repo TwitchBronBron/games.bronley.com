@@ -30,6 +30,7 @@ import {
   LivingRoomBackdrop,
   SantaFullBodyArt,
   SantaRoofArt,
+  WrappedPresentArt,
 } from './DecorateArt';
 import { LevelCompleteModal } from './LevelCompleteModal';
 
@@ -140,6 +141,9 @@ export function DecorateView(): JSX.Element {
   const [shatteredOrnaments, setShatteredOrnaments] = createSignal<
     Array<{ uid: number; x: number; y: number; shape: TreeSlotShape }>
   >([]);
+  const [underTreePresents, setUnderTreePresents] = createSignal<
+    Array<{ id: number; presentIndex: number; x: number; y: number }>
+  >([]);
   const [treeShaking, setTreeShaking] = createSignal(false);
   const [treeFallen, setTreeFallen] = createSignal(false);
 
@@ -175,6 +179,7 @@ export function DecorateView(): JSX.Element {
     setSantaStepPhase(0);
     setSantaBobY(0);
     setShatteredOrnaments([]);
+    setUnderTreePresents([]);
     setTreeShaking(false);
     setTreeFallen(false);
 
@@ -261,9 +266,19 @@ export function DecorateView(): JSX.Element {
         setSantaX(sx);
       }
 
-      // Bump the tree when Santa walks past carrying a present
+      // Bump the tree when Santa walks past carrying a present, and place it under the tree!
       if (!bumpedThisPass && dir === 1 && sx >= 46) {
         bumpedThisPass = true;
+        setUnderTreePresents((prev) => [
+          ...prev,
+          {
+            id: tripIdx,
+            presentIndex: tripIdx,
+            x: 30 + ((tripIdx * 14) % 42),
+            y: 86 + (tripIdx % 2) * 4,
+          },
+        ]);
+        setSantaPresentIdx(null);
         if (onTreeOrnaments().length > 0) {
           sfx.bonk();
           santaPauseMs = 420;
@@ -640,6 +655,17 @@ export function DecorateView(): JSX.Element {
               <div class={`decorate-destruction-arena ${treeShaking() ? 'is-shaking' : ''}`}>
                 <div class={`decorate-tree-stage ${treeFallen() ? 'is-falling' : ''}`}>
                   <DecorateStageArt stageKind={level().stageKind} size={330} />
+                  <For each={underTreePresents()}>
+                    {(gift) => (
+                      <div
+                        class="decorate-slot"
+                        style={{ left: `${gift.x}%`, top: `${gift.y}%`, 'z-index': 4 }}
+                        aria-hidden="true"
+                      >
+                        <WrappedPresentArt presentIndex={gift.presentIndex} size={46} />
+                      </div>
+                    )}
+                  </For>
                   <Show when={!treeFallen()}>
                     <For each={onTreeOrnaments()}>
                       {(base) => (

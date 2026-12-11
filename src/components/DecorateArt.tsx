@@ -383,6 +383,19 @@ const SANTA_PRESENTS = [
   { box: '#ef4444', stroke: '#7f1d1d', ribbon: '#22c55e' },
 ];
 
+export function WrappedPresentArt(props: { presentIndex: number; size?: number }): JSX.Element {
+  const s = () => props.size ?? 44;
+  const gift = () => SANTA_PRESENTS[props.presentIndex % SANTA_PRESENTS.length];
+  return (
+    <svg viewBox="0 0 44 44" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      <rect x="5" y="10" width="34" height="30" rx="4" fill={gift().box} stroke={gift().stroke} stroke-width="2.5" />
+      <line x1="22" y1="10" x2="22" y2="40" stroke={gift().ribbon} stroke-width="4" />
+      <line x1="5" y1="25" x2="39" y2="25" stroke={gift().ribbon} stroke-width="4" />
+      <path d="M 15 10 Q 22 1 29 10" fill="none" stroke={gift().ribbon} stroke-width="3" />
+    </svg>
+  );
+}
+
 export function SantaFullBodyArt(props: {
   size?: number;
   flip?: boolean;
