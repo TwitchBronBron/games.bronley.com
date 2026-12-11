@@ -3330,6 +3330,28 @@ body,
   50% { transform: translate(-50%, -50%) rotate(8deg); }
 }
 
+.decorate-shattered-ornament {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  animation: shatter-fade 0.9s ease-out forwards;
+}
+
+.decorate-shatter-sparks {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+}
+
+@keyframes shatter-fade {
+  0% { transform: translate(-50%, -50%) scale(1.25) rotate(-14deg); opacity: 1; }
+  35% { transform: translate(-50%, -45%) scale(1) rotate(12deg); opacity: 0.9; }
+  100% { transform: translate(-50%, -38%) scale(0.75) rotate(18deg); opacity: 0; }
+}
+
 /* Bystander animals reacting to stinky garment */
 .sock-bystander {
   position: absolute;

@@ -99,6 +99,40 @@ export const sfx = {
     playTone('sawtooth', 240, 110, 0.22, 0.18);
   },
 
+  /** Crisp glass/bulb shatter when an ornament or light breaks on the floor */
+  shatter() {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Sharp glass-crack noise burst
+    const dur = 0.16;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.exp(-i / (ctx.sampleRate * 0.04));
+      ch[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(2200, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(hp);
+    hp.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+
+    // High glass shard tinkles
+    playTone('triangle', 2900, 1900, 0.09, 0.14, 0.01);
+    playTone('sine', 3600, 2400, 0.08, 0.11, 0.045);
+    playTone('triangle', 2300, 1500, 0.09, 0.1, 0.085);
+  },
+
   /** Playful munching/crunching sound (soft jaw thuds + sparse crackly snaps) */
   crunch() {
     const ctx = getCtx();

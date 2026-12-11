@@ -137,6 +137,9 @@ export function DecorateView(): JSX.Element {
   const [santaPresentIdx, setSantaPresentIdx] = createSignal<number | null>(0);
   const [santaStepPhase, setSantaStepPhase] = createSignal(0);
   const [santaBobY, setSantaBobY] = createSignal(0);
+  const [shatteredOrnaments, setShatteredOrnaments] = createSignal<
+    Array<{ uid: number; x: number; y: number; shape: TreeSlotShape }>
+  >([]);
   const [treeShaking, setTreeShaking] = createSignal(false);
   const [treeFallen, setTreeFallen] = createSignal(false);
 
@@ -171,6 +174,7 @@ export function DecorateView(): JSX.Element {
     setSantaPresentIdx(0);
     setSantaStepPhase(0);
     setSantaBobY(0);
+    setShatteredOrnaments([]);
     setTreeShaking(false);
     setTreeFallen(false);
 
@@ -294,7 +298,7 @@ export function DecorateView(): JSX.Element {
         }
       }
 
-      let hitGroundCount = 0;
+      const newlyBroken: Array<{ uid: number; x: number; y: number; shape: TreeSlotShape }> = [];
       setFallingOrnaments((prev) => {
         const next: FallingOrnament[] = [];
         for (const item of prev) {
@@ -304,7 +308,12 @@ export function DecorateView(): JSX.Element {
           }
           const ny = item.y + item.vy * dt;
           if (ny >= 94) {
-            hitGroundCount++;
+            newlyBroken.push({
+              uid: item.uid,
+              x: item.x,
+              y: 94,
+              shape: item.shape.startsWith('ball_') ? 'broken_ball' : item.shape,
+            });
           } else {
             next.push({ ...item, y: ny });
           }
@@ -312,9 +321,14 @@ export function DecorateView(): JSX.Element {
         return next;
       });
 
-      if (hitGroundCount > 0) {
-        sfx.yuck();
-        setMissedOrnaments((m) => m + hitGroundCount);
+      if (newlyBroken.length > 0) {
+        sfx.shatter();
+        setMissedOrnaments((m) => m + newlyBroken.length);
+        setShatteredOrnaments((prev) => [...prev, ...newlyBroken]);
+        const brokenIds = new Set(newlyBroken.map((b) => b.uid));
+        window.setTimeout(() => {
+          setShatteredOrnaments((prev) => prev.filter((b) => !brokenIds.has(b.uid)));
+        }, 900);
       }
 
       bossRaf = requestAnimationFrame(tick);
@@ -655,6 +669,18 @@ export function DecorateView(): JSX.Element {
                         >
                           <DecorItemArt shape={item.shape} size={item.shape === 'star' ? 66 : 54} />
                         </button>
+                      )}
+                    </For>
+                    <For each={shatteredOrnaments()}>
+                      {(broken) => (
+                        <div
+                          class="decorate-shattered-ornament"
+                          style={{ left: `${broken.x}%`, top: `${broken.y}%` }}
+                          aria-hidden="true"
+                        >
+                          <DecorItemArt shape={broken.shape} size={46} />
+                          <span class="decorate-shatter-sparks">💥</span>
+                        </div>
                       )}
                     </For>
                   </Show>
