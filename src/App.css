@@ -3493,9 +3493,8 @@ body,
   flex: 1;
   width: 100%;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  display: block;
 }
 
 .pie-pan-box {
@@ -3544,11 +3543,27 @@ body,
 @keyframes pie-strip-fly-in {
   0% {
     opacity: 0;
-    transform: translate(120%, -50%) scale(0.75);
+    transform: translate(-120%, -50%) scale(0.75);
   }
   100% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.pie-cut-strip-fly {
+  animation: pie-cut-fly-left 0.45s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+
+@keyframes pie-cut-fly-left {
+  0% {
+    transform: translateX(0px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-280px) scale(0.82);
+    opacity: 0;
   }
 }
 

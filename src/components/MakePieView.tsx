@@ -647,9 +647,12 @@ export function MakePieView(): JSX.Element {
         if (next.length >= DOUGH_CUT_LINES.length) {
           sfx.snap();
           setCutterPos(null);
-          setBakePhase('top');
-          setWovenStrips([]);
-          showBriefFeedback('🥧 Drag crust strips onto the pie!');
+          showBriefFeedback('🥧 Strips ready!');
+          finishTimer = window.setTimeout(() => {
+            setBakePhase('top');
+            setWovenStrips([]);
+            showBriefFeedback('🥧 Drag crust strips onto the pie!');
+          }, 420);
         }
         break;
       }

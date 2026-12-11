@@ -483,24 +483,54 @@ export function RollDoughArt(props: {
         fill="#fef9c3"
         opacity="0.55"
       />
-      {/* Cut guide lines while cutting (or faint preview near end of rolling) */}
+      {/* Cut guide lines + flying cut strips in cut phase */}
       <Show when={props.cuttingMode}>
         <g>
           <For each={DOUGH_CUT_LINES}>
             {(line, idx) => {
               const isCut = () => cutSet().includes(idx());
+              const isVertical = idx() >= 3;
               return (
-                <line
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke={isCut() ? '#78350f' : '#dc2626'}
-                  stroke-width={isCut() ? 4.5 : 3.5}
-                  stroke-dasharray={isCut() ? undefined : '7 6'}
-                  stroke-linecap="round"
-                  opacity={isCut() ? 0.9 : 0.78}
-                />
+                <g>
+                  <line
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    stroke={isCut() ? '#78350f' : '#dc2626'}
+                    stroke-width={isCut() ? 4 : 3.5}
+                    stroke-dasharray={isCut() ? undefined : '7 6'}
+                    stroke-linecap="round"
+                    opacity={isCut() ? 0.65 : 0.78}
+                  />
+                  <Show when={isCut()}>
+                    <g class="pie-cut-strip-fly">
+                      {isVertical ? (
+                        <rect
+                          x={line.x1 - 7}
+                          y={line.y1}
+                          width="14"
+                          height={line.y2 - line.y1}
+                          rx="7"
+                          fill={props.crustColor}
+                          stroke="#78350f"
+                          stroke-width="2"
+                        />
+                      ) : (
+                        <rect
+                          x={line.x1}
+                          y={line.y1 - 7}
+                          width={line.x2 - line.x1}
+                          height="14"
+                          rx="7"
+                          fill={props.crustColor}
+                          stroke="#78350f"
+                          stroke-width="2"
+                        />
+                      )}
+                    </g>
+                  </Show>
+                </g>
               );
             }}
           </For>
