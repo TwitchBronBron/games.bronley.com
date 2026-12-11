@@ -11,7 +11,8 @@ export type TreeSlotShape =
   | 'bow'
   | 'snowflake'
   | 'gingerbread'
-  | 'broken_ball';
+  | 'broken_ball'
+  | 'santa_ornament';
 
 export type DecorateStageKind =
   | 'tree'
@@ -128,7 +129,7 @@ const TREE_PHASE_SLOTS: TreeSlot[][] = [
     { id: 'p4a', shape: 'bow', label: 'Red Bow', x: 50, y: 39 },
     { id: 'p4b', shape: 'bell', label: 'Gold Bell', x: 38, y: 58 },
     { id: 'p4c', shape: 'gingerbread', label: 'Gingerbread', x: 60, y: 58 },
-    { id: 'p4d', shape: 'snowflake', label: 'Snowflake', x: 50, y: 77 },
+    { id: 'p4d', shape: 'santa_ornament', label: 'Santa Ornament', x: 50, y: 77 },
   ],
 ];
 

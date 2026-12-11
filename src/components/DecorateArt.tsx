@@ -352,6 +352,71 @@ export function DecorItemArt(props: {
             {!sil && <path d="M 32 28 L 36 34 L 29 42" fill="none" stroke="#fef08a" stroke-width="2" />}
           </g>
         );
+      case 'santa_ornament':
+        return (
+          <g>
+            {/* Gold hanger cap */}
+            <rect
+              x="27"
+              y="6"
+              width="10"
+              height="7"
+              rx="2"
+              fill={sil ? '#fef08a' : '#facc15'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2"
+              stroke-dasharray={dash}
+            />
+            {/* Santa hat & face bauble */}
+            <circle
+              cx="32"
+              cy="37"
+              r="19"
+              fill={sil ? '#fef08a' : '#fed7aa'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.6"
+              stroke-dasharray={dash}
+            />
+            <path
+              d="M 14 31 Q 32 10 50 31 Z"
+              fill={sil ? '#fef08a' : '#dc2626'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.4"
+              stroke-dasharray={dash}
+              stroke-linejoin="round"
+            />
+            <rect
+              x="13"
+              y="28"
+              width="38"
+              height="7"
+              rx="3.5"
+              fill={sil ? '#fef08a' : '#f8fafc'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2"
+              stroke-dasharray={dash}
+            />
+            <path
+              d="M 14 39 Q 32 62 50 39 Q 32 45 14 39 Z"
+              fill={sil ? '#fef08a' : '#f8fafc'}
+              fill-opacity={fillOpacity}
+              stroke={strokeCol}
+              stroke-width="2.2"
+              stroke-dasharray={dash}
+            />
+            {!sil && (
+              <>
+                <circle cx="26" cy="36" r="2" fill="#1e293b" />
+                <circle cx="38" cy="36" r="2" fill="#1e293b" />
+                <circle cx="32" cy="40" r="3" fill="#f87171" />
+              </>
+            )}
+          </g>
+        );
     }
   };
 
