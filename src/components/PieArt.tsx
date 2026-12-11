@@ -160,12 +160,12 @@ export function PiePanArt(props: {
   latticeCount?: number;
   showLatticeGuides?: boolean;
   baked?: boolean;
-  bitesTaken?: number;
+  takenSlices?: number[];
   size?: number;
 }): JSX.Element {
   const s = () => props.size ?? 240;
   const fillOpacity = () => Math.min(1, 0.25 + props.addedIngredients.length * 0.18 + (props.stirProgress / 100) * 0.35);
-  const bites = () => props.bitesTaken ?? 0;
+  const eaten = () => props.takenSlices ?? [];
   const LATTICE_STRIPS = [
     { x1: 56, y1: 90, x2: 184, y2: 90 },
     { x1: 48, y1: 120, x2: 192, y2: 120 },
@@ -261,15 +261,14 @@ export function PiePanArt(props: {
           <circle cx="120" cy="120" r="82" fill="none" stroke="#78350f" stroke-width="4" />
         </g>
       </Show>
-      {/* Missing bite wedges when boss forks steal bites! */}
-      <For each={Array.from({ length: Math.min(5, bites()) })}>
-        {(_, idx) => {
-          const deg = idx() * 72 - 36;
+      {/* Missing 45-degree pie slices corresponding to each fork hit */}
+      <For each={eaten()}>
+        {(sliceIdx) => {
+          const deg = sliceIdx * 45;
           return (
             <path
-              d="M 120 120 L 180 78 A 82 82 0 0 1 196 142 Z"
-              fill="#fef3c7"
-              opacity="0.85"
+              d="M 120 120 L 202 120 A 82 82 0 0 1 178 178 Z"
+              fill="#cbd5e1"
               stroke="#78350f"
               stroke-width="2"
               style={{ transform: `rotate(${deg}deg)`, 'transform-origin': '120px 120px' }}

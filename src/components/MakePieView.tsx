@@ -90,7 +90,7 @@ export function MakePieView(): JSX.Element {
   // Fork-fend boss state
   const [bossTimeLeft, setBossTimeLeft] = createSignal(10);
   const [forks, setForks] = createSignal<IncomingFork[]>([]);
-  const [bitesTaken, setBitesTaken] = createSignal(0);
+  const [takenSlices, setTakenSlices] = createSignal<number[]>([]);
   const [spoonSwat, setSpoonSwat] = createSignal<{ x: number; y: number; key: number } | null>(null);
 
   let panEl: HTMLDivElement | undefined;
@@ -128,7 +128,7 @@ export function MakePieView(): JSX.Element {
     const attackers = lvl.bossAttackers ?? [{ emoji: '👴', name: 'Grandpa', fork: 'silver' as ForkStyle }];
     setBossTimeLeft(totalSec);
     setForks([]);
-    setBitesTaken(0);
+    setTakenSlices([]);
 
     let elapsed = 0;
     let spawnAccum = 550;
@@ -176,7 +176,7 @@ export function MakePieView(): JSX.Element {
         spawnFork();
       }
 
-      let stolenBites = 0;
+      const hitAngles: number[] = [];
       setForks((prev) => {
         const next: IncomingFork[] = [];
         for (const f of prev) {
@@ -190,7 +190,9 @@ export function MakePieView(): JSX.Element {
             continue;
           }
           if (Math.hypot(nx - 50, ny - 50) <= 16) {
-            stolenBites++;
+            // Approach angle from pie center (50, 50) -> fork (nx, ny) maps to a 45-deg slice
+            const fromCenterDeg = (Math.atan2(ny - 50, nx - 50) * 180) / Math.PI;
+            hitAngles.push(((fromCenterDeg % 360) + 360) % 360);
           } else {
             next.push({ ...f, x: nx, y: ny });
           }
@@ -198,10 +200,26 @@ export function MakePieView(): JSX.Element {
         return next;
       });
 
-      if (stolenBites > 0) {
+      if (hitAngles.length > 0) {
         sfx.crunch();
-        setBitesTaken((b) => b + stolenBites);
-        setMisses((m) => m + stolenBites);
+        setTakenSlices((prev) => {
+          const next = [...prev];
+          for (const deg of hitAngles) {
+            if (next.length >= 8) break;
+            const preferred = Math.floor(deg / 45) % 8;
+            let chosen = preferred;
+            for (let offset = 0; offset < 8; offset++) {
+              const cand = (preferred + offset) % 8;
+              if (!next.includes(cand)) {
+                chosen = cand;
+                break;
+              }
+            }
+            if (!next.includes(chosen)) next.push(chosen);
+          }
+          return next;
+        });
+        setMisses((m) => m + hitAngles.length);
         showBriefFeedback('😋 Hey! My pie!');
       }
 
@@ -242,7 +260,7 @@ export function MakePieView(): JSX.Element {
       setAddedIngredients([]);
       setStirProgress(0);
       setLatticeCount(0);
-      setBitesTaken(0);
+      setTakenSlices([]);
     }
   });
 
@@ -558,7 +576,7 @@ export function MakePieView(): JSX.Element {
                   addedIngredients={[]}
                   stirProgress={100}
                   baked
-                  bitesTaken={bitesTaken()}
+                  takenSlices={takenSlices()}
                   size={220}
                 />
               </div>
@@ -616,7 +634,7 @@ export function MakePieView(): JSX.Element {
                 title={level().isBoss ? 'Pie Protected!' : 'Pie Baked!'}
                 subtitle={
                   level().isBoss
-                    ? `${bitesTaken()} ${bitesTaken() === 1 ? 'bite' : 'bites'} stolen!`
+                    ? `${takenSlices().length} / 8 slices eaten!`
                     : res().misses === 0
                       ? 'Master baker — zero mistakes!'
                       : `${res().misses} ${res().misses === 1 ? 'mistake' : 'mistakes'}`
