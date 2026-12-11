@@ -110,25 +110,25 @@ const TREE_PHASE_SLOTS: TreeSlot[][] = [
     { id: 'p1a', shape: 'light_gold', label: 'Gold Light', x: 50, y: 26 },
     { id: 'p1b', shape: 'light_red', label: 'Red Light', x: 37, y: 46 },
     { id: 'p1c', shape: 'light_blue', label: 'Blue Light', x: 63, y: 46 },
-    { id: 'p1d', shape: 'light_gold', label: 'Gold Light', x: 46, y: 67 },
+    { id: 'p1d', shape: 'light_gold', label: 'Gold Light', x: 50, y: 67 },
   ],
   [
     { id: 'p2a', shape: 'ball_red', label: 'Red Ball', x: 42, y: 37 },
-    { id: 'p2b', shape: 'ball_gold', label: 'Gold Ball', x: 58, y: 39 },
+    { id: 'p2b', shape: 'ball_gold', label: 'Gold Ball', x: 58, y: 37 },
     { id: 'p2c', shape: 'ball_blue', label: 'Blue Ball', x: 32, y: 64 },
-    { id: 'p2d', shape: 'ball_red', label: 'Red Ball', x: 66, y: 65 },
+    { id: 'p2d', shape: 'ball_red', label: 'Red Ball', x: 68, y: 64 },
   ],
   [
-    { id: 'p3a', shape: 'star', label: 'Tree Star', x: 50, y: 11 },
+    { id: 'p3a', shape: 'star', label: 'Tree Star', x: 50, y: 10 },
     { id: 'p3b', shape: 'candy_cane', label: 'Candy Cane', x: 29, y: 52 },
-    { id: 'p3c', shape: 'candy_cane', label: 'Candy Cane', x: 71, y: 53 },
+    { id: 'p3c', shape: 'candy_cane', label: 'Candy Cane', x: 71, y: 52 },
     { id: 'p3d', shape: 'ball_gold', label: 'Gold Ball', x: 24, y: 74 },
     { id: 'p3e', shape: 'ball_blue', label: 'Blue Ball', x: 76, y: 74 },
   ],
   [
     { id: 'p4a', shape: 'bow', label: 'Red Bow', x: 50, y: 39 },
     { id: 'p4b', shape: 'bell', label: 'Gold Bell', x: 38, y: 58 },
-    { id: 'p4c', shape: 'gingerbread', label: 'Gingerbread', x: 60, y: 58 },
+    { id: 'p4c', shape: 'gingerbread', label: 'Gingerbread', x: 62, y: 58 },
     { id: 'p4d', shape: 'santa_ornament', label: 'Santa Ornament', x: 50, y: 77 },
   ],
 ];
@@ -141,10 +141,10 @@ const HOUSE_PHASE_SLOTS: TreeSlot[][] = [
     { id: 'h1d', shape: 'light_gold', label: 'Porch Light', x: 50, y: 46 },
   ],
   [
-    { id: 'h2a', shape: 'star', label: 'Roof Star', x: 50, y: 12 },
+    { id: 'h2a', shape: 'star', label: 'Roof Star', x: 50, y: 10 },
     { id: 'h2b', shape: 'bow', label: 'Door Bow', x: 50, y: 64 },
-    { id: 'h2c', shape: 'snowflake', label: 'Window Flake', x: 28, y: 58 },
-    { id: 'h2d', shape: 'snowflake', label: 'Window Flake', x: 72, y: 58 },
+    { id: 'h2c', shape: 'snowflake', label: 'Window Flake', x: 27, y: 58 },
+    { id: 'h2d', shape: 'snowflake', label: 'Window Flake', x: 73, y: 58 },
   ],
   [
     { id: 'h3a', shape: 'candy_cane', label: 'Porch Cane', x: 36, y: 76 },
@@ -174,15 +174,15 @@ const ROOM_PHASE_SLOTS: TreeSlot[][] = [
     { id: 'r2d', shape: 'bell', label: 'Jingle Bell', x: 74, y: 66 },
   ],
   [
-    { id: 'r3a', shape: 'candy_cane', label: 'Candy Cane', x: 38, y: 64 },
-    { id: 'r3b', shape: 'gingerbread', label: 'Gingerbread', x: 50, y: 56 },
-    { id: 'r3c', shape: 'candy_cane', label: 'Candy Cane', x: 62, y: 64 },
-    { id: 'r3d', shape: 'snowflake', label: 'Snowflake', x: 18, y: 42 },
+    { id: 'r3a', shape: 'candy_cane', label: 'Candy Cane', x: 36, y: 64 },
+    { id: 'r3b', shape: 'gingerbread', label: 'Gingerbread', x: 50, y: 54 },
+    { id: 'r3c', shape: 'candy_cane', label: 'Candy Cane', x: 64, y: 64 },
+    { id: 'r3d', shape: 'snowflake', label: 'Snowflake', x: 50, y: 34 },
   ],
   [
     { id: 'r4a', shape: 'ball_red', label: 'Red Ball', x: 30, y: 34 },
     { id: 'r4b', shape: 'ball_gold', label: 'Gold Ball', x: 70, y: 34 },
-    { id: 'r4c', shape: 'ball_blue', label: 'Blue Ball', x: 44, y: 74 },
+    { id: 'r4c', shape: 'ball_blue', label: 'Blue Ball', x: 42, y: 74 },
     { id: 'r4d', shape: 'ball_red', label: 'Red Ball', x: 58, y: 74 },
   ],
 ];
@@ -208,22 +208,42 @@ const PET_PHASE_SLOTS: TreeSlot[][] = [
   [
     { id: 't4a', shape: 'light_blue', label: 'Party Light', x: 26, y: 42 },
     { id: 't4b', shape: 'ball_red', label: 'Red Charm', x: 66, y: 30 },
-    { id: 't4c', shape: 'bell', label: 'Paw Bell', x: 36, y: 78 },
-    { id: 't4d', shape: 'snowflake', label: 'Paw Flake', x: 64, y: 78 },
+    { id: 't4c', shape: 'bell', label: 'Paw Bell', x: 37, y: 81 },
+    { id: 't4d', shape: 'snowflake', label: 'Paw Flake', x: 63, y: 81 },
   ],
 ];
 
-function tweakSlotsForChapter(slots: TreeSlot[], chapter: number, hasBroken: boolean): TreeSlot[] {
+function slotShapeFamily(shape: TreeSlotShape): string {
+  if (shape.startsWith('light_')) return 'light';
+  if (shape.startsWith('ball_')) return 'ball';
+  return shape;
+}
+
+const DIVERSE_ACCENTS: Array<{ shape: TreeSlotShape; label: string }> = [
+  { shape: 'bell', label: 'Gold Bell' },
+  { shape: 'bow', label: 'Red Bow' },
+  { shape: 'snowflake', label: 'Snowflake' },
+  { shape: 'candy_cane', label: 'Candy Cane' },
+  { shape: 'gingerbread', label: 'Gingerbread' },
+  { shape: 'star', label: 'Star' },
+];
+
+function tweakSlotsForChapter(slots: TreeSlot[], chapter: number, allowUniform: boolean): TreeSlot[] {
+  const families = new Set(slots.map((s) => slotShapeFamily(s.shape)));
+  const needsVariety = !allowUniform && families.size <= 1 && slots.length >= 2;
+  const accent = DIVERSE_ACCENTS[(chapter + (slots[0]?.shape.startsWith('ball_') ? 2 : 0)) % DIVERSE_ACCENTS.length];
+
   return slots.map((s, idx) => {
     let shape = s.shape;
-    if (hasBroken && idx === 1 && (shape.startsWith('ball_'))) {
-      shape = 'broken_ball';
+    let label = s.label;
+    if (needsVariety && idx === 1) {
+      shape = accent.shape;
+      label = accent.label;
     }
-    const dx = chapter === 0 ? 0 : chapter === 1 ? 1.5 : chapter === 2 ? -1.5 : 1;
     return {
       ...s,
       shape,
-      x: Math.max(16, Math.min(84, s.x + (idx % 2 === 0 ? dx : -dx))),
+      label,
     };
   });
 }
@@ -245,8 +265,9 @@ function buildWorldLevels(
     const theme = chapterThemes[chapter];
     const stageKind = stageKinds[chapter % stageKinds.length];
 
+    const levelId = startId + i;
     out.push({
-      id: startId + i,
+      id: levelId,
       worldId,
       levelNumber,
       title: theme.titles[step],
@@ -254,7 +275,7 @@ function buildWorldLevels(
       storyEmoji: theme.emojis[step],
       stageKind,
       bgGradient: theme.bg,
-      slots: isBoss ? [] : tweakSlotsForChapter(phaseSlots[step], chapter, chapter >= 2),
+      slots: isBoss ? [] : tweakSlotsForChapter(phaseSlots[step], chapter, levelId <= 4),
       isChopBonus: isBoss,
       bossKind: isBoss ? bossKind : undefined,
       chopCount: isBoss ? 14 : undefined,
@@ -386,49 +407,49 @@ const WORLD3_LEVELS = buildWorldLevels(
   ROOM_PHASE_SLOTS,
   [
     {
-      titles: ['Kitchen String Lights', 'Cabinet Bows', 'Cookie Counter', 'Sweet Kitchen!', 'Santa Snuck Cookies!'],
+      titles: ['Kitchen String Lights', 'Cabinet Bows', 'Cookie Counter', 'Sweet Kitchen!', 'Cookie Jar Raid!'],
       stories: [
         'Hang twinkling lights across the kitchen!',
         'Add red bows & bells to the cabinets!',
         'Decorate with gingerbread & candy canes!',
         'Finish the festive holiday kitchen!',
-        'Santa bumped the kitchen counter grabbing cookies! Catch everything!',
+        'Santa reached for cookies and knocked the kitchen decor loose! Catch it!',
       ],
       emojis: ['🍳', '🎀', '🍪', '✨', '🎅'],
       bg: ['#b45309', '#451a03'],
     },
     {
-      titles: ['Living Room Lights', 'Sofa Bows & Bells', 'Cozy Snowflakes', 'Festive Living Room!', 'Santa Bumped the Sofa!'],
+      titles: ['Living Room Lights', 'Sofa Bows & Bells', 'Cozy Snowflakes', 'Festive Living Room!', 'Overflowing Gift Sack!'],
       stories: [
         'String warm lights around the living room!',
         'Hang bows and bells over the cozy parlor!',
         'Add snowflakes and gingerbread treats!',
         'Complete the cozy living room!',
-        'Santa squeezed past with his gift sack! Catch falling decor!',
+        'Santa’s giant gift sack brushed the decor loose! Catch it!',
       ],
       emojis: ['🛋️', '🔔', '❄️', '🍪', '🎅'],
       bg: ['#991b1b', '#1e293b'],
     },
     {
-      titles: ['Staircase Lights', 'Railing Bows', 'Banister Canes', 'Grand Staircase!', 'Sliding Down Stairs!'],
+      titles: ['Staircase Lights', 'Railing Bows', 'Banister Canes', 'Grand Staircase!', 'Banister Slip!'],
       stories: [
         'Wrap glowing lights up the staircase!',
         'Tie bright bows and bells on the railing!',
         'Hang candy canes along the banister!',
         'Finish decorating the grand staircase!',
-        'Santa slid past the railing! Catch the ornaments!',
+        'Santa slipped on the stairs and sent ornaments flying! Catch them!',
       ],
       emojis: ['🪜', '🎀', '🍬', '🔔', '🎅'],
       bg: ['#0f766e', '#0f172a'],
     },
     {
-      titles: ['Mantle Lights', 'Stocking Bows', 'Hearth Cookies', 'Cozy Mantlepiece!', 'Down the Chimney!'],
+      titles: ['Mantle Lights', 'Stocking Bows', 'Hearth Cookies', 'Cozy Mantlepiece!', 'Chimney Sneeze!'],
       stories: [
         'Drape lights over the fireplace mantle!',
         'Add bows and bells above the stockings!',
         'Set gingerbread & canes on the hearth!',
         'Finish the cozy fireplace mantle!',
-        'Santa popped down the chimney and shook the mantle! Catch them!',
+        'Santa sneezed down the chimney, blowing decor off the mantle! Catch it!',
       ],
       emojis: ['🔥', '🧦', '🍪', '⭐', '🎅'],
       bg: ['#7c2d12', '#1c1917'],
@@ -524,10 +545,11 @@ export function getTotalDecorateStars(progress: Record<number, DecorateLevelProg
   return Object.values(progress).reduce((sum, p) => sum + (p?.stars ?? 0), 0);
 }
 
-export type LivingRoomTheme = 'fireplace' | 'parlor' | 'cabin';
+export type LivingRoomTheme = 'fireplace' | 'parlor' | 'cabin' | 'outdoor';
 
 export function getDecorateRoom(levelId: number): LivingRoomTheme {
   const lvl = getDecorateLevel(levelId);
+  if (lvl.worldId === 2) return 'outdoor';
   const chapter = Math.floor((lvl.levelNumber - 1) / 5);
   if (chapter === 0 || chapter === 3) return 'fireplace';
   if (chapter === 1) return 'parlor';
