@@ -140,8 +140,66 @@ export function BaitedHookArt(props: { bait: BaitId; size?: number }): JSX.Eleme
 
 export function FishArt(props: { id: FishId; size?: number; flip?: boolean }): JSX.Element {
   const s = () => props.size ?? 74;
+  if (props.id === 'eel') {
+    const w = () => Math.round(s() * 1.38);
+    const h = () => Math.round((w() * 56) / 130);
+    return (
+      <svg
+        viewBox="0 0 130 56"
+        width={w()}
+        height={h()}
+        style={{
+          display: 'block',
+          overflow: 'visible',
+          transform: props.flip ? 'scaleX(-1)' : undefined,
+        }}
+      >
+        {/* Wavy dorsal ridge fin */}
+        <path
+          d="M12 24 Q28 4 46 22 T82 20 T108 18"
+          fill="none"
+          stroke="#65a30d"
+          stroke-width="8"
+          stroke-linecap="round"
+          opacity="0.7"
+        />
+        {/* Eel body outline */}
+        <path
+          d="M8 30 Q26 12 44 30 T80 28 T114 26"
+          fill="none"
+          stroke="#0f172a"
+          stroke-width="18"
+          stroke-linecap="round"
+        />
+        {/* Slimy olive-green eel body */}
+        <path
+          d="M8 30 Q26 12 44 30 T80 28 T114 26"
+          fill="none"
+          stroke="#4d7c0f"
+          stroke-width="13"
+          stroke-linecap="round"
+        />
+        {/* Slimy lime highlight */}
+        <path
+          d="M14 28 Q28 14 44 28 T80 26 T110 24"
+          fill="none"
+          stroke="#bef264"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          opacity="0.75"
+        />
+        {/* Eel head, sneaky eye & slime drop */}
+        <ellipse cx="114" cy="26" rx="12" ry="9" fill="#4d7c0f" stroke="#0f172a" stroke-width="2.4" />
+        <circle cx="117" cy="23" r="3.6" fill="#fef08a" stroke="#0f172a" stroke-width="1.5" />
+        <circle cx="118" cy="23" r="1.5" fill="#0f172a" />
+        <path d="M113 18 L121 20" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+        <circle cx="64" cy="40" r="3" fill="#bef264" opacity="0.8" />
+        <circle cx="94" cy="42" r="2.2" fill="#bef264" opacity="0.7" />
+      </svg>
+    );
+  }
   const pal = () => FISH_PALETTES[props.id];
-  const isLong = () => props.id === 'gar' || props.id === 'tuna' || props.id === 'eel' || props.id === 'shark';
+  const isLong = () => props.id === 'gar' || props.id === 'tuna' || props.id === 'shark';
   const isRound = () => props.id === 'puffer' || props.id === 'angelfish';
 
   return (

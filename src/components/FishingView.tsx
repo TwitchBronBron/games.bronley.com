@@ -829,7 +829,7 @@ export function FishingView(): JSX.Element {
               <For each={fishList()}>
                 {(f) => (
                   <div
-                    class="fishing-swim-fish"
+                    class={`fishing-swim-fish ${f.kind === 'eel' ? 'is-eel' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
                   >
                     <FishArt id={f.kind} size={Math.round(70 * f.sizeScale)} flip={f.vx < 0} />

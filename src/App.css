@@ -3878,6 +3878,15 @@ body,
   z-index: 3;
 }
 
+.fishing-swim-fish.is-eel {
+  animation: eel-slither 0.85s ease-in-out infinite;
+}
+
+@keyframes eel-slither {
+  0%, 100% { transform: translate(-50%, -50%) skewY(-4deg) scaleY(0.95); }
+  50% { transform: translate(-50%, -54%) skewY(4deg) scaleY(1.06); }
+}
+
 .fishing-line-svg {
   position: absolute;
   inset: 0;
