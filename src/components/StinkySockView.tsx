@@ -261,6 +261,7 @@ export function StinkySockView() {
 
     let last = performance.now();
     let elapsed = 0;
+    let cycleStartElapsed = 1600;
     let lastCycleIdx = -1;
     let suckedThisCycle = false;
     let hidBehindSpotId: number | null = null;
@@ -293,6 +294,11 @@ export function StinkySockView() {
           setSuckingSpotId(null);
           setSuckingBeamX(null);
           setBeamPhase('off');
+          // Start a fresh Safe -> Warn -> Sweep cycle so the player has time to move to new cover!
+          cycleStartElapsed = elapsed;
+          lastCycleIdx = -1;
+          suckedThisCycle = false;
+          hidBehindSpotId = null;
         }
         bossRaf = requestAnimationFrame(tick);
         return;
@@ -304,23 +310,23 @@ export function StinkySockView() {
       // Line-of-sight shadow occlusion: anywhere behind an active prop (below its y and within its shadow width)
       const activeSpots = hideSpots().filter((s) => !s.taken);
       const behindSpot = activeSpots.find(
-        (spot) => ny >= spot.y - 6 && Math.abs(nx - spot.x) < 13
+        (spot) => ny >= spot.y - 8 && Math.abs(nx - spot.x) < 15
       );
       const behind = Boolean(behindSpot);
       setIsHiddenBehindCover(behind);
 
       // Cycle: 1.6s initial Safe, then each 4.3s cycle: 1.4s Safe -> 0.7s Warn -> 2.2s Sweep
       const cycleMs = 4300;
-      const cycleIdx = elapsed < 1600 ? -1 : Math.floor((elapsed - 1600) / cycleMs);
+      const cycleIdx = elapsed < cycleStartElapsed ? -1 : Math.floor((elapsed - cycleStartElapsed) / cycleMs);
       if (cycleIdx !== lastCycleIdx) {
         lastCycleIdx = cycleIdx;
         suckedThisCycle = false;
         hidBehindSpotId = null;
       }
 
-      const inCycle = elapsed < 1600 ? 0 : (elapsed - 1600) % cycleMs;
+      const inCycle = elapsed < cycleStartElapsed ? 0 : (elapsed - cycleStartElapsed) % cycleMs;
       const phase: 'off' | 'warn' | 'on' =
-        elapsed < 1600 ? 'off' : inCycle < 1400 ? 'off' : inCycle < 2100 ? 'warn' : 'on';
+        elapsed < cycleStartElapsed ? 'off' : inCycle < 1400 ? 'off' : inCycle < 2100 ? 'warn' : 'on';
       setBeamPhase(phase);
 
       // Gentle sweep when active
