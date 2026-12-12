@@ -119,6 +119,7 @@ export function FishingView(): JSX.Element {
   let nextPredId = 1;
   let lastScareToastAt = 0;
   let baitReadyAt = 0;
+  let lastJiggleAt = 0;
 
   const TARGET_HOOK_Y = 58;
 
@@ -145,6 +146,7 @@ export function FishingView(): JSX.Element {
     setHookedFish(null);
     setCaughtCount(0);
     baitReadyAt = 0;
+    lastJiggleAt = 0;
 
     const allFishPool: FishId[] = [
       'bluegill',
@@ -252,7 +254,8 @@ export function FishingView(): JSX.Element {
           setHookY(ny);
         }
       } else if (phase === 'waiting') {
-        setJiggleLevel((j) => Math.max(0, j - 22 * dt));
+        const idleDecay = now - lastJiggleAt > 400 ? 38 : 22;
+        setJiggleLevel((j) => Math.max(0, j - idleDecay * dt));
         const dir = holdDir();
         if (dir === 'left') setHookX((x) => Math.max(16, x - 38 * dt));
         else if (dir === 'right') setHookX((x) => Math.min(88, x + 38 * dt));
@@ -299,11 +302,13 @@ export function FishingView(): JSX.Element {
             attractMs = 0;
           } else {
             const distToHook = Math.hypot(nx - hx, ny - hy);
-            if (f.isDanger && curJiggle < 30) {
-              // Stopping jiggling makes the predator lose interest and swim away!
+            const stoppedJiggling = now - lastJiggleAt > 550;
+            if (f.isDanger && (stoppedJiggling || curJiggle < 35)) {
+              // Stopping jiggling for ~0.55s makes the predator lose interest and swim away!
               attracted = false;
               attractMs = 0;
-              nvx = (nx >= hx ? 1 : -1) * 28;
+              turnIn = 2.0;
+              nvx = (nx >= hx ? 1 : -1) * 32;
               if (nx <= 9 || nx >= 91) {
                 return null;
               }
@@ -644,6 +649,7 @@ export function FishingView(): JSX.Element {
   function jiggleLure() {
     if (linePhase() !== 'waiting') return;
     sfx.whoosh();
+    lastJiggleAt = performance.now();
     const nextJ = Math.min(115, jiggleLevel() + 25);
     setJiggleLevel(nextJ);
     setLureWiggle(true);
