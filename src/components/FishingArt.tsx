@@ -267,6 +267,37 @@ export function SwordfishWeaponArt(props: { size?: number }): JSX.Element {
   );
 }
 
+export function BoatBottomArt(): JSX.Element {
+  return (
+    <svg viewBox="0 0 280 74" width="240" height="64" style={{ display: 'block', overflow: 'visible' }}>
+      {/* Fishing rod extending from boat */}
+      <line x1="176" y1="22" x2="226" y2="4" stroke="#78350f" stroke-width="5" stroke-linecap="round" />
+      <circle cx="226" cy="4" r="3.5" fill="#facc15" />
+      {/* Boat hull (bottom half floating in water) */}
+      <path
+        d="M24 14 L244 14 L216 54 Q134 62 52 54 Z"
+        fill="#b45309"
+        stroke="#451a03"
+        stroke-width="3.5"
+        stroke-linejoin="round"
+      />
+      <path d="M34 28 L234 28" stroke="#78350f" stroke-width="2.5" opacity="0.7" />
+      <path d="M46 42 L222 42" stroke="#78350f" stroke-width="2.5" opacity="0.6" />
+      {/* Painted stripe along hull */}
+      <path d="M28 18 L240 18 L236 25 L32 25 Z" fill="#ef4444" opacity="0.85" />
+      {/* Waterline foam */}
+      <path
+        d="M16 52 Q52 46 88 52 T160 52 T232 52 T264 52"
+        fill="none"
+        stroke="#ffffff"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
+    </svg>
+  );
+}
+
 export function FishingTileArt(): JSX.Element {
   return (
     <svg viewBox="0 0 120 120" width="100%" height="100%" style={{ display: 'block' }}>

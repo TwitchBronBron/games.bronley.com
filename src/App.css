@@ -3950,3 +3950,82 @@ body,
   transform: translate(-50%, -50%) rotate(-8deg);
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
 }
+
+.fishing-boat-top {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  animation: boat-bob 3.2s ease-in-out infinite;
+}
+
+@keyframes boat-bob {
+  0%, 100% { transform: translateX(-50%) translateY(0px) rotate(-1deg); }
+  50% { transform: translateX(-50%) translateY(4px) rotate(1deg); }
+}
+
+.fishing-hook-node.is-wiggling {
+  animation: hook-jiggle 0.18s ease-in-out;
+}
+
+@keyframes hook-jiggle {
+  0%, 100% { transform: translate(-50%, -25%) rotate(0deg); }
+  35% { transform: translate(-50%, -34%) rotate(-14deg); }
+  70% { transform: translate(-50%, -20%) rotate(14deg); }
+}
+
+.fishing-jiggle-meter {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  padding: 5px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.fishing-jiggle-lbl {
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.fishing-jiggle-track {
+  position: relative;
+  width: 96px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fishing-jiggle-sweet {
+  position: absolute;
+  left: 22%;
+  width: 56%;
+  top: 0;
+  bottom: 0;
+  background: rgba(74, 222, 128, 0.35);
+}
+
+.fishing-jiggle-fill {
+  position: relative;
+  height: 100%;
+  background: #94a3b8;
+  border-radius: 999px;
+  transition: width 0.08s linear;
+}
+
+.fishing-jiggle-fill.is-good {
+  background: #22c55e;
+}
+
+.fishing-jiggle-fill.is-too-much {
+  background: #ef4444;
+}
