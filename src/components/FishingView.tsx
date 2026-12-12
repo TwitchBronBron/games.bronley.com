@@ -48,6 +48,8 @@ interface SwimmingFish {
   sizeScale: number;
   isTarget: boolean;
   isBad?: boolean;
+  attracted?: boolean;
+  attractMs?: number;
 }
 
 interface IncomingPredator {
@@ -247,12 +249,17 @@ export function FishingView(): JSX.Element {
       let bitFish: { kind: FishId; isBad?: boolean; sizeScale?: number } | null = null;
       let bitUid = -1;
 
-      setFishList((prev) =>
-        prev.map((f) => {
+      setFishList((prev) => {
+        const someoneAttracted = prev.some((pf) => pf.attracted);
+        let claimedNewAttract = false;
+        return prev.map((f) => {
           let turnIn = f.turnIn - dt;
           let nvx = f.vx;
           let nvy = f.vy;
-          if (turnIn <= 0) {
+          let attracted = f.attracted ?? false;
+          let attractMs = f.attractMs ?? 0;
+
+          if (!attracted && turnIn <= 0) {
             turnIn = 0.6 + Math.random() * 1.8;
             if (Math.random() < 0.45) nvx = -nvx;
             const speed = 11 + lvl.worldId * 2 + Math.random() * 14;
@@ -267,29 +274,43 @@ export function FishingView(): JSX.Element {
             canBite &&
             ((isGoodBait && f.isTarget) || (!isGoodBait && f.isBad));
 
-          if (wantsBait) {
+          if (!wantsBait) {
+            attracted = false;
+            attractMs = 0;
+          } else {
             const distToHook = Math.hypot(nx - HOOK_X, ny - hy);
-            if (curJiggle > 82 && distToHook < 38) {
+            if (curJiggle > 82 && distToHook < 42) {
               // Too much jiggle scares fish away!
+              attracted = false;
+              attractMs = 0;
               const awayDir = nx >= HOOK_X ? 1 : -1;
-              nvx = awayDir * 34;
+              nvx = awayDir * 36;
               if (now - lastScareToastAt > 1400) {
                 lastScareToastAt = now;
                 showBriefFeedback('💨 Scared the fish away!');
               }
-            } else if (curJiggle >= 20 && curJiggle <= 82 && distToHook < 38) {
-              // Bigger jiggles attract bigger fish, while timid smaller fish may lose interest
+            } else if (curJiggle < 14) {
+              // Lost interest if lure stops moving
+              attracted = false;
+              attractMs = 0;
+            } else if (curJiggle >= 20 && curJiggle <= 82) {
               const matchesSize = curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0;
-              if (matchesSize || f.isBad) {
+              if (!attracted && !someoneAttracted && !claimedNewAttract && distToHook > 11 && distToHook < 44 && (matchesSize || f.isBad)) {
+                attracted = true;
+                attractMs = 0;
+                claimedNewAttract = true;
+              }
+              if (attracted) {
+                attractMs += dt * 1000;
                 const pullX = HOOK_X - nx;
                 const pullY = hy - ny;
                 const pd = Math.hypot(pullX, pullY) || 1;
-                nx += (pullX / pd) * 20 * dt;
-                ny += (pullY / pd) * 16 * dt;
+                nx += (pullX / pd) * 22 * dt;
+                ny += (pullY / pd) * 18 * dt;
                 nvx = pullX >= 0 ? Math.abs(nvx) : -Math.abs(nvx);
-              } else if (curJiggle > 62) {
-                // Smaller fish lose interest when jiggling aggressively
-                nvx = (nx >= HOOK_X ? 1 : -1) * 24;
+              } else if (curJiggle > 62 && !matchesSize && distToHook < 32) {
+                // Smaller timid fish lose interest when jiggling aggressively
+                nvx = (nx >= HOOK_X ? 1 : -1) * 26;
               }
             }
           }
@@ -311,19 +332,20 @@ export function FishingView(): JSX.Element {
 
           if (
             wantsBait &&
-            curJiggle >= 20 &&
+            attracted &&
+            attractMs >= 450 &&
+            curJiggle >= 16 &&
             curJiggle <= 82 &&
-            Math.hypot(nx - HOOK_X, ny - hy) <= 9.5
+            Math.hypot(nx - HOOK_X, ny - hy) <= 6.8
           ) {
-            const matchesSize = curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0;
-            if (matchesSize || f.isBad) {
-              bitFish = { kind: f.kind, isBad: f.isBad, sizeScale: f.sizeScale };
-              bitUid = f.uid;
-            }
+            bitFish = { kind: f.kind, isBad: f.isBad, sizeScale: f.sizeScale };
+            bitUid = f.uid;
+            attracted = false;
+            attractMs = 0;
           }
-          return { ...f, x: nx, y: ny, vx: nvx, vy: nvy, turnIn };
-        })
-      );
+          return { ...f, x: nx, y: ny, vx: nvx, vy: nvy, turnIn, attracted, attractMs };
+        });
+      });
 
       if (bitFish !== null) {
         const bf: { kind: FishId; isBad?: boolean; sizeScale?: number } = bitFish;
@@ -338,8 +360,10 @@ export function FishingView(): JSX.Element {
                   ...f,
                   x: f.vx > 0 ? 10 : 90,
                   y: 34 + Math.random() * 44,
+                  attracted: false,
+                  attractMs: 0,
                 }
-              : f
+              : { ...f, attracted: false, attractMs: 0 }
           )
         );
       }
