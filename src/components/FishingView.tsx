@@ -82,6 +82,7 @@ export function FishingView(): JSX.Element {
   // Normal fishing state
   const [selectedBait, setSelectedBait] = createSignal<BaitId | null>(null);
   const [shuffledBaits, setShuffledBaits] = createSignal<BaitId[]>([]);
+  const [hookX, setHookX] = createSignal(64);
   const [hookY, setHookY] = createSignal(14);
   const [linePhase, setLinePhase] = createSignal<'idle' | 'dropping' | 'waiting' | 'reeling'>('idle');
   const [jiggleLevel, setJiggleLevel] = createSignal(0);
@@ -90,7 +91,6 @@ export function FishingView(): JSX.Element {
   const [caughtCount, setCaughtCount] = createSignal(0);
   const [mistakes, setMistakes] = createSignal(0);
   const [fishList, setFishList] = createSignal<SwimmingFish[]>([]);
-  const [sharkSnap, setSharkSnap] = createSignal<{ x: number; y: number; angleDeg: number } | null>(null);
   const [feedback, setFeedback] = createSignal<string | null>(null);
 
   // Swordfish boss state
@@ -112,9 +112,7 @@ export function FishingView(): JSX.Element {
   let nextPredId = 1;
   let lastScareToastAt = 0;
   let baitReadyAt = 0;
-  let sharkTimer: number | undefined;
 
-  const HOOK_X = 64;
   const TARGET_HOOK_Y = 58;
 
   function showBriefFeedback(msg: string) {
@@ -131,12 +129,12 @@ export function FishingView(): JSX.Element {
     }
     setShuffledBaits(baits);
     setSelectedBait(null);
+    setHookX(64);
     setHookY(14);
     setLinePhase('idle');
     setJiggleLevel(0);
     setLureWiggle(false);
     setHookedFish(null);
-    setSharkSnap(null);
     setCaughtCount(0);
     baitReadyAt = 0;
 
@@ -223,7 +221,11 @@ export function FishingView(): JSX.Element {
             const nextCount = caughtCount() + 1;
             setCaughtCount(nextCount);
             sfx.snap();
-            showBriefFeedback(`🐟 Caught ${FISH_LABELS[lvl.targetFish]}!`);
+            showBriefFeedback(
+              caught?.kind === 'shark'
+                ? '🦈 WHOA! You caught a SHARK!'
+                : `🐟 Caught ${FISH_LABELS[lvl.targetFish]}!`
+            );
             if (nextCount >= lvl.targetCount) {
               setLinePhase('idle');
               const finalMistakes = mistakes();
@@ -242,6 +244,7 @@ export function FishingView(): JSX.Element {
       }
 
       const curJiggle = jiggleLevel();
+      const hx = hookX();
       const hy = hookY();
       const bait = selectedBait();
       const isGoodBait = bait !== null && lvl.goodBaits.includes(bait);
@@ -272,18 +275,18 @@ export function FishingView(): JSX.Element {
 
           const wantsBait =
             canBite &&
-            ((isGoodBait && f.isTarget) || (!isGoodBait && f.isBad));
+            ((isGoodBait && f.isTarget) || (!isGoodBait && f.isBad) || f.kind === 'shark');
 
           if (!wantsBait) {
             attracted = false;
             attractMs = 0;
           } else {
-            const distToHook = Math.hypot(nx - HOOK_X, ny - hy);
-            if (curJiggle > 82 && distToHook < 42) {
-              // Too much jiggle scares fish away!
+            const distToHook = Math.hypot(nx - hx, ny - hy);
+            if (f.kind !== 'shark' && curJiggle > 82 && distToHook < 42) {
+              // Too much jiggle scares regular fish away!
               attracted = false;
               attractMs = 0;
-              const awayDir = nx >= HOOK_X ? 1 : -1;
+              const awayDir = nx >= hx ? 1 : -1;
               nvx = awayDir * 36;
               if (now - lastScareToastAt > 1400) {
                 lastScareToastAt = now;
@@ -293,16 +296,16 @@ export function FishingView(): JSX.Element {
               // Lost interest if lure stops moving
               attracted = false;
               attractMs = 0;
-            } else if (curJiggle >= 20 && curJiggle <= 82) {
-              const matchesSize = curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0;
-              if (!attracted && !someoneAttracted && !claimedNewAttract && distToHook > 11 && distToHook < 44 && (matchesSize || f.isBad)) {
+            } else if ((f.kind === 'shark' && curJiggle >= 65) || (curJiggle >= 20 && curJiggle <= 82)) {
+              const matchesSize = f.kind === 'shark' || (curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0);
+              if (!attracted && !someoneAttracted && !claimedNewAttract && distToHook > 11 && distToHook < 48 && (matchesSize || f.isBad)) {
                 attracted = true;
                 attractMs = 0;
                 claimedNewAttract = true;
               }
               if (attracted) {
                 attractMs += dt * 1000;
-                const pullX = HOOK_X - nx;
+                const pullX = hx - nx;
                 const pullY = hy - ny;
                 const pd = Math.hypot(pullX, pullY) || 1;
                 nx += (pullX / pd) * 22 * dt;
@@ -310,7 +313,7 @@ export function FishingView(): JSX.Element {
                 nvx = pullX >= 0 ? Math.abs(nvx) : -Math.abs(nvx);
               } else if (curJiggle > 62 && !matchesSize && distToHook < 32) {
                 // Smaller timid fish lose interest when jiggling aggressively
-                nvx = (nx >= HOOK_X ? 1 : -1) * 26;
+                nvx = (nx >= hx ? 1 : -1) * 26;
               }
             }
           }
@@ -334,9 +337,8 @@ export function FishingView(): JSX.Element {
             wantsBait &&
             attracted &&
             attractMs >= 450 &&
-            curJiggle >= 16 &&
-            curJiggle <= 82 &&
-            Math.hypot(nx - HOOK_X, ny - hy) <= 6.8
+            ((f.kind === 'shark' && curJiggle >= 60) || (curJiggle >= 16 && curJiggle <= 82)) &&
+            Math.hypot(nx - hx, ny - hy) <= 6.8
           ) {
             bitFish = { kind: f.kind, isBad: f.isBad, sizeScale: f.sizeScale };
             bitUid = f.uid;
@@ -600,7 +602,6 @@ export function FishingView(): JSX.Element {
       clearTimeout(feedbackTimer);
       clearTimeout(swordTimer);
       clearTimeout(wiggleTimer);
-      clearTimeout(sharkTimer);
     });
   });
 
@@ -623,16 +624,34 @@ export function FishingView(): JSX.Element {
     clearTimeout(wiggleTimer);
     wiggleTimer = window.setTimeout(() => setLureWiggle(false), 180);
 
-    // Jiggling way too much risks attracting a shark!
-    if (nextJ > 88 && !sharkSnap()) {
-      sfx.crunch();
-      setMistakes((m) => m + 1);
-      setJiggleLevel(0);
-      setSharkSnap({ x: HOOK_X + 10, y: hookY(), angleDeg: 180 });
-      showBriefFeedback('🦈 Too much jiggling! A SHARK snapped at your lure!');
-      clearTimeout(sharkTimer);
-      sharkTimer = window.setTimeout(() => setSharkSnap(null), 900);
+    // Big frantic jiggling attracts a catchable Shark into the pond!
+    if (nextJ > 78 && !fishList().some((f) => f.kind === 'shark')) {
+      const fromLeft = Math.random() < 0.5;
+      setFishList((prev) => [
+        ...prev,
+        {
+          uid: nextFishId++,
+          kind: 'shark',
+          x: fromLeft ? 10 : 90,
+          y: 52 + (Math.random() - 0.5) * 18,
+          vx: (fromLeft ? 1 : -1) * 18,
+          vy: 0,
+          turnIn: 2.2,
+          sizeScale: 1.5,
+          isTarget: true,
+        },
+      ]);
+      showBriefFeedback('🦈 A big SHARK noticed your lure!');
     }
+  }
+
+  function moveRodAndLine(clientX: number, clientY: number) {
+    if (!waterEl || linePhase() !== 'waiting') return;
+    const r = waterEl.getBoundingClientRect();
+    const nx = Math.max(16, Math.min(88, ((clientX - r.left) / r.width) * 100));
+    const ny = Math.max(22, Math.min(82, ((clientY - r.top) / r.height) * 100));
+    setHookX(nx);
+    setHookY(ny);
   }
 
   function jabPredator(uid: number) {
@@ -687,19 +706,26 @@ export function FishingView(): JSX.Element {
       <Show when={fishingScreen() === 'worlds'}>
         <div class="decorate-levels-screen">
           <div class="decorate-levels-header">
-            <h2 class="decorate-levels-title">🎣 Go Fishing!</h2>
-            <div class="total-stars-pill">⭐ {getTotalFishingStars(fishingProgress())} / 240</div>
+            <h1 class="decorate-levels-title">🎣 Go Fishing!</h1>
+            <p class="decorate-levels-sub">Total Stars: {getTotalFishingStars(fishingProgress())} ★</p>
           </div>
-          <div class="worlds-grid">
+          <div class="decorate-worlds-grid">
             <For each={FISHING_WORLDS}>
               {(w) => {
                 const stars = () => getFishingWorldStars(fishingProgress(), w.id);
                 return (
-                  <button type="button" class="world-card" onClick={() => openFishingWorld(w.id)}>
-                    <div class="world-icon" aria-hidden="true">{w.icon}</div>
-                    <div class="world-name">{w.title}</div>
-                    <div class="world-subtitle">{w.subtitle}</div>
-                    <div class="world-stars">⭐ {stars()} / 60</div>
+                  <button
+                    type="button"
+                    class="decorate-world-card"
+                    style={{
+                      background: `linear-gradient(155deg, ${w.waterTop}, ${w.waterBottom})`,
+                    }}
+                    onClick={() => openFishingWorld(w.id)}
+                  >
+                    <div class="decorate-world-emoji" aria-hidden="true">{w.icon}</div>
+                    <div class="decorate-world-name">{w.title}</div>
+                    <div class="decorate-world-sub">{w.subtitle}</div>
+                    <div class="decorate-world-stars">★ {stars()} / 60</div>
                   </button>
                 );
               }}
@@ -711,14 +737,12 @@ export function FishingView(): JSX.Element {
       <Show when={fishingScreen() === 'levels'}>
         <div class="decorate-levels-screen">
           <div class="decorate-levels-header">
-            <h2 class="decorate-levels-title">
+            <h1 class="decorate-levels-title">
               {currentWorld().icon} {currentWorld().title}
-            </h2>
-            <div class="total-stars-pill">
-              ⭐ {getFishingWorldStars(fishingProgress(), currentWorld().id)} / 60
-            </div>
+            </h1>
+            <p class="decorate-levels-sub">{currentWorld().subtitle}</p>
           </div>
-          <div class="levels-grid">
+          <div class="decorate-levels-grid">
             <For each={worldLevels()}>
               {(lvl) => {
                 const stars = () => fishingProgress()[lvl.id]?.stars ?? 0;
@@ -727,16 +751,19 @@ export function FishingView(): JSX.Element {
                 return (
                   <button
                     type="button"
-                    class={`level-tile ${lvl.isBoss ? 'is-boss-tile' : ''} ${!unlocked() ? 'is-locked' : ''}`}
+                    class={`decorate-level-card ${lvl.isBoss ? 'decorate-level-card--bonus' : ''} ${!unlocked() ? 'is-locked' : ''}`}
                     disabled={!unlocked()}
                     onClick={() => startFishingLevel(lvl.id)}
                   >
-                    <div class="level-num">{lvl.isBoss ? `⚔️ ${lvl.levelInWorld}` : lvl.levelInWorld}</div>
-                    <div class="level-name">{lvl.isBoss ? 'BOSS' : FISH_LABELS[lvl.targetFish]}</div>
-                    <div class="level-stars">
-                      {[1, 2, 3].map((n) => (
-                        <span class={stars() >= n ? 'star-lit' : 'star-dim'}>★</span>
-                      ))}
+                    <div class="decorate-level-num">{lvl.levelInWorld}</div>
+                    <div class="decorate-level-name">{lvl.title}</div>
+                    <Show when={lvl.isBoss}>
+                      <span class="decorate-bonus-badge">Swordfish Boss!</span>
+                    </Show>
+                    <div class="decorate-level-stars">
+                      <For each={[1, 2, 3]}>
+                        {(n) => <span class={n <= stars() ? 'star-filled' : 'star-empty'}>★</span>}
+                      </For>
                     </div>
                   </button>
                 );
@@ -754,19 +781,23 @@ export function FishingView(): JSX.Element {
             waterBottom={currentWorld().waterBottom}
           />
 
-          <div class="decorate-hud">
-            <div class="decorate-target-pill">
-              <Show when={!level().isBoss} fallback={<span style={{ 'font-size': '1.8rem' }}>⚔️</span>}>
-                <FishArt id={level().targetFish} size={46} />
-              </Show>
-              <div class="decorate-target-text">
+          <div class="decorate-story-banner">
+            <Show
+              when={!level().isBoss}
+              fallback={<span class="decorate-disaster-emoji">⚔️</span>}
+            >
+              <FishArt id={level().targetFish} size={46} />
+            </Show>
+            <div class="decorate-story-text">
+              <div class="decorate-story-title">{level().title}</div>
+              <div class="decorate-story-sub">
                 {level().isBoss
-                  ? `${level().title} — Defend your stringer!`
+                  ? 'Jab predators with your Swordfish!'
                   : selectedBait() === null
                     ? `Pick bait for ${FISH_LABELS[level().targetFish]}!`
                     : linePhase() === 'reeling'
                       ? 'Reeling up to the boat!'
-                      : 'Tap bait on hook to jiggle!'}
+                      : 'Drag rod or tap bait to jiggle!'}
               </div>
             </div>
             <div class="decorate-progress-pill">
@@ -777,18 +808,25 @@ export function FishingView(): JSX.Element {
           </div>
 
           <Show when={!level().isBoss}>
-            <div ref={waterEl} class="fishing-water-stage">
+            <div
+              ref={waterEl}
+              class="fishing-water-stage"
+              onPointerMove={(e) => {
+                if (e.buttons === 0 && e.pointerType !== 'touch') return;
+                moveRodAndLine(e.clientX, e.clientY);
+              }}
+            >
               <Show when={feedback()}>
                 <div class="pie-feedback-pill">{feedback()}</div>
               </Show>
 
               {/* Boat floating at the top of the water */}
-              <div class="fishing-boat-top" aria-hidden="true">
+              <div class="fishing-boat-top" style={{ left: `${hookX() - 14}%` }} aria-hidden="true">
                 <BoatBottomArt />
               </div>
 
               {/* Stringer hanging off the boat showing caught fish */}
-              <div class="fishing-stringer-col">
+              <div class="fishing-stringer-col" style={{ left: `${Math.max(8, hookX() - 26)}%` }}>
                 <div class="fishing-stringer-rope" />
                 <For each={Array.from({ length: caughtCount() }, (_, i) => i)}>
                   {(idx) => (
@@ -811,22 +849,13 @@ export function FishingView(): JSX.Element {
                 )}
               </For>
 
-              {/* Shark snapping at over-jiggled lure */}
-              <Show when={sharkSnap()}>
-                {(sh) => (
-                  <div class="fishing-shark-snap" style={{ left: `${sh().x}%`, top: `${sh().y}%` }}>
-                    <PredatorArt kind="shark" angleDeg={sh().angleDeg} />
-                  </div>
-                )}
-              </Show>
-
               {/* Fishing line + baited hook dropping from boat rod tip */}
               <Show when={selectedBait() !== null}>
                 <svg class="fishing-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
                   <line
-                    x1={HOOK_X}
+                    x1={hookX()}
                     y1="8"
-                    x2={HOOK_X}
+                    x2={hookX()}
                     y2={hookY()}
                     stroke="#f8fafc"
                     stroke-width="0.65"
@@ -836,9 +865,8 @@ export function FishingView(): JSX.Element {
                 <button
                   type="button"
                   class={`fishing-hook-node fishing-hook-btn ${lureWiggle() ? 'is-wiggling' : ''}`}
-                  style={{ left: `${HOOK_X}%`, top: `${hookY()}%` }}
+                  style={{ left: `${hookX()}%`, top: `${hookY()}%` }}
                   onPointerDown={(e) => {
-                    e.stopPropagation();
                     jiggleLure();
                   }}
                   aria-label="Jiggle bait"

@@ -103,6 +103,7 @@ const FISH_PALETTES: Record<FishId, { body: string; belly: string; fin: string; 
   tuna: { body: '#1e40af', belly: '#e2e8f0', fin: '#facc15' },
   eel: { body: '#3f6212', belly: '#a3e635', fin: '#365314', stripe: '#1a2e05' },
   carp: { body: '#78716c', belly: '#d6d3d1', fin: '#57534e' },
+  shark: { body: '#64748b', belly: '#f8fafc', fin: '#475569' },
 };
 
 export function BaitedHookArt(props: { bait: BaitId; size?: number }): JSX.Element {
@@ -140,7 +141,7 @@ export function BaitedHookArt(props: { bait: BaitId; size?: number }): JSX.Eleme
 export function FishArt(props: { id: FishId; size?: number; flip?: boolean }): JSX.Element {
   const s = () => props.size ?? 74;
   const pal = () => FISH_PALETTES[props.id];
-  const isLong = () => props.id === 'gar' || props.id === 'tuna' || props.id === 'eel';
+  const isLong = () => props.id === 'gar' || props.id === 'tuna' || props.id === 'eel' || props.id === 'shark';
   const isRound = () => props.id === 'puffer' || props.id === 'angelfish';
 
   return (
