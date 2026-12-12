@@ -825,20 +825,6 @@ export function FishingView(): JSX.Element {
                 <BoatBottomArt />
               </div>
 
-              {/* Stringer hanging off the boat once fish are caught */}
-              <Show when={caughtCount() > 0}>
-                <div class="fishing-stringer-col" style={{ left: `${Math.max(8, hookX() - 26)}%` }}>
-                  <div class="fishing-stringer-rope" />
-                  <For each={Array.from({ length: caughtCount() }, (_, i) => i)}>
-                    {(idx) => (
-                      <div class="fishing-stringer-fish" style={{ top: `${26 + idx * 13}%` }}>
-                        <FishArt id={level().targetFish} size={56} />
-                      </div>
-                    )}
-                  </For>
-                </div>
-              </Show>
-
               {/* Swimming random fish */}
               <For each={fishList()}>
                 {(f) => (
