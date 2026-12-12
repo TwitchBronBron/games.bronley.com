@@ -1073,7 +1073,6 @@ export function MakePieView(): JSX.Element {
                             aria-label={isVertical ? 'Vertical Crust Strip' : 'Horizontal Crust Strip'}
                           >
                             <CrustStripArt crustColor={level().crustColor} width={108} vertical={isVertical} />
-                            <span class="pie-tray-label">{isVertical ? 'Vertical' : 'Horizontal'}</span>
                           </button>
                         );
                       }}

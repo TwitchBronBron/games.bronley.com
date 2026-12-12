@@ -543,16 +543,6 @@ export function RollDoughArt(props: {
         fill="#fef9c3"
         opacity="0.55"
       />
-      {/* Dough score/cut lines when cutting (and faint guide lines once nearly rolled) */}
-      <Show when={!props.cuttingMode && p() >= 0.75}>
-        <g stroke="#b45309" stroke-width="2.5" stroke-dasharray="7 6" opacity={(p() - 0.75) * 2.4}>
-          <For each={DOUGH_CUT_LINES}>
-            {(line) => (
-              <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke-linecap="round" />
-            )}
-          </For>
-        </g>
-      </Show>
       <Show when={props.cuttingMode}>
         <g>
           <For each={DOUGH_CUT_LINES}>
@@ -562,28 +552,7 @@ export function RollDoughArt(props: {
               const span = () => props.cutSpans?.[idx()];
               return (
                 <g>
-                  {/* Dough strip ridge highlight along cut line */}
-                  <line
-                    x1={line.x1}
-                    y1={line.y1}
-                    x2={line.x2}
-                    y2={line.y2}
-                    stroke="#fef08a"
-                    stroke-width="7"
-                    stroke-linecap="round"
-                    opacity={isCut() ? 0.25 : 0.45}
-                  />
-                  <line
-                    x1={line.x1}
-                    y1={line.y1}
-                    x2={line.x2}
-                    y2={line.y2}
-                    stroke={isCut() ? '#78350f' : '#92400e'}
-                    stroke-width={isCut() ? 4 : 3}
-                    stroke-dasharray={isCut() ? undefined : '7 6'}
-                    stroke-linecap="round"
-                    opacity={isCut() ? 0.75 : 0.85}
-                  />
+                  {/* Slowly draw dotted cut line as the knife drags across this section */}
                   <Show when={!isCut() && span()}>
                     {(sp) => {
                       const sx1 = line.x1 + (line.x2 - line.x1) * sp().minT;
@@ -597,13 +566,25 @@ export function RollDoughArt(props: {
                           x2={sx2}
                           y2={sy2}
                           stroke="#78350f"
-                          stroke-width="5"
+                          stroke-width="4.5"
+                          stroke-dasharray="7 6"
                           stroke-linecap="round"
                         />
                       );
                     }}
                   </Show>
                   <Show when={isCut()}>
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="#78350f"
+                      stroke-width="4"
+                      stroke-dasharray="7 6"
+                      stroke-linecap="round"
+                      opacity="0.65"
+                    />
                     <g class="pie-cut-strip-fly">
                       {isVertical ? (
                         <rect
