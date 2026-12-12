@@ -6,5 +6,6 @@ export enum SceneName {
     FeedAnimalsScene = 'FeedAnimalsScene',
     StinkySockScene = 'StinkySockScene',
     DecorateScene = 'DecorateScene',
-    MakePieScene = 'MakePieScene'
+    MakePieScene = 'MakePieScene',
+    FishingScene = 'FishingScene'
 };

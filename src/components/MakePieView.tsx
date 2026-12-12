@@ -1219,7 +1219,7 @@ export function MakePieView(): JSX.Element {
                 {drag().id === 'crust' ? (
                   <CrustStripArt
                     crustColor={level().crustColor}
-                    width={152}
+                    width={182}
                     vertical={drag().stripOrientation === 'v'}
                   />
                 ) : (

@@ -59,6 +59,14 @@ import {
   savePieLevelResult,
   type PieLevelProgress,
 } from './pieLevels';
+import {
+  calculateFishingStars,
+  FISHING_LEVELS,
+  getFishingLevel,
+  loadFishingProgress,
+  saveFishingLevelResult,
+  type FishingLevelProgress,
+} from './fishingLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -81,7 +89,7 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate' | 'pie';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate' | 'pie' | 'fishing';
   image: string;
 }
 
@@ -224,6 +232,22 @@ const [selectedPieLevelId, setSelectedPieLevelId] = createSignal<number>(1);
 const [pieProgress, setPieProgress] = createSignal<Record<number, PieLevelProgress>>(loadPieProgress());
 const [pieLevelResult, setPieLevelResult] = createSignal<PieLevelResult | null>(null);
 const [piePlayKey, setPiePlayKey] = createSignal<number>(0);
+
+// Fishing! state
+export interface FishingLevelResult {
+  levelId: number;
+  mistakes: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
+}
+
+const [fishingScreen, setFishingScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedFishingWorldId, setSelectedFishingWorldId] = createSignal<number>(1);
+const [selectedFishingLevelId, setSelectedFishingLevelId] = createSignal<number>(1);
+const [fishingProgress, setFishingProgress] = createSignal<Record<number, FishingLevelProgress>>(loadFishingProgress());
+const [fishingLevelResult, setFishingLevelResult] = createSignal<FishingLevelResult | null>(null);
+const [fishingPlayKey, setFishingPlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -817,6 +841,80 @@ export function backToPieWorlds(fromPopState = false) {
   }
 }
 
+export function openFishingWorld(worldId: number, fromPopState = false) {
+  const wasLevels = fishingScreen() === 'levels';
+  setSelectedFishingWorldId(worldId);
+  setFishingLevelResult(null);
+  setFishingScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.FishingScene, fishingScreen: 'levels', worldId },
+      { game: SceneName.FishingScene, world: worldId },
+      wasLevels
+    );
+  }
+}
+
+export function startFishingLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = fishingScreen() === 'play';
+  const level = getFishingLevel(levelId);
+  setSelectedFishingWorldId(level.worldId);
+  setSelectedFishingLevelId(level.id);
+  setFishingLevelResult(null);
+  setPauseMenuOpen(false);
+  setFishingPlayKey((k) => k + 1);
+  setFishingScreen('play');
+  if (!fromPopState) {
+    pushNavState(
+      {
+        scene: SceneName.FishingScene,
+        fishingScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.FishingScene, world: level.worldId, level: level.id },
+      wasPlaying
+    );
+  }
+}
+
+export function completeFishingLevel(mistakes: number, lost = false) {
+  const level = getFishingLevel(selectedFishingLevelId());
+  const stars = calculateFishingStars(mistakes, lost);
+  const { progress, isNewBest } = saveFishingLevelResult(level.id, stars, mistakes);
+  setFishingProgress(progress);
+  setFishingLevelResult({
+    levelId: level.id,
+    mistakes,
+    stars,
+    isNewBest,
+    hasNext: !lost && level.id < FISHING_LEVELS.length,
+  });
+}
+
+export function backToFishingLevels(fromPopState = false) {
+  setFishingLevelResult(null);
+  setFishingScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedFishingWorldId();
+    stepBackOrReplace(
+      { scene: SceneName.FishingScene, fishingScreen: 'levels', worldId },
+      { game: SceneName.FishingScene, world: worldId }
+    );
+  }
+}
+
+export function backToFishingWorlds(fromPopState = false) {
+  setFishingLevelResult(null);
+  setFishingScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    stepBackOrReplace(
+      { scene: SceneName.FishingScene, fishingScreen: 'worlds' },
+      { game: SceneName.FishingScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -917,6 +1015,20 @@ export function restoreFromUrl(search: string) {
     return;
   }
 
+  if (game === SceneName.FishingScene) {
+    if (activeScene() !== SceneName.FishingScene) {
+      launchScene(SceneName.FishingScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= FISHING_LEVELS.length) {
+      startFishingLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openFishingWorld(worldParam, true);
+    } else {
+      backToFishingWorlds(true);
+    }
+    return;
+  }
+
   launchScene(SceneName.TitleScene, undefined, true);
 }
 
@@ -960,7 +1072,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       (prev === SceneName.MemoryOrderScene && orderScreen() === 'levels') ||
       (prev === SceneName.FeedAnimalsScene && feedScreen() === 'levels') ||
       (prev === SceneName.DecorateScene && decorateScreen() === 'worlds') ||
-      (prev === SceneName.MakePieScene && pieScreen() === 'worlds');
+      (prev === SceneName.MakePieScene && pieScreen() === 'worlds') ||
+      (prev === SceneName.FishingScene && fishingScreen() === 'worlds');
     if (atTopLevelOfGame && (window.history.state as { inApp?: boolean } | null)?.inApp) {
       window.history.back();
       return;
@@ -979,6 +1092,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setSockLevelResult(null);
     setDecorateLevelResult(null);
     setPieLevelResult(null);
+    setFishingLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -998,6 +1112,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setDecorateScreen('worlds');
     } else if (scene === SceneName.MakePieScene) {
       setPieScreen('worlds');
+    } else if (scene === SceneName.FishingScene) {
+      setFishingScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -1121,6 +1237,12 @@ export {
   pieProgress,
   pieLevelResult,
   piePlayKey,
+  fishingScreen,
+  selectedFishingWorldId,
+  selectedFishingLevelId,
+  fishingProgress,
+  fishingLevelResult,
+  fishingPlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,

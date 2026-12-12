@@ -228,12 +228,12 @@ export function CrustStripArt(props: {
 }
 
 export const PIE_LATTICE_STRIPS = [
-  { x1: 56, y1: 90, x2: 184, y2: 90 },
-  { x1: 48, y1: 120, x2: 192, y2: 120 },
-  { x1: 56, y1: 150, x2: 184, y2: 150 },
-  { x1: 90, y1: 56, x2: 90, y2: 184 },
-  { x1: 120, y1: 48, x2: 120, y2: 192 },
-  { x1: 150, y1: 56, x2: 150, y2: 184 },
+  { x1: 39, y1: 90, x2: 201, y2: 90 },
+  { x1: 34, y1: 120, x2: 206, y2: 120 },
+  { x1: 39, y1: 150, x2: 201, y2: 150 },
+  { x1: 90, y1: 39, x2: 90, y2: 201 },
+  { x1: 120, y1: 34, x2: 120, y2: 206 },
+  { x1: 150, y1: 39, x2: 150, y2: 201 },
 ];
 
 export function PiePanArt(props: {
@@ -277,22 +277,6 @@ export function PiePanArt(props: {
           r="80"
           fill={props.fillingColor}
           opacity={props.baked ? 1 : fillOpacity()}
-        />
-      </Show>
-      {/* Stirring swirl following player's finger trail */}
-      <Show when={(props.stirTrail?.length ?? 0) >= 2 && !props.baked}>
-        <polyline
-          points={(props.stirTrail ?? []).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
-          fill="none"
-          stroke="#ffffff"
-          stroke-width="8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          opacity={0.45 + (props.stirProgress / 100) * 0.35}
-          style={{
-            transform: `rotate(${props.stirSpinDeg ?? 0}deg)`,
-            'transform-origin': '120px 120px',
-          }}
         />
       </Show>
       {/* Rotating soupy mixture & blending ingredients inside the pie */}
@@ -559,7 +543,16 @@ export function RollDoughArt(props: {
         fill="#fef9c3"
         opacity="0.55"
       />
-      {/* Cut guide lines + flying cut strips in cut phase */}
+      {/* Dough score/cut lines when cutting (and faint guide lines once nearly rolled) */}
+      <Show when={!props.cuttingMode && p() >= 0.75}>
+        <g stroke="#b45309" stroke-width="2.5" stroke-dasharray="7 6" opacity={(p() - 0.75) * 2.4}>
+          <For each={DOUGH_CUT_LINES}>
+            {(line) => (
+              <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke-linecap="round" />
+            )}
+          </For>
+        </g>
+      </Show>
       <Show when={props.cuttingMode}>
         <g>
           <For each={DOUGH_CUT_LINES}>
@@ -569,16 +562,27 @@ export function RollDoughArt(props: {
               const span = () => props.cutSpans?.[idx()];
               return (
                 <g>
+                  {/* Dough strip ridge highlight along cut line */}
                   <line
                     x1={line.x1}
                     y1={line.y1}
                     x2={line.x2}
                     y2={line.y2}
-                    stroke={isCut() ? '#78350f' : '#dc2626'}
-                    stroke-width={isCut() ? 4 : 3.5}
+                    stroke="#fef08a"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                    opacity={isCut() ? 0.25 : 0.45}
+                  />
+                  <line
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    stroke={isCut() ? '#78350f' : '#92400e'}
+                    stroke-width={isCut() ? 4 : 3}
                     stroke-dasharray={isCut() ? undefined : '7 6'}
                     stroke-linecap="round"
-                    opacity={isCut() ? 0.65 : 0.78}
+                    opacity={isCut() ? 0.75 : 0.85}
                   />
                   <Show when={!isCut() && span()}>
                     {(sp) => {
