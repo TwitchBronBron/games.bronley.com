@@ -104,6 +104,8 @@ const FISH_PALETTES: Record<FishId, { body: string; belly: string; fin: string; 
   eel: { body: '#3f6212', belly: '#a3e635', fin: '#365314', stripe: '#1a2e05' },
   carp: { body: '#78716c', belly: '#d6d3d1', fin: '#57534e' },
   shark: { body: '#64748b', belly: '#f8fafc', fin: '#475569' },
+  alligator: { body: '#4d7c0f', belly: '#bef264', fin: '#365314' },
+  crocodile: { body: '#15803d', belly: '#bbf7d0', fin: '#14532d' },
 };
 
 export function BaitedHookArt(props: { bait: BaitId; size?: number }): JSX.Element {
@@ -195,6 +197,58 @@ export function FishArt(props: { id: FishId; size?: number; flip?: boolean }): J
         <path d="M113 18 L121 20" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
         <circle cx="64" cy="40" r="3" fill="#bef264" opacity="0.8" />
         <circle cx="94" cy="42" r="2.2" fill="#bef264" opacity="0.7" />
+      </svg>
+    );
+  }
+  if (props.id === 'shark') {
+    const w = () => Math.round(s() * 1.32);
+    const h = () => Math.round((w() * 68) / 130);
+    return (
+      <svg
+        viewBox="0 0 130 68"
+        width={w()}
+        height={h()}
+        style={{
+          display: 'block',
+          overflow: 'visible',
+          transform: props.flip ? 'scaleX(-1)' : undefined,
+        }}
+      >
+        <path d="M22 34 L4 14 L12 34 L4 54 Z" fill="#475569" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M50 18 L60 2 L74 18 Z" fill="#475569" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M20 34 Q64 12 114 30 L92 36 L112 44 Q64 56 20 34 Z" fill="#64748b" stroke="#0f172a" stroke-width="2.6" />
+        <path d="M34 38 Q68 52 98 42 Q68 42 34 38 Z" fill="#f8fafc" />
+        <polygon points="94,32 98,37 102,32 106,37" fill="#ffffff" />
+        <path d="M72 28 L70 38 M77 28 L75 38" stroke="#334155" stroke-width="2" stroke-linecap="round" />
+        <circle cx="86" cy="27" r="3" fill="#0f172a" />
+      </svg>
+    );
+  }
+  if (props.id === 'alligator' || props.id === 'crocodile') {
+    const w = () => Math.round(s() * 1.32);
+    const h = () => Math.round((w() * 68) / 130);
+    return (
+      <svg
+        viewBox="0 0 130 68"
+        width={w()}
+        height={h()}
+        style={{
+          display: 'block',
+          overflow: 'visible',
+          transform: props.flip ? 'scaleX(-1)' : undefined,
+        }}
+      >
+        <path
+          d="M6 34 L22 24 L76 22 L118 26 L88 34 L118 42 L76 46 L22 44 Z"
+          fill={props.id === 'crocodile' ? '#15803d' : '#4d7c0f'}
+          stroke="#14532d"
+          stroke-width="2.6"
+          stroke-linejoin="round"
+        />
+        <path d="M30 23 L36 17 L42 23 L48 17 L54 23 L60 17 L66 22" fill="none" stroke="#14532d" stroke-width="2.4" />
+        <polygon points="90,28 94,33 98,28 102,33 106,28 110,33" fill="#ffffff" />
+        <circle cx="80" cy="24" r="3.5" fill="#fef08a" stroke="#14532d" stroke-width="1.6" />
+        <circle cx="81" cy="24" r="1.5" fill="#0f172a" />
       </svg>
     );
   }
