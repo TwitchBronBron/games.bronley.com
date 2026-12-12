@@ -20,7 +20,9 @@ export type FishId =
   | 'tetra'
   | 'clownfish'
   | 'puffer'
-  | 'tuna';
+  | 'tuna'
+  | 'eel'
+  | 'carp';
 
 export type PredatorKind = 'bird' | 'alligator' | 'crocodile' | 'piranha' | 'shark';
 
@@ -74,6 +76,8 @@ export const FISH_LABELS: Record<FishId, string> = {
   clownfish: 'Clownfish',
   puffer: 'Pufferfish',
   tuna: 'Bluefin Tuna',
+  eel: 'Slimy Eel',
+  carp: 'Muddy Carp',
 };
 
 export const PREDATOR_LABELS: Record<PredatorKind, string> = {

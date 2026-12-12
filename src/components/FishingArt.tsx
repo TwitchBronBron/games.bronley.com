@@ -101,12 +101,46 @@ const FISH_PALETTES: Record<FishId, { body: string; belly: string; fin: string; 
   clownfish: { body: '#f97316', belly: '#ffedd5', fin: '#ea580c', stripe: '#ffffff' },
   puffer: { body: '#eab308', belly: '#fef9c3', fin: '#ca8a04' },
   tuna: { body: '#1e40af', belly: '#e2e8f0', fin: '#facc15' },
+  eel: { body: '#3f6212', belly: '#a3e635', fin: '#365314', stripe: '#1a2e05' },
+  carp: { body: '#78716c', belly: '#d6d3d1', fin: '#57534e' },
 };
+
+export function BaitedHookArt(props: { bait: BaitId; size?: number }): JSX.Element {
+  const s = () => props.size ?? 54;
+  return (
+    <div style={{ position: 'relative', width: `${s()}px`, height: `${s()}px` }}>
+      {/* Metal J-Hook */}
+      <svg viewBox="0 0 64 64" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+        <path
+          d="M32 4 L32 42 Q32 56 18 54 Q10 52 12 40 L16 44"
+          fill="none"
+          stroke="#e2e8f0"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="32" cy="6" r="3.5" fill="none" stroke="#cbd5e1" stroke-width="2.5" />
+      </svg>
+      {/* Bait impaled directly onto the bottom curve of the hook */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '44%',
+          top: '68%',
+          transform: 'translate(-50%, -50%)',
+          'pointer-events': 'none',
+        }}
+      >
+        <BaitArt id={props.bait} size={Math.round(s() * 0.72)} />
+      </div>
+    </div>
+  );
+}
 
 export function FishArt(props: { id: FishId; size?: number; flip?: boolean }): JSX.Element {
   const s = () => props.size ?? 74;
   const pal = () => FISH_PALETTES[props.id];
-  const isLong = () => props.id === 'gar' || props.id === 'tuna';
+  const isLong = () => props.id === 'gar' || props.id === 'tuna' || props.id === 'eel';
   const isRound = () => props.id === 'puffer' || props.id === 'angelfish';
 
   return (

@@ -29,6 +29,7 @@ import { sfx } from '../sfx';
 import { LevelCompleteModal } from './LevelCompleteModal';
 import {
   BaitArt,
+  BaitedHookArt,
   BoatBottomArt,
   FishArt,
   FishingBackdropArt,
@@ -42,7 +43,11 @@ interface SwimmingFish {
   x: number;
   y: number;
   vx: number;
+  vy: number;
+  turnIn: number;
+  sizeScale: number;
   isTarget: boolean;
+  isBad?: boolean;
 }
 
 interface IncomingPredator {
@@ -79,10 +84,11 @@ export function FishingView(): JSX.Element {
   const [linePhase, setLinePhase] = createSignal<'idle' | 'dropping' | 'waiting' | 'reeling'>('idle');
   const [jiggleLevel, setJiggleLevel] = createSignal(0);
   const [lureWiggle, setLureWiggle] = createSignal(false);
-  const [hookedFish, setHookedFish] = createSignal<FishId | null>(null);
+  const [hookedFish, setHookedFish] = createSignal<{ kind: FishId; isBad?: boolean; sizeScale?: number } | null>(null);
   const [caughtCount, setCaughtCount] = createSignal(0);
   const [mistakes, setMistakes] = createSignal(0);
   const [fishList, setFishList] = createSignal<SwimmingFish[]>([]);
+  const [sharkSnap, setSharkSnap] = createSignal<{ x: number; y: number; angleDeg: number } | null>(null);
   const [feedback, setFeedback] = createSignal<string | null>(null);
 
   // Swordfish boss state
@@ -103,6 +109,8 @@ export function FishingView(): JSX.Element {
   let nextFishId = 1;
   let nextPredId = 1;
   let lastScareToastAt = 0;
+  let baitReadyAt = 0;
+  let sharkTimer: number | undefined;
 
   const HOOK_X = 64;
   const TARGET_HOOK_Y = 58;
@@ -126,7 +134,9 @@ export function FishingView(): JSX.Element {
     setJiggleLevel(0);
     setLureWiggle(false);
     setHookedFish(null);
+    setSharkSnap(null);
     setCaughtCount(0);
+    baitReadyAt = 0;
 
     const allFishPool: FishId[] = [
       'bluegill',
@@ -143,24 +153,36 @@ export function FishingView(): JSX.Element {
       'tuna',
     ].filter((f) => f !== lvl.targetFish) as FishId[];
 
-    // Shuffle random non-target fish so every pond has lots of variety
     for (let i = allFishPool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [allFishPool[i], allFishPool[j]] = [allFishPool[j], allFishPool[i]];
     }
 
     const initial: SwimmingFish[] = [];
-    for (let i = 0; i < 6; i++) {
+    // 3 target fish (small, medium, big) + 2 random fish + 2 bad fish (eel & carp)
+    const targetScales = [0.82, 1.04, 1.32];
+    for (let i = 0; i < 7; i++) {
       const fromLeft = i % 2 === 0;
-      const isTarget = i % 2 === 0; // 3 target fish + 3 varied random fish
-      const kind = isTarget ? lvl.targetFish : allFishPool[i % allFishPool.length];
+      const isTarget = i < 3;
+      const isBad = i >= 5;
+      const kind: FishId = isTarget
+        ? lvl.targetFish
+        : isBad
+          ? i === 5
+            ? 'eel'
+            : 'carp'
+          : allFishPool[i % allFishPool.length];
       initial.push({
         uid: nextFishId++,
         kind,
         x: 12 + ((i * 19) % 76),
         y: 34 + (i % 4) * 14,
-        vx: (fromLeft ? 1 : -1) * (10 + lvl.worldId * 1.8 + (i % 3) * 2.5),
+        vx: (fromLeft ? 1 : -1) * (12 + lvl.worldId * 2 + Math.random() * 10),
+        vy: (Math.random() - 0.5) * 9,
+        turnIn: 0.7 + Math.random() * 1.6,
+        sizeScale: isTarget ? targetScales[i] : isBad ? 1.05 : 0.9,
         isTarget,
+        isBad,
       });
     }
     setFishList(initial);
@@ -176,6 +198,8 @@ export function FishingView(): JSX.Element {
         const ny = hookY() + 65 * dt;
         if (ny >= TARGET_HOOK_Y) {
           setHookY(TARGET_HOOK_Y);
+          setJiggleLevel(0);
+          baitReadyAt = now + 500;
           setLinePhase('waiting');
         } else {
           setHookY(ny);
@@ -184,59 +208,89 @@ export function FishingView(): JSX.Element {
         const ny = hookY() - 78 * dt;
         if (ny <= 14) {
           // Reached the boat!
+          const caught = hookedFish();
           setHookY(14);
           setHookedFish(null);
-          const nextCount = caughtCount() + 1;
-          setCaughtCount(nextCount);
-          sfx.snap();
-          showBriefFeedback(`🐟 Caught ${FISH_LABELS[lvl.targetFish]}!`);
-          if (nextCount >= lvl.targetCount) {
-            setLinePhase('idle');
-            const finalMistakes = mistakes();
-            finishTimer = window.setTimeout(() => {
-              completeFishingLevel(finalMistakes);
-            }, 320);
-            return;
+          setJiggleLevel(0);
+          if (caught?.isBad) {
+            sfx.yuck();
+            setMistakes((m) => m + 1);
+            showBriefFeedback(`🤢 Eww! ${FISH_LABELS[caught.kind]}! Try different bait!`);
+            setLinePhase('dropping');
+          } else {
+            const nextCount = caughtCount() + 1;
+            setCaughtCount(nextCount);
+            sfx.snap();
+            showBriefFeedback(`🐟 Caught ${FISH_LABELS[lvl.targetFish]}!`);
+            if (nextCount >= lvl.targetCount) {
+              setLinePhase('idle');
+              const finalMistakes = mistakes();
+              finishTimer = window.setTimeout(() => {
+                completeFishingLevel(finalMistakes);
+              }, 320);
+              return;
+            }
+            setLinePhase('dropping');
           }
-          // Drop the baited hook back down for the next fish!
-          setLinePhase('dropping');
         } else {
           setHookY(ny);
         }
       } else if (phase === 'waiting') {
-        // Decay jiggle smoothly over time
-        setJiggleLevel((j) => Math.max(0, j - 24 * dt));
+        setJiggleLevel((j) => Math.max(0, j - 22 * dt));
       }
 
       const curJiggle = jiggleLevel();
       const hy = hookY();
-      let bitKind: FishId | null = null;
+      const bait = selectedBait();
+      const isGoodBait = bait !== null && lvl.goodBaits.includes(bait);
+      const canBite = phase === 'waiting' && now >= baitReadyAt && hookedFish() === null;
+      let bitFish: { kind: FishId; isBad?: boolean; sizeScale?: number } | null = null;
       let bitUid = -1;
 
       setFishList((prev) =>
         prev.map((f) => {
-          let nx = f.x + f.vx * dt;
-          let ny = f.y;
+          let turnIn = f.turnIn - dt;
           let nvx = f.vx;
+          let nvy = f.vy;
+          if (turnIn <= 0) {
+            turnIn = 0.6 + Math.random() * 1.8;
+            if (Math.random() < 0.45) nvx = -nvx;
+            const speed = 11 + lvl.worldId * 2 + Math.random() * 14;
+            nvx = (nvx >= 0 ? 1 : -1) * speed;
+            nvy = (Math.random() - 0.5) * 14;
+          }
 
-          if (phase === 'waiting' && f.isTarget && hookedFish() === null) {
+          let nx = f.x + nvx * dt;
+          let ny = f.y + nvy * dt;
+
+          const wantsBait =
+            canBite &&
+            ((isGoodBait && f.isTarget) || (!isGoodBait && f.isBad));
+
+          if (wantsBait) {
             const distToHook = Math.hypot(nx - HOOK_X, ny - hy);
-            if (curJiggle > 78 && distToHook < 32) {
-              // Too much jiggling scares the fish away!
+            if (curJiggle > 82 && distToHook < 38) {
+              // Too much jiggle scares fish away!
               const awayDir = nx >= HOOK_X ? 1 : -1;
-              nvx = awayDir * Math.max(26, Math.abs(nvx));
-              if (now - lastScareToastAt > 1200) {
+              nvx = awayDir * 34;
+              if (now - lastScareToastAt > 1400) {
                 lastScareToastAt = now;
-                showBriefFeedback('💨 Too much jiggle! Fish scared!');
+                showBriefFeedback('💨 Scared the fish away!');
               }
-            } else if (curJiggle >= 22 && curJiggle <= 78 && distToHook < 36) {
-              // Just-right jiggle attracts the target fish right to the lure!
-              const pullX = HOOK_X - nx;
-              const pullY = hy - ny;
-              const pd = Math.hypot(pullX, pullY) || 1;
-              nx += (pullX / pd) * 20 * dt;
-              ny += (pullY / pd) * 16 * dt;
-              nvx = pullX >= 0 ? Math.abs(nvx) : -Math.abs(nvx);
+            } else if (curJiggle >= 20 && curJiggle <= 82 && distToHook < 38) {
+              // Bigger jiggles attract bigger fish, while timid smaller fish may lose interest
+              const matchesSize = curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0;
+              if (matchesSize || f.isBad) {
+                const pullX = HOOK_X - nx;
+                const pullY = hy - ny;
+                const pd = Math.hypot(pullX, pullY) || 1;
+                nx += (pullX / pd) * 20 * dt;
+                ny += (pullY / pd) * 16 * dt;
+                nvx = pullX >= 0 ? Math.abs(nvx) : -Math.abs(nvx);
+              } else if (curJiggle > 62) {
+                // Smaller fish lose interest when jiggling aggressively
+                nvx = (nx >= HOOK_X ? 1 : -1) * 24;
+              }
             }
           }
 
@@ -247,27 +301,36 @@ export function FishingView(): JSX.Element {
             nx = 92;
             nvx = -Math.abs(nvx);
           }
+          if (ny < 28) {
+            ny = 28;
+            nvy = Math.abs(nvy);
+          } else if (ny > 84) {
+            ny = 84;
+            nvy = -Math.abs(nvy);
+          }
 
           if (
-            phase === 'waiting' &&
-            curJiggle >= 22 &&
-            curJiggle <= 78 &&
-            hookedFish() === null &&
-            f.isTarget &&
-            Math.hypot(nx - HOOK_X, ny - hy) <= 9
+            wantsBait &&
+            curJiggle >= 20 &&
+            curJiggle <= 82 &&
+            Math.hypot(nx - HOOK_X, ny - hy) <= 9.5
           ) {
-            bitKind = f.kind;
-            bitUid = f.uid;
+            const matchesSize = curJiggle < 52 ? f.sizeScale <= 1.15 : f.sizeScale >= 1.0;
+            if (matchesSize || f.isBad) {
+              bitFish = { kind: f.kind, isBad: f.isBad, sizeScale: f.sizeScale };
+              bitUid = f.uid;
+            }
           }
-          return { ...f, x: nx, y: ny, vx: nvx };
+          return { ...f, x: nx, y: ny, vx: nvx, vy: nvy, turnIn };
         })
       );
 
-      if (bitKind !== null) {
+      if (bitFish !== null) {
+        const bf: { kind: FishId; isBad?: boolean; sizeScale?: number } = bitFish;
         sfx.pop();
-        setHookedFish(bitKind);
+        setHookedFish(bf);
         setLinePhase('reeling');
-        showBriefFeedback('🎣 BITE! Reeling up to the boat!');
+        showBriefFeedback(bf.isBad ? '😬 Something slimy bit!' : '🎣 BITE! Reeling up to the boat!');
         setFishList((prev) =>
           prev.map((f) =>
             f.uid === bitUid
@@ -513,32 +576,39 @@ export function FishingView(): JSX.Element {
       clearTimeout(feedbackTimer);
       clearTimeout(swordTimer);
       clearTimeout(wiggleTimer);
+      clearTimeout(sharkTimer);
     });
   });
 
   function pickBait(bait: BaitId) {
-    const lvl = level();
-    if (lvl.goodBaits.includes(bait)) {
-      sfx.pop();
-      setSelectedBait(bait);
-      setHookY(14);
-      setLinePhase('dropping');
-      setJiggleLevel(0);
-      showBriefFeedback(`🪱 Dropping ${BAIT_LABELS[bait]}! Tap line to jiggle!`);
-    } else {
-      sfx.yuck();
-      setMistakes((m) => m + 1);
-      showBriefFeedback(`${FISH_LABELS[lvl.targetFish]} don't want ${BAIT_LABELS[bait]}!`);
-    }
+    // Allow putting ANY bait on the hook without negative penalty
+    sfx.pop();
+    setSelectedBait(bait);
+    setHookY(14);
+    setLinePhase('dropping');
+    setJiggleLevel(0);
+    showBriefFeedback(`🪱 Dropping ${BAIT_LABELS[bait]}! Tap bait to jiggle!`);
   }
 
   function jiggleLure() {
     if (linePhase() !== 'waiting') return;
     sfx.whoosh();
-    setJiggleLevel((j) => Math.min(110, j + 26));
+    const nextJ = Math.min(115, jiggleLevel() + 25);
+    setJiggleLevel(nextJ);
     setLureWiggle(true);
     clearTimeout(wiggleTimer);
     wiggleTimer = window.setTimeout(() => setLureWiggle(false), 180);
+
+    // Jiggling way too much risks attracting a shark!
+    if (nextJ > 88 && !sharkSnap()) {
+      sfx.crunch();
+      setMistakes((m) => m + 1);
+      setJiggleLevel(0);
+      setSharkSnap({ x: HOOK_X + 10, y: hookY(), angleDeg: 180 });
+      showBriefFeedback('🦈 Too much jiggling! A SHARK snapped at your lure!');
+      clearTimeout(sharkTimer);
+      sharkTimer = window.setTimeout(() => setSharkSnap(null), 900);
+    }
   }
 
   function jabPredator(uid: number) {
@@ -672,7 +742,7 @@ export function FishingView(): JSX.Element {
                     ? `Pick bait for ${FISH_LABELS[level().targetFish]}!`
                     : linePhase() === 'reeling'
                       ? 'Reeling up to the boat!'
-                      : 'Tap line to jiggle lure!'}
+                      : 'Tap bait on hook to jiggle!'}
               </div>
             </div>
             <div class="decorate-progress-pill">
@@ -683,11 +753,7 @@ export function FishingView(): JSX.Element {
           </div>
 
           <Show when={!level().isBoss}>
-            <div
-              ref={waterEl}
-              class="fishing-water-stage"
-              onPointerDown={() => jiggleLure()}
-            >
+            <div ref={waterEl} class="fishing-water-stage">
               <Show when={feedback()}>
                 <div class="pie-feedback-pill">{feedback()}</div>
               </Show>
@@ -716,10 +782,19 @@ export function FishingView(): JSX.Element {
                     class="fishing-swim-fish"
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
                   >
-                    <FishArt id={f.kind} size={f.isTarget ? 78 : 62} flip={f.vx < 0} />
+                    <FishArt id={f.kind} size={Math.round(70 * f.sizeScale)} flip={f.vx < 0} />
                   </div>
                 )}
               </For>
+
+              {/* Shark snapping at over-jiggled lure */}
+              <Show when={sharkSnap()}>
+                {(sh) => (
+                  <div class="fishing-shark-snap" style={{ left: `${sh().x}%`, top: `${sh().y}%` }}>
+                    <PredatorArt kind="shark" angleDeg={sh().angleDeg} />
+                  </div>
+                )}
+              </Show>
 
               {/* Fishing line + baited hook dropping from boat rod tip */}
               <Show when={selectedBait() !== null}>
@@ -734,32 +809,23 @@ export function FishingView(): JSX.Element {
                     opacity="0.9"
                   />
                 </svg>
-                <div
-                  class={`fishing-hook-node ${lureWiggle() ? 'is-wiggling' : ''}`}
+                <button
+                  type="button"
+                  class={`fishing-hook-node fishing-hook-btn ${lureWiggle() ? 'is-wiggling' : ''}`}
                   style={{ left: `${HOOK_X}%`, top: `${hookY()}%` }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    jiggleLure();
+                  }}
+                  aria-label="Jiggle bait"
                 >
-                  <div class="fishing-hook-j">🪝</div>
                   <Show when={!hookedFish() && selectedBait()}>
-                    {(b) => <BaitArt id={b()} size={38} />}
+                    {(b) => <BaitedHookArt bait={b()} size={58} />}
                   </Show>
                   <Show when={hookedFish()}>
-                    {(hf) => <FishArt id={hf()} size={72} />}
+                    {(hf) => <FishArt id={hf().kind} size={Math.round(72 * (hf().sizeScale ?? 1))} />}
                   </Show>
-                </div>
-
-                {/* Jiggle meter indicator */}
-                <Show when={linePhase() === 'waiting'}>
-                  <div class="fishing-jiggle-meter" aria-label="Jiggle meter">
-                    <span class="fishing-jiggle-lbl">Jiggle</span>
-                    <div class="fishing-jiggle-track">
-                      <div class="fishing-jiggle-sweet" />
-                      <div
-                        class={`fishing-jiggle-fill ${jiggleLevel() > 78 ? 'is-too-much' : jiggleLevel() >= 22 ? 'is-good' : ''}`}
-                        style={{ width: `${Math.min(100, jiggleLevel())}%` }}
-                      />
-                    </div>
-                  </div>
-                </Show>
+                </button>
               </Show>
             </div>
 

@@ -3976,56 +3976,24 @@ body,
   70% { transform: translate(-50%, -20%) rotate(14deg); }
 }
 
-.fishing-jiggle-meter {
+.fishing-hook-btn {
+  border: 0;
+  background: transparent;
+  padding: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fishing-shark-snap {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(15, 23, 42, 0.72);
-  padding: 5px 10px;
-  border-radius: 999px;
+  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 6;
+  animation: shark-snap-in 0.85s ease-out forwards;
 }
 
-.fishing-jiggle-lbl {
-  color: #ffffff;
-  font-size: 0.74rem;
-  font-weight: 800;
-}
-
-.fishing-jiggle-track {
-  position: relative;
-  width: 96px;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.fishing-jiggle-sweet {
-  position: absolute;
-  left: 22%;
-  width: 56%;
-  top: 0;
-  bottom: 0;
-  background: rgba(74, 222, 128, 0.35);
-}
-
-.fishing-jiggle-fill {
-  position: relative;
-  height: 100%;
-  background: #94a3b8;
-  border-radius: 999px;
-  transition: width 0.08s linear;
-}
-
-.fishing-jiggle-fill.is-good {
-  background: #22c55e;
-}
-
-.fishing-jiggle-fill.is-too-much {
-  background: #ef4444;
+@keyframes shark-snap-in {
+  0% { transform: translate(60%, -50%) scale(0.9); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  100% { transform: translate(-120%, -50%) scale(1); opacity: 0; }
 }
