@@ -3993,6 +3993,95 @@ body,
   pointer-events: auto;
 }
 
+.fishing-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
+  z-index: 6;
+}
+
+.fishing-dpad-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fishing-ctrl-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #075985;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.fishing-ctrl-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #075985;
+}
+
+.fishing-jiggle-btn {
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #78350f;
+  font-size: 1.02rem;
+  font-weight: 900;
+  padding: 10px 16px;
+  box-shadow: 0 4px 0 #a16207;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.fishing-jiggle-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #a16207;
+}
+
+.fishing-jiggle-ripple {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid rgba(254, 240, 138, 0.9);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: jiggle-ripple-out 0.35s ease-out forwards;
+}
+
+@keyframes jiggle-ripple-out {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+}
+
+.fishing-fish-notice {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.15rem;
+  font-weight: 900;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  animation: notice-pop 0.35s ease-out;
+}
+
+@keyframes notice-pop {
+  0% { transform: translateX(-50%) scale(0.4); opacity: 0; }
+  100% { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
 .fishing-shark-snap {
   position: absolute;
   transform: translate(-50%, -50%);

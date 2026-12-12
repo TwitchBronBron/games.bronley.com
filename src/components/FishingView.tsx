@@ -91,6 +91,7 @@ export function FishingView(): JSX.Element {
   const [caughtCount, setCaughtCount] = createSignal(0);
   const [mistakes, setMistakes] = createSignal(0);
   const [fishList, setFishList] = createSignal<SwimmingFish[]>([]);
+  const [holdDir, setHoldDir] = createSignal<'left' | 'right' | 'up' | 'down' | null>(null);
   const [feedback, setFeedback] = createSignal<string | null>(null);
 
   // Swordfish boss state
@@ -132,6 +133,7 @@ export function FishingView(): JSX.Element {
     setHookX(64);
     setHookY(14);
     setLinePhase('idle');
+    setHoldDir(null);
     setJiggleLevel(0);
     setLureWiggle(false);
     setHookedFish(null);
@@ -241,6 +243,11 @@ export function FishingView(): JSX.Element {
         }
       } else if (phase === 'waiting') {
         setJiggleLevel((j) => Math.max(0, j - 22 * dt));
+        const dir = holdDir();
+        if (dir === 'left') setHookX((x) => Math.max(16, x - 38 * dt));
+        else if (dir === 'right') setHookX((x) => Math.min(88, x + 38 * dt));
+        else if (dir === 'up') setHookY((y) => Math.max(22, y - 34 * dt));
+        else if (dir === 'down') setHookY((y) => Math.min(82, y + 34 * dt));
       }
 
       const curJiggle = jiggleLevel();
@@ -645,13 +652,12 @@ export function FishingView(): JSX.Element {
     }
   }
 
-  function moveRodAndLine(clientX: number, clientY: number) {
-    if (!waterEl || linePhase() !== 'waiting') return;
-    const r = waterEl.getBoundingClientRect();
-    const nx = Math.max(16, Math.min(88, ((clientX - r.left) / r.width) * 100));
-    const ny = Math.max(22, Math.min(82, ((clientY - r.top) / r.height) * 100));
-    setHookX(nx);
-    setHookY(ny);
+  function nudgeLine(dir: 'left' | 'right' | 'up' | 'down') {
+    if (linePhase() !== 'waiting') return;
+    if (dir === 'left') setHookX((x) => Math.max(16, x - 6));
+    else if (dir === 'right') setHookX((x) => Math.min(88, x + 6));
+    else if (dir === 'up') setHookY((y) => Math.max(22, y - 6));
+    else if (dir === 'down') setHookY((y) => Math.min(82, y + 6));
   }
 
   function jabPredator(uid: number) {
@@ -797,7 +803,7 @@ export function FishingView(): JSX.Element {
                     ? `Pick bait for ${FISH_LABELS[level().targetFish]}!`
                     : linePhase() === 'reeling'
                       ? 'Reeling up to the boat!'
-                      : 'Drag rod or tap bait to jiggle!'}
+                      : 'Move boat/line & tap JIGGLE!'}
               </div>
             </div>
             <div class="decorate-progress-pill">
@@ -808,14 +814,7 @@ export function FishingView(): JSX.Element {
           </div>
 
           <Show when={!level().isBoss}>
-            <div
-              ref={waterEl}
-              class="fishing-water-stage"
-              onPointerMove={(e) => {
-                if (e.buttons === 0 && e.pointerType !== 'touch') return;
-                moveRodAndLine(e.clientX, e.clientY);
-              }}
-            >
+            <div ref={waterEl} class="fishing-water-stage">
               <Show when={feedback()}>
                 <div class="pie-feedback-pill">{feedback()}</div>
               </Show>
@@ -832,6 +831,9 @@ export function FishingView(): JSX.Element {
                     class={`fishing-swim-fish ${f.kind === 'eel' ? 'is-eel' : ''}`}
                     style={{ left: `${f.x}%`, top: `${f.y}%` }}
                   >
+                    <Show when={f.attracted}>
+                      <span class="fishing-fish-notice" aria-hidden="true">❗</span>
+                    </Show>
                     <FishArt id={f.kind} size={Math.round(70 * f.sizeScale)} flip={f.vx < 0} />
                   </div>
                 )}
@@ -854,11 +856,14 @@ export function FishingView(): JSX.Element {
                   type="button"
                   class={`fishing-hook-node fishing-hook-btn ${lureWiggle() ? 'is-wiggling' : ''}`}
                   style={{ left: `${hookX()}%`, top: `${hookY()}%` }}
-                  onPointerDown={(e) => {
+                  onPointerDown={() => {
                     jiggleLure();
                   }}
                   aria-label="Jiggle bait"
                 >
+                  <Show when={lureWiggle()}>
+                    <span class="fishing-jiggle-ripple" aria-hidden="true" />
+                  </Show>
                   <Show when={!hookedFish() && selectedBait()}>
                     {(b) => <BaitedHookArt bait={b()} size={58} />}
                   </Show>
@@ -868,6 +873,84 @@ export function FishingView(): JSX.Element {
                 </button>
               </Show>
             </div>
+
+            {/* Boat / Line Controls + Jiggle Button */}
+            <Show when={selectedBait() !== null}>
+              <div class="fishing-controls-bar">
+                <div class="fishing-dpad-row">
+                  <button
+                    type="button"
+                    class="fishing-ctrl-btn"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      nudgeLine('left');
+                      setHoldDir('left');
+                    }}
+                    onPointerUp={() => setHoldDir(null)}
+                    onPointerLeave={() => setHoldDir(null)}
+                    onPointerCancel={() => setHoldDir(null)}
+                    aria-label="Move boat left"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    class="fishing-ctrl-btn"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      nudgeLine('up');
+                      setHoldDir('up');
+                    }}
+                    onPointerUp={() => setHoldDir(null)}
+                    onPointerLeave={() => setHoldDir(null)}
+                    onPointerCancel={() => setHoldDir(null)}
+                    aria-label="Raise hook"
+                  >
+                    ▲
+                  </button>
+                  <button
+                    type="button"
+                    class="fishing-ctrl-btn"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      nudgeLine('down');
+                      setHoldDir('down');
+                    }}
+                    onPointerUp={() => setHoldDir(null)}
+                    onPointerLeave={() => setHoldDir(null)}
+                    onPointerCancel={() => setHoldDir(null)}
+                    aria-label="Lower hook"
+                  >
+                    ▼
+                  </button>
+                  <button
+                    type="button"
+                    class="fishing-ctrl-btn"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      nudgeLine('right');
+                      setHoldDir('right');
+                    }}
+                    onPointerUp={() => setHoldDir(null)}
+                    onPointerLeave={() => setHoldDir(null)}
+                    onPointerCancel={() => setHoldDir(null)}
+                    aria-label="Move boat right"
+                  >
+                    ▶
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="fishing-jiggle-btn"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    jiggleLure();
+                  }}
+                >
+                  〰️ JIGGLE!
+                </button>
+              </div>
+            </Show>
 
             {/* Bait selection shelf */}
             <div class="fishing-bait-shelf">
