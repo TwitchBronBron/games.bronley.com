@@ -1,0 +1,379 @@
+import { type JSX } from 'solid-js';
+import type { ZooAnimalId, ZooPropKind, ZooSceneryKind } from '../zooLevels';
+
+export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JSX.Element {
+  const s = () => props.size ?? 72;
+  return (
+    <svg viewBox="0 0 80 80" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
+      {props.species === 'monkey' && (
+        <g>
+          <path d="M18 54 Q6 44 14 28" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round" />
+          <ellipse cx="40" cy="54" rx="17" ry="18" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+          <circle cx="20" cy="30" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
+          <circle cx="60" cy="30" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
+          <circle cx="40" cy="32" r="17" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+          <ellipse cx="40" cy="36" rx="13" ry="11" fill="#fde68a" />
+          <circle cx="34" cy="29" r="3" fill="#0f172a" />
+          <circle cx="46" cy="29" r="3" fill="#0f172a" />
+          <path d="M35 39 Q40 43 45 39" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+      )}
+      {props.species === 'parrot' && (
+        <g>
+          <path d="M32 58 L24 76 M40 58 L40 78 M48 58 L54 74" stroke="#2563eb" stroke-width="5" stroke-linecap="round" />
+          <ellipse cx="40" cy="46" rx="16" ry="20" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5" />
+          <path d="M26 42 Q16 52 28 60 Z" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+          <path d="M54 42 Q64 52 52 60 Z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2" />
+          <circle cx="40" cy="24" r="14" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5" />
+          <path d="M40 24 Q52 24 50 34 Q42 32 40 24 Z" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+          <circle cx="35" cy="21" r="3.2" fill="#ffffff" />
+          <circle cx="35" cy="21" r="1.8" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'lion' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="18" ry="17" fill="#f59e0b" stroke="#78350f" stroke-width="2.5" />
+          <circle cx="40" cy="30" r="22" fill="#b45309" stroke="#78350f" stroke-width="2.5" stroke-dasharray="10 4" />
+          <circle cx="40" cy="30" r="15" fill="#fbbf24" stroke="#78350f" stroke-width="2.2" />
+          <circle cx="34" cy="27" r="2.8" fill="#0f172a" />
+          <circle cx="46" cy="27" r="2.8" fill="#0f172a" />
+          <polygon points="36,33 44,33 40,37" fill="#78350f" />
+        </g>
+      )}
+      {props.species === 'elephant' && (
+        <g>
+          <ellipse cx="18" cy="32" rx="13" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.4" />
+          <ellipse cx="62" cy="32" rx="13" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.4" />
+          <ellipse cx="40" cy="56" rx="20" ry="17" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
+          <circle cx="40" cy="32" r="17" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
+          <path d="M40 36 Q40 54 50 52" fill="none" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" />
+          <circle cx="34" cy="28" r="2.8" fill="#0f172a" />
+          <circle cx="46" cy="28" r="2.8" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'penguin' && (
+        <g>
+          <ellipse cx="40" cy="48" rx="19" ry="24" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+          <ellipse cx="40" cy="51" rx="12" ry="18" fill="#ffffff" />
+          <circle cx="40" cy="24" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+          <circle cx="35" cy="22" r="3" fill="#ffffff" />
+          <circle cx="45" cy="22" r="3" fill="#ffffff" />
+          <circle cx="35" cy="22" r="1.5" fill="#0f172a" />
+          <circle cx="45" cy="22" r="1.5" fill="#0f172a" />
+          <polygon points="35,27 45,27 40,34" fill="#f97316" />
+          <ellipse cx="32" cy="72" rx="7" ry="4" fill="#f97316" />
+          <ellipse cx="48" cy="72" rx="7" ry="4" fill="#f97316" />
+        </g>
+      )}
+      {props.species === 'giraffe' && (
+        <g>
+          <rect x="33" y="34" width="14" height="38" rx="6" fill="#facc15" stroke="#854d0e" stroke-width="2.4" />
+          <circle cx="38" cy="46" r="3.5" fill="#b45309" />
+          <circle cx="42" cy="58" r="4" fill="#b45309" />
+          <line x1="34" y1="8" x2="34" y2="18" stroke="#854d0e" stroke-width="3" />
+          <line x1="46" y1="8" x2="46" y2="18" stroke="#854d0e" stroke-width="3" />
+          <circle cx="34" cy="8" r="3" fill="#78350f" />
+          <circle cx="46" cy="8" r="3" fill="#78350f" />
+          <ellipse cx="40" cy="24" rx="14" ry="12" fill="#facc15" stroke="#854d0e" stroke-width="2.4" />
+          <circle cx="34" cy="21" r="2.6" fill="#0f172a" />
+          <circle cx="46" cy="21" r="2.6" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'zebra' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="19" ry="16" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
+          <path d="M28 50 L52 50 M26 58 L54 58" stroke="#0f172a" stroke-width="3.5" />
+          <polygon points="34,12 46,12 40,22" fill="#0f172a" />
+          <ellipse cx="40" cy="30" rx="15" ry="14" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
+          <path d="M29 25 L36 27 M51 25 L44 27" stroke="#0f172a" stroke-width="3" />
+          <circle cx="34" cy="28" r="2.6" fill="#0f172a" />
+          <circle cx="46" cy="28" r="2.6" fill="#0f172a" />
+          <ellipse cx="40" cy="37" rx="8" ry="5" fill="#475569" />
+        </g>
+      )}
+      {props.species === 'hippo' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="22" ry="17" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.5" />
+          <circle cx="28" cy="18" r="5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+          <circle cx="52" cy="18" r="5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+          <ellipse cx="40" cy="32" rx="18" ry="14" fill="#a78bfa" stroke="#4c1d95" stroke-width="2.5" />
+          <ellipse cx="40" cy="40" rx="15" ry="9" fill="#c4b5fd" stroke="#4c1d95" stroke-width="2" />
+          <circle cx="34" cy="39" r="2.2" fill="#4c1d95" />
+          <circle cx="46" cy="39" r="2.2" fill="#4c1d95" />
+          <circle cx="33" cy="27" r="2.8" fill="#0f172a" />
+          <circle cx="47" cy="27" r="2.8" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'polarbear' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="20" ry="18" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" />
+          <circle cx="26" cy="18" r="6" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          <circle cx="54" cy="18" r="6" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          <circle cx="40" cy="32" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2.5" />
+          <circle cx="34" cy="29" r="2.8" fill="#0f172a" />
+          <circle cx="46" cy="29" r="2.8" fill="#0f172a" />
+          <ellipse cx="40" cy="36" rx="5" ry="3.5" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'seal' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="22" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
+          <path d="M18 58 Q8 64 14 70 L26 64 Z" fill="#64748b" stroke="#334155" stroke-width="2" />
+          <path d="M62 58 Q72 64 66 70 L54 64 Z" fill="#64748b" stroke="#334155" stroke-width="2" />
+          <circle cx="40" cy="32" r="15" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
+          <circle cx="34" cy="28" r="3" fill="#0f172a" />
+          <circle cx="46" cy="28" r="3" fill="#0f172a" />
+          <circle cx="40" cy="34" r="3" fill="#0f172a" />
+          <path d="M24 35 L33 35 M47 35 L56 35" stroke="#334155" stroke-width="1.6" />
+        </g>
+      )}
+      {props.species === 'panda' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="19" ry="17" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" />
+          <ellipse cx="40" cy="48" rx="19" ry="6" fill="#0f172a" />
+          <circle cx="24" cy="18" r="7" fill="#0f172a" />
+          <circle cx="56" cy="18" r="7" fill="#0f172a" />
+          <circle cx="40" cy="32" r="16" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" />
+          <ellipse cx="33" cy="30" rx="4.5" ry="5.5" fill="#0f172a" />
+          <ellipse cx="47" cy="30" rx="4.5" ry="5.5" fill="#0f172a" />
+          <circle cx="33" cy="29" r="1.8" fill="#ffffff" />
+          <circle cx="47" cy="29" r="1.8" fill="#ffffff" />
+          <polygon points="37,36 43,36 40,39" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'tiger' && (
+        <g>
+          <ellipse cx="40" cy="56" rx="18" ry="17" fill="#f97316" stroke="#7c2d12" stroke-width="2.5" />
+          <circle cx="25" cy="19" r="6" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          <circle cx="55" cy="19" r="6" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          <circle cx="40" cy="31" r="16" fill="#f97316" stroke="#7c2d12" stroke-width="2.5" />
+          <path d="M26 28 L32 30 M54 28 L48 30 M40 16 L40 22" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+          <circle cx="34" cy="29" r="2.8" fill="#0f172a" />
+          <circle cx="46" cy="29" r="2.8" fill="#0f172a" />
+          <ellipse cx="40" cy="36" rx="7" ry="5" fill="#ffedd5" />
+          <polygon points="37,34 43,34 40,37" fill="#0f172a" />
+        </g>
+      )}
+      {props.species === 'flamingo' && (
+        <g>
+          <line x1="37" y1="54" x2="37" y2="76" stroke="#f97316" stroke-width="3" stroke-linecap="round" />
+          <line x1="43" y1="54" x2="43" y2="66" stroke="#f97316" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="42" cy="48" rx="16" ry="12" fill="#f472b6" stroke="#9d174d" stroke-width="2.4" />
+          <path d="M30 46 Q24 26 36 18" fill="none" stroke="#f472b6" stroke-width="7" stroke-linecap="round" />
+          <circle cx="38" cy="18" r="8" fill="#f472b6" stroke="#9d174d" stroke-width="2.2" />
+          <path d="M44 17 Q54 18 50 26 L44 22 Z" fill="#0f172a" />
+          <circle cx="38" cy="17" r="2" fill="#0f172a" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function ZooPenArt(props: {
+  species: ZooAnimalId;
+  label: string;
+  returnedCount: number;
+}): JSX.Element {
+  const isIce = () => props.species === 'penguin' || props.species === 'polarbear' || props.species === 'seal';
+  const isBird = () => props.species === 'parrot';
+  const isPool = () => props.species === 'hippo' || props.species === 'flamingo' || props.species === 'elephant';
+  const isBamboo = () => props.species === 'panda';
+
+  return (
+    <div class="zoo-pen-box">
+      <svg viewBox="0 0 130 96" width="122" height="90" style={{ display: 'block', overflow: 'visible' }}>
+        {isBird() ? (
+          <g>
+            {/* Domed Aviary Birdcage */}
+            <path d="M16 86 L16 40 Q65 4 114 40 L114 86 Z" fill="#bae6fd" stroke="#78350f" stroke-width="4" />
+            <line x1="40" y1="26" x2="40" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
+            <line x1="65" y1="18" x2="65" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
+            <line x1="90" y1="26" x2="90" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
+            <line x1="24" y1="58" x2="106" y2="58" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+          </g>
+        ) : isIce() ? (
+          <g>
+            {/* Arctic Iceberg & Pool Pen */}
+            <rect x="8" y="20" width="114" height="66" rx="18" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
+            <ellipse cx="65" cy="60" rx="44" ry="18" fill="#38bdf8" />
+            <polygon points="18,36 36,12 54,36" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
+          </g>
+        ) : isPool() ? (
+          <g>
+            {/* Waterhole / Lagoon Pen */}
+            <rect x="8" y="20" width="114" height="66" rx="16" fill="#fef3c7" stroke="#92400e" stroke-width="4" />
+            <ellipse cx="65" cy="58" rx="44" ry="20" fill="#0ea5e9" opacity="0.75" />
+            <line x1="8" y1="74" x2="122" y2="74" stroke="#78350f" stroke-width="5" />
+          </g>
+        ) : isBamboo() ? (
+          <g>
+            {/* Bamboo Grove Panda Pen */}
+            <rect x="8" y="20" width="114" height="66" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="4" />
+            <line x1="26" y1="16" x2="26" y2="84" stroke="#22c55e" stroke-width="7" />
+            <line x1="104" y1="16" x2="104" y2="84" stroke="#22c55e" stroke-width="7" />
+            <line x1="8" y1="72" x2="122" y2="72" stroke="#78350f" stroke-width="4.5" />
+          </g>
+        ) : (
+          <g>
+            {/* Wooden / Jungle / Savanna Fence Pen */}
+            <rect
+              x="8"
+              y="22"
+              width="114"
+              height="64"
+              rx="14"
+              fill={props.species === 'monkey' ? '#bbf7d0' : '#fef3c7'}
+              stroke="#78350f"
+              stroke-width="4"
+            />
+            <line x1="8" y1="72" x2="122" y2="72" stroke="#92400e" stroke-width="5" />
+            <line x1="28" y1="60" x2="28" y2="86" stroke="#78350f" stroke-width="5" />
+            <line x1="65" y1="60" x2="65" y2="86" stroke="#78350f" stroke-width="5" />
+            <line x1="102" y1="60" x2="102" y2="86" stroke="#78350f" stroke-width="5" />
+          </g>
+        )}
+      </svg>
+
+      {/* Mini sign showing the matching animal */}
+      <div class="zoo-pen-sign">
+        <ZooAnimalArt species={props.species} size={28} />
+        <span>{props.label}</span>
+        {props.returnedCount > 0 && (
+          <span class="zoo-pen-count">✓{props.returnedCount}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ZooPropArt(props: { kind: ZooPropKind; size?: number }): JSX.Element {
+  const s = () => props.size ?? 92;
+  return (
+    <svg viewBox="0 0 96 80" width={s()} height={Math.round((s() * 80) / 96)} style={{ display: 'block', overflow: 'visible' }}>
+      {(props.kind === 'bush' || props.kind === 'fern') && (
+        <g>
+          <circle cx="28" cy="48" r="20" fill={props.kind === 'fern' ? '#15803d' : '#16a34a'} stroke="#14532d" stroke-width="3" />
+          <circle cx="68" cy="48" r="20" fill={props.kind === 'fern' ? '#15803d' : '#16a34a'} stroke="#14532d" stroke-width="3" />
+          <circle cx="48" cy="36" r="24" fill="#22c55e" stroke="#14532d" stroke-width="3" />
+        </g>
+      )}
+      {props.kind === 'tree' && (
+        <g>
+          <rect x="40" y="42" width="16" height="34" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2.5" />
+          <circle cx="48" cy="28" r="24" fill="#16a34a" stroke="#14532d" stroke-width="3" />
+          <circle cx="32" cy="34" r="16" fill="#22c55e" />
+          <circle cx="64" cy="34" r="16" fill="#22c55e" />
+        </g>
+      )}
+      {props.kind === 'bench' && (
+        <g>
+          <rect x="12" y="28" width="72" height="16" rx="4" fill="#b45309" stroke="#451a03" stroke-width="2.5" />
+          <rect x="10" y="48" width="76" height="10" rx="3" fill="#d97706" stroke="#451a03" stroke-width="2.5" />
+          <rect x="18" y="58" width="8" height="16" fill="#451a03" />
+          <rect x="70" y="58" width="8" height="16" fill="#451a03" />
+        </g>
+      )}
+      {props.kind === 'rock' && (
+        <g>
+          <path d="M12 66 Q16 26 48 24 Q82 26 84 66 Z" fill="#94a3b8" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+          <path d="M28 40 Q46 32 62 42" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+        </g>
+      )}
+      {props.kind === 'cart' && (
+        <g>
+          <rect x="14" y="16" width="68" height="14" rx="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5" />
+          <rect x="18" y="34" width="60" height="28" rx="4" fill="#fde047" stroke="#a16207" stroke-width="2.5" />
+          <circle cx="28" cy="68" r="8" fill="#334155" />
+          <circle cx="68" cy="68" r="8" fill="#334155" />
+        </g>
+      )}
+      {props.kind === 'barrel' && (
+        <g>
+          <ellipse cx="48" cy="46" rx="22" ry="26" fill="#b45309" stroke="#451a03" stroke-width="3" />
+          <line x1="27" y1="36" x2="69" y2="36" stroke="#475569" stroke-width="4" />
+          <line x1="27" y1="56" x2="69" y2="56" stroke="#475569" stroke-width="4" />
+        </g>
+      )}
+      {props.kind === 'iceberg' && (
+        <g>
+          <polygon points="10,68 34,14 58,34 72,20 88,68" fill="#e0f2fe" stroke="#0284c7" stroke-width="3" stroke-linejoin="round" />
+          <polygon points="34,14 48,68 10,68" fill="#bae6fd" opacity="0.7" />
+        </g>
+      )}
+      {props.kind === 'snowbank' && (
+        <g>
+          <path d="M8 68 Q28 24 54 32 Q78 28 88 68 Z" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+        </g>
+      )}
+      {props.kind === 'bamboo_clump' && (
+        <g>
+          <rect x="24" y="14" width="12" height="58" rx="4" fill="#22c55e" stroke="#14532d" stroke-width="2.5" />
+          <rect x="42" y="10" width="12" height="62" rx="4" fill="#4ade80" stroke="#14532d" stroke-width="2.5" />
+          <rect x="60" y="18" width="12" height="54" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2.5" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function ZooSceneryArt(props: { scenery: ZooSceneryKind }): JSX.Element {
+  const isArctic = () => props.scenery === 'arctic_glacier' || props.scenery === 'arctic_village';
+  const isSafari = () => props.scenery === 'safari_savanna' || props.scenery === 'safari_waterhole';
+  const isRainforest = () => props.scenery === 'rainforest_canopy' || props.scenery === 'rainforest_bamboo';
+
+  return (
+    <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" class="decorate-room-bg" aria-hidden="true">
+      {/* Sky */}
+      <rect
+        width="400"
+        height="180"
+        fill={isArctic() ? '#bae6fd' : isSafari() ? '#fde68a' : isRainforest() ? '#6ee7b7' : '#7dd3fc'}
+      />
+      {/* Sun / Distant Hills */}
+      <circle
+        cx={props.scenery === 'city_plaza' ? 320 : 75}
+        cy="60"
+        r="30"
+        fill={isArctic() ? '#ffffff' : '#fde047'}
+        opacity="0.85"
+      />
+      <path
+        d="M0 175 Q100 120 210 165 T400 155 L400 200 L0 200 Z"
+        fill={isArctic() ? '#e0f2fe' : isSafari() ? '#d97706' : '#15803d'}
+        opacity="0.6"
+      />
+      {/* Ground */}
+      <rect
+        y="170"
+        width="400"
+        height="330"
+        fill={isArctic() ? '#f0f9ff' : isSafari() ? '#eab308' : isRainforest() ? '#166534' : '#4ade80'}
+      />
+      {/* Distinct path / plaza / pond angle */}
+      {(props.scenery === 'city_path' || props.scenery === 'safari_savanna') && (
+        <path d="M120 500 Q180 340 200 170 L250 170 Q240 340 300 500 Z" fill="#fde68a" opacity="0.65" />
+      )}
+      {(props.scenery === 'city_pond' || props.scenery === 'safari_waterhole' || props.scenery === 'arctic_glacier') && (
+        <ellipse cx="200" cy="360" rx="150" ry="65" fill="#0ea5e9" opacity="0.45" />
+      )}
+      {props.scenery === 'city_plaza' && (
+        <rect x="40" y="210" width="320" height="260" rx="28" fill="#cbd5e1" opacity="0.45" />
+      )}
+    </svg>
+  );
+}
+
+export function ZooTileArt(): JSX.Element {
+  return (
+    <svg viewBox="0 0 120 120" width="100%" height="100%" style={{ display: 'block' }}>
+      <rect width="120" height="120" rx="24" fill="#16a34a" />
+      <rect y="74" width="120" height="46" rx="14" fill="#15803d" />
+      {/* Zoo Gate Arch */}
+      <path d="M20 96 L20 44 Q60 12 100 44 L100 96" fill="none" stroke="#78350f" stroke-width="10" stroke-linecap="round" />
+      <text x="60" y="32" text-anchor="middle" font-size="14" font-weight="900" fill="#fef08a">ZOO</text>
+      <g transform="translate(26, 44)">
+        <ZooAnimalArt species="monkey" size={68} />
+      </g>
+    </svg>
+  );
+}

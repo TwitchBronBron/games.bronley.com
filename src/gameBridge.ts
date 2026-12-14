@@ -67,6 +67,14 @@ import {
   saveFishingLevelResult,
   type FishingLevelProgress,
 } from './fishingLevels';
+import {
+  calculateZooStars,
+  getZooLevel,
+  loadZooProgress,
+  saveZooLevelResult,
+  ZOO_LEVELS,
+  type ZooLevelProgress,
+} from './zooLevels';
 
 export interface BubbleScoreState {
   remaining: number;
@@ -89,7 +97,7 @@ export interface ZoomTileInfo {
   y: number;
   width: number;
   height: number;
-  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate' | 'pie' | 'fishing';
+  variant: 'bubbles' | 'shapes' | 'order' | 'feed' | 'sock' | 'decorate' | 'pie' | 'fishing' | 'zoo';
   image: string;
 }
 
@@ -248,6 +256,22 @@ const [selectedFishingLevelId, setSelectedFishingLevelId] = createSignal<number>
 const [fishingProgress, setFishingProgress] = createSignal<Record<number, FishingLevelProgress>>(loadFishingProgress());
 const [fishingLevelResult, setFishingLevelResult] = createSignal<FishingLevelResult | null>(null);
 const [fishingPlayKey, setFishingPlayKey] = createSignal<number>(0);
+
+// Zoo Escape! state
+export interface ZooLevelResult {
+  levelId: number;
+  mistakes: number;
+  stars: number;
+  isNewBest: boolean;
+  hasNext: boolean;
+}
+
+const [zooScreen, setZooScreen] = createSignal<ShapeScreen>('worlds');
+const [selectedZooWorldId, setSelectedZooWorldId] = createSignal<number>(1);
+const [selectedZooLevelId, setSelectedZooLevelId] = createSignal<number>(1);
+const [zooProgress, setZooProgress] = createSignal<Record<number, ZooLevelProgress>>(loadZooProgress());
+const [zooLevelResult, setZooLevelResult] = createSignal<ZooLevelResult | null>(null);
+const [zooPlayKey, setZooPlayKey] = createSignal<number>(0);
 
 let gameInstance: Phaser.Game | null = null;
 let transitionTimer: number | undefined;
@@ -915,6 +939,80 @@ export function backToFishingWorlds(fromPopState = false) {
   }
 }
 
+export function openZooWorld(worldId: number, fromPopState = false) {
+  const wasLevels = zooScreen() === 'levels';
+  setSelectedZooWorldId(worldId);
+  setZooLevelResult(null);
+  setZooScreen('levels');
+  if (!fromPopState) {
+    pushNavState(
+      { scene: SceneName.ZooScene, zooScreen: 'levels', worldId },
+      { game: SceneName.ZooScene, world: worldId },
+      wasLevels
+    );
+  }
+}
+
+export function startZooLevel(levelId: number, fromPopState = false) {
+  const wasPlaying = zooScreen() === 'play';
+  const level = getZooLevel(levelId);
+  setSelectedZooWorldId(level.worldId);
+  setSelectedZooLevelId(level.id);
+  setZooLevelResult(null);
+  setPauseMenuOpen(false);
+  setZooPlayKey((k) => k + 1);
+  setZooScreen('play');
+  if (!fromPopState) {
+    pushNavState(
+      {
+        scene: SceneName.ZooScene,
+        zooScreen: 'play',
+        worldId: level.worldId,
+        levelId: level.id,
+      },
+      { game: SceneName.ZooScene, world: level.worldId, level: level.id },
+      wasPlaying
+    );
+  }
+}
+
+export function completeZooLevel(mistakes: number) {
+  const level = getZooLevel(selectedZooLevelId());
+  const stars = calculateZooStars(mistakes);
+  const { progress, isNewBest } = saveZooLevelResult(level.id, stars, mistakes);
+  setZooProgress(progress);
+  setZooLevelResult({
+    levelId: level.id,
+    mistakes,
+    stars,
+    isNewBest,
+    hasNext: level.id < ZOO_LEVELS.length,
+  });
+}
+
+export function backToZooLevels(fromPopState = false) {
+  setZooLevelResult(null);
+  setZooScreen('levels');
+  if (!fromPopState && typeof window !== 'undefined') {
+    const worldId = selectedZooWorldId();
+    stepBackOrReplace(
+      { scene: SceneName.ZooScene, zooScreen: 'levels', worldId },
+      { game: SceneName.ZooScene, world: worldId }
+    );
+  }
+}
+
+export function backToZooWorlds(fromPopState = false) {
+  setZooLevelResult(null);
+  setZooScreen('worlds');
+  if (!fromPopState && typeof window !== 'undefined') {
+    stepBackOrReplace(
+      { scene: SceneName.ZooScene, zooScreen: 'worlds' },
+      { game: SceneName.ZooScene }
+    );
+  }
+}
+
 export function restoreFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const game = params.get('game');
@@ -1029,6 +1127,20 @@ export function restoreFromUrl(search: string) {
     return;
   }
 
+  if (game === SceneName.ZooScene) {
+    if (activeScene() !== SceneName.ZooScene) {
+      launchScene(SceneName.ZooScene, undefined, true);
+    }
+    if (Number.isFinite(levelParam) && levelParam >= 1 && levelParam <= ZOO_LEVELS.length) {
+      startZooLevel(levelParam, true);
+    } else if (Number.isFinite(worldParam) && worldParam >= 1 && worldParam <= 4) {
+      openZooWorld(worldParam, true);
+    } else {
+      backToZooWorlds(true);
+    }
+    return;
+  }
+
   launchScene(SceneName.TitleScene, undefined, true);
 }
 
@@ -1073,7 +1185,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       (prev === SceneName.FeedAnimalsScene && feedScreen() === 'levels') ||
       (prev === SceneName.DecorateScene && decorateScreen() === 'worlds') ||
       (prev === SceneName.MakePieScene && pieScreen() === 'worlds') ||
-      (prev === SceneName.FishingScene && fishingScreen() === 'worlds');
+      (prev === SceneName.FishingScene && fishingScreen() === 'worlds') ||
+      (prev === SceneName.ZooScene && zooScreen() === 'worlds');
     if (atTopLevelOfGame && (window.history.state as { inApp?: boolean } | null)?.inApp) {
       window.history.back();
       return;
@@ -1093,6 +1206,7 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
     setDecorateLevelResult(null);
     setPieLevelResult(null);
     setFishingLevelResult(null);
+    setZooLevelResult(null);
     stopShapeLevelTimer();
 
     if (scene === SceneName.TitleScene) {
@@ -1114,6 +1228,8 @@ export function launchScene(scene: SceneName, tileInfo?: ZoomTileInfo, fromPopSt
       setPieScreen('worlds');
     } else if (scene === SceneName.FishingScene) {
       setFishingScreen('worlds');
+    } else if (scene === SceneName.ZooScene) {
+      setZooScreen('worlds');
     }
     setActiveScene(scene);
 
@@ -1243,6 +1359,12 @@ export {
   fishingProgress,
   fishingLevelResult,
   fishingPlayKey,
+  zooScreen,
+  selectedZooWorldId,
+  selectedZooLevelId,
+  zooProgress,
+  zooLevelResult,
+  zooPlayKey,
   swipeToPopSetting,
   setSwipeToPopSetting,
   victoryAction,

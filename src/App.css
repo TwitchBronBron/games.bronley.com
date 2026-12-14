@@ -4082,6 +4082,119 @@ body,
   100% { transform: translateX(-50%) scale(1); opacity: 1; }
 }
 
+/* Zoo Escape! Game */
+.game-card--zoo,
+.hero-zoom-tile--zoo {
+  background: linear-gradient(180deg, #4ade80 0%, #15803d 100%);
+}
+
+.zoo-stage-area {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.zoo-pen-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 4;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.zoo-pen-slot.is-hovered {
+  transform: translate(-50%, -50%) scale(1.1);
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95));
+}
+
+.zoo-pen-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.35));
+}
+
+.zoo-pen-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+}
+
+.zoo-pen-count {
+  color: #4ade80;
+  font-weight: 900;
+}
+
+.zoo-hide-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+}
+
+.zoo-prop-cover {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+}
+
+.zoo-peeking-animal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 0;
+  background: transparent;
+  padding: 6px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 1;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
+}
+
+.zoo-peeking-animal.is-top {
+  transform: translate(-50%, -82%);
+  animation: zoo-peek-top 2.2s ease-in-out infinite;
+}
+
+.zoo-peeking-animal.is-left {
+  transform: translate(-92%, -55%) rotate(-12deg);
+  animation: zoo-peek-left 2.4s ease-in-out infinite;
+}
+
+.zoo-peeking-animal.is-right {
+  transform: translate(-8%, -55%) rotate(12deg);
+  animation: zoo-peek-right 2.4s ease-in-out infinite;
+}
+
+@keyframes zoo-peek-top {
+  0%, 100% { transform: translate(-50%, -78%); }
+  50% { transform: translate(-50%, -94%); }
+}
+
+@keyframes zoo-peek-left {
+  0%, 100% { transform: translate(-86%, -55%) rotate(-10deg); }
+  50% { transform: translate(-98%, -55%) rotate(-16deg); }
+}
+
+@keyframes zoo-peek-right {
+  0%, 100% { transform: translate(-14%, -55%) rotate(10deg); }
+  50% { transform: translate(-2%, -55%) rotate(16deg); }
+}
+
 .fishing-shark-snap {
   position: absolute;
   transform: translate(-50%, -50%);

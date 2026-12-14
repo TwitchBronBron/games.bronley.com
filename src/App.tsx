@@ -26,6 +26,7 @@ import {
   decorateScreen,
   pieScreen,
   fishingScreen,
+  zooScreen,
   pauseMenuOpen,
   registerGame,
   restoreFromUrl,
@@ -38,6 +39,7 @@ import {
   selectedDecorateLevelId,
   selectedPieLevelId,
   selectedFishingLevelId,
+  selectedZooLevelId,
   selectedWorldId,
   setBubbleReadyOpen,
   setBubbleSettingsOpen,
@@ -55,6 +57,7 @@ import {
   startDecorateLevel,
   startPieLevel,
   startFishingLevel,
+  startZooLevel,
   startShapeLevel,
   backToOrderLevels,
   backToFeedLevels,
@@ -66,6 +69,8 @@ import {
   backToPieWorlds,
   backToFishingLevels,
   backToFishingWorlds,
+  backToZooLevels,
+  backToZooWorlds,
   swipeToPopSetting,
   triggerPlayAgain,
   victoryAction,
@@ -92,6 +97,9 @@ import { MakePieTileArt } from './components/PieArt';
 import { MakePieView } from './components/MakePieView';
 import { FishingTileArt } from './components/FishingArt';
 import { FishingView } from './components/FishingView';
+import { ZooTileArt } from './components/ZooArt';
+import { ZooView } from './components/ZooView';
+import { getZooLevel, ZOO_LEVELS } from './zooLevels';
 import BubblePopScene from './scenes/BubblePopScene';
 import MemoryOrderScene from './scenes/MemoryOrderScene';
 import FeedAnimalsScene from './scenes/FeedAnimalsScene';
@@ -99,6 +107,7 @@ import StinkySockScene from './scenes/StinkySockScene';
 import DecorateScene from './scenes/DecorateScene';
 import MakePieScene from './scenes/MakePieScene';
 import FishingScene from './scenes/FishingScene';
+import ZooScene from './scenes/ZooScene';
 import ShapeRepairScene from './scenes/ShapeRepairScene';
 import TitleScene from './scenes/TitleScene';
 import { installUiClickSfx } from './sfx';
@@ -113,6 +122,7 @@ const VALID_GAMES = new Set<string>([
   SceneName.DecorateScene,
   SceneName.MakePieScene,
   SceneName.FishingScene,
+  SceneName.ZooScene,
 ]);
 
 const BUBBLE_COUNT_OPTIONS: { value: number; label: string }[] = [
@@ -388,7 +398,8 @@ export default function App() {
       (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
       (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play') ||
       (activeScene() === SceneName.MakePieScene && pieScreen() === 'play') ||
-      (activeScene() === SceneName.FishingScene && fishingScreen() === 'play'));
+      (activeScene() === SceneName.FishingScene && fishingScreen() === 'play') ||
+      (activeScene() === SceneName.ZooScene && zooScreen() === 'play'));
 
   onMount(() => {
     const param = new URLSearchParams(window.location.search).get('game');
@@ -430,6 +441,7 @@ export default function App() {
     game.scene.add(SceneName.DecorateScene, DecorateScene);
     game.scene.add(SceneName.MakePieScene, MakePieScene);
     game.scene.add(SceneName.FishingScene, FishingScene);
+    game.scene.add(SceneName.ZooScene, ZooScene);
 
     phaserGame = game;
     registerGame(game);
@@ -650,6 +662,27 @@ export default function App() {
               </div>
               <span class="game-card__label">Go Fishing!</span>
             </button>
+
+            <button
+              type="button"
+              class="game-card game-card--zoo"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                launchScene(SceneName.ZooScene, {
+                  x: rect.left,
+                  y: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  variant: 'zoo',
+                  image: '',
+                });
+              }}
+            >
+              <div class="game-card__art">
+                <ZooTileArt />
+              </div>
+              <span class="game-card__label">Zoo Escape!</span>
+            </button>
           </section>
 
 
@@ -698,7 +731,8 @@ export default function App() {
             (activeScene() === SceneName.StinkySockScene && sockScreen() === 'play') ||
             (activeScene() === SceneName.DecorateScene && decorateScreen() === 'play') ||
             (activeScene() === SceneName.MakePieScene && pieScreen() === 'play') ||
-            (activeScene() === SceneName.FishingScene && fishingScreen() === 'play');
+            (activeScene() === SceneName.FishingScene && fishingScreen() === 'play') ||
+            (activeScene() === SceneName.ZooScene && zooScreen() === 'play');
           return (
             <div class="hud-top-left">
               <Show
@@ -721,6 +755,8 @@ export default function App() {
                         backToPieWorlds();
                       } else if (activeScene() === SceneName.FishingScene && fishingScreen() === 'levels') {
                         backToFishingWorlds();
+                      } else if (activeScene() === SceneName.ZooScene && zooScreen() === 'levels') {
+                        backToZooWorlds();
                       } else {
                         launchScene(SceneName.TitleScene);
                       }
@@ -733,7 +769,8 @@ export default function App() {
                       (activeScene() === SceneName.StinkySockScene && sockScreen() === 'levels') ||
                       (activeScene() === SceneName.DecorateScene && decorateScreen() === 'levels') ||
                       (activeScene() === SceneName.MakePieScene && pieScreen() === 'levels') ||
-                      (activeScene() === SceneName.FishingScene && fishingScreen() === 'levels')
+                      (activeScene() === SceneName.FishingScene && fishingScreen() === 'levels') ||
+                      (activeScene() === SceneName.ZooScene && zooScreen() === 'levels')
                         ? 'Worlds'
                         : 'Games'}
                     </span>
@@ -822,6 +859,7 @@ export default function App() {
           const isDecorate = () => activeScene() === SceneName.DecorateScene;
           const isPie = () => activeScene() === SceneName.MakePieScene;
           const isFishing = () => activeScene() === SceneName.FishingScene;
+          const isZoo = () => activeScene() === SceneName.ZooScene;
           const currentId = () =>
             isBubble()
               ? selectedBubbleLevelId()
@@ -837,7 +875,9 @@ export default function App() {
                         ? selectedPieLevelId()
                         : isFishing()
                           ? selectedFishingLevelId()
-                          : selectedLevelId();
+                          : isZoo()
+                            ? selectedZooLevelId()
+                            : selectedLevelId();
           const maxId = () =>
             isBubble()
               ? BUBBLE_LEVELS.length
@@ -853,7 +893,9 @@ export default function App() {
                         ? PIE_LEVELS.length
                         : isFishing()
                           ? FISHING_LEVELS.length
-                          : SHAPE_LEVELS.length;
+                          : isZoo()
+                            ? ZOO_LEVELS.length
+                            : SHAPE_LEVELS.length;
           const label = () => {
             if (isBubble()) {
               const l = getBubbleLevel(currentId());
@@ -883,6 +925,10 @@ export default function App() {
               const l = getFishingLevel(currentId());
               return `${l.worldId}-${l.levelInWorld} · ${l.title}`;
             }
+            if (isZoo()) {
+              const l = getZooLevel(currentId());
+              return `${l.worldId}-${l.levelInWorld} · ${l.title}`;
+            }
             const l = getShapeLevel(currentId());
             return `${l.worldId}-${l.levelNumber} · ${l.title}`;
           };
@@ -896,6 +942,7 @@ export default function App() {
             else if (isDecorate()) startDecorateLevel(next);
             else if (isPie()) startPieLevel(next);
             else if (isFishing()) startFishingLevel(next);
+            else if (isZoo()) startZooLevel(next);
             else startShapeLevel(next);
           };
           return (
@@ -934,6 +981,7 @@ export default function App() {
           const isDecorate = () => activeScene() === SceneName.DecorateScene;
           const isPie = () => activeScene() === SceneName.MakePieScene;
           const isFishing = () => activeScene() === SceneName.FishingScene;
+          const isZoo = () => activeScene() === SceneName.ZooScene;
           const bLevel = () => getBubbleLevel(selectedBubbleLevelId());
           const bWorld = () => BUBBLE_WORLDS.find((w) => w.id === bLevel().worldId) ?? BUBBLE_WORLDS[0];
           const sLevel = () => getShapeLevel(selectedLevelId());
@@ -944,6 +992,7 @@ export default function App() {
           const dLevel = () => getDecorateLevel(selectedDecorateLevelId());
           const pLevel = () => getPieLevel(selectedPieLevelId());
           const gLevel = () => getFishingLevel(selectedFishingLevelId());
+          const zLevel = () => getZooLevel(selectedZooLevelId());
 
           return (
             <div class="side-nav-backdrop" onClick={() => setPauseMenuOpen(false)}>
@@ -970,7 +1019,9 @@ export default function App() {
                                 ? `🥧 Make Pies!`
                                 : isFishing()
                                   ? `🎣 Go Fishing!`
-                                  : `${sWorld().emoji} ${sWorld().name}`}
+                                  : isZoo()
+                                    ? `🦁 Zoo Escape!`
+                                    : `${sWorld().emoji} ${sWorld().name}`}
                   </div>
                   <div class="side-nav-level">
                     {isBubble()
@@ -987,7 +1038,9 @@ export default function App() {
                                 ? `Level ${pLevel().levelNumber} · ${pLevel().title}`
                                 : isFishing()
                                   ? `Level ${gLevel().worldId}-${gLevel().levelInWorld} · ${gLevel().title}`
-                                  : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
+                                  : isZoo()
+                                    ? `Level ${zLevel().worldId}-${zLevel().levelInWorld} · ${zLevel().title}`
+                                    : `${sLevel().worldId}-${sLevel().levelNumber} · ${sLevel().title}`}
                   </div>
                 </div>
 
@@ -1127,6 +1180,8 @@ export default function App() {
                         startPieLevel(selectedPieLevelId());
                       } else if (isFishing()) {
                         startFishingLevel(selectedFishingLevelId());
+                      } else if (isZoo()) {
+                        startZooLevel(selectedZooLevelId());
                       } else {
                         startShapeLevel(selectedLevelId());
                       }
@@ -1153,6 +1208,8 @@ export default function App() {
                         backToPieLevels();
                       } else if (isFishing()) {
                         backToFishingLevels();
+                      } else if (isZoo()) {
+                        backToZooLevels();
                       } else {
                         backToShapeLevels();
                       }
@@ -1645,6 +1702,10 @@ export default function App() {
         <FishingView />
       </Show>
 
+      <Show when={activeScene() === SceneName.ZooScene}>
+        <ZooView />
+      </Show>
+
       <Show when={zoomTile()}>
         {(tile) => (
           <div
@@ -1674,7 +1735,14 @@ export default function App() {
                               fallback={
                                 <Show
                                   when={tile().info.variant === 'fishing'}
-                                  fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                                  fallback={
+                                    <Show
+                                      when={tile().info.variant === 'zoo'}
+                                      fallback={<img src={tile().info.image} alt="" draggable={false} />}
+                                    >
+                                      <ZooTileArt />
+                                    </Show>
+                                  }
                                 >
                                   <FishingTileArt />
                                 </Show>
