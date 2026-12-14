@@ -4158,6 +4158,10 @@ body,
   top: 50%;
   border: 0;
   background: transparent;
+  box-shadow: none;
+  outline: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
   padding: 6px;
   cursor: grab;
   touch-action: none;

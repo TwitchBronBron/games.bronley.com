@@ -7,15 +7,36 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
     <svg viewBox="0 0 80 80" width={s()} height={s()} style={{ display: 'block', overflow: 'visible' }}>
       {props.species === 'monkey' && (
         <g>
-          <path d="M18 54 Q6 44 14 28" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round" />
-          <ellipse cx="40" cy="54" rx="17" ry="18" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
-          <circle cx="20" cy="30" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
-          <circle cx="60" cy="30" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
-          <circle cx="40" cy="32" r="17" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
-          <ellipse cx="40" cy="36" rx="13" ry="11" fill="#fde68a" />
-          <circle cx="34" cy="29" r="3" fill="#0f172a" />
-          <circle cx="46" cy="29" r="3" fill="#0f172a" />
-          <path d="M35 39 Q40 43 45 39" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round" />
+          {/* Curled tail */}
+          <path d="M22 56 Q4 48 10 30 Q14 22 20 26" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round" />
+          {/* Arms & paws */}
+          <path d="M25 46 Q12 40 16 30" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round" />
+          <path d="M55 46 Q68 40 64 30" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round" />
+          <circle cx="16" cy="29" r="4.5" fill="#fde68a" stroke="#451a03" stroke-width="1.8" />
+          <circle cx="64" cy="29" r="4.5" fill="#fde68a" stroke="#451a03" stroke-width="1.8" />
+          {/* Feet */}
+          <ellipse cx="30" cy="70" rx="7" ry="4.5" fill="#fde68a" stroke="#451a03" stroke-width="2" />
+          <ellipse cx="50" cy="70" rx="7" ry="4.5" fill="#fde68a" stroke="#451a03" stroke-width="2" />
+          {/* Body & tan belly */}
+          <ellipse cx="40" cy="54" rx="15" ry="16" fill="#92400e" stroke="#451a03" stroke-width="2.4" />
+          <ellipse cx="40" cy="55" rx="9" ry="11" fill="#fde68a" />
+          {/* Ears with inner pink/tan */}
+          <circle cx="20" cy="28" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
+          <circle cx="60" cy="28" r="8" fill="#92400e" stroke="#451a03" stroke-width="2.2" />
+          <circle cx="20" cy="28" r="4.5" fill="#fde68a" />
+          <circle cx="60" cy="28" r="4.5" fill="#fde68a" />
+          {/* Head & heart-shaped face mask */}
+          <circle cx="40" cy="30" r="16" fill="#92400e" stroke="#451a03" stroke-width="2.4" />
+          <path d="M40 20 Q29 20 28 29 Q27 42 40 43 Q53 42 52 29 Q51 20 40 20 Z" fill="#fde68a" />
+          {/* Expressive eyes with highlights */}
+          <circle cx="34" cy="28" r="3.6" fill="#0f172a" />
+          <circle cx="46" cy="28" r="3.6" fill="#0f172a" />
+          <circle cx="35" cy="27" r="1.3" fill="#ffffff" />
+          <circle cx="47" cy="27" r="1.3" fill="#ffffff" />
+          {/* Nostrils & happy smile */}
+          <circle cx="38" cy="34" r="1.2" fill="#451a03" />
+          <circle cx="42" cy="34" r="1.2" fill="#451a03" />
+          <path d="M34 37 Q40 42 46 37" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round" />
         </g>
       )}
       {props.species === 'parrot' && (
@@ -213,16 +234,27 @@ export function ZooPenArt(props: {
             <line x1="104" y1="16" x2="104" y2="84" stroke="#22c55e" stroke-width="7" />
             <line x1="8" y1="72" x2="122" y2="72" stroke="#78350f" stroke-width="4.5" />
           </g>
+        ) : props.species === 'monkey' ? (
+          <g>
+            {/* Lush Monkey Jungle Tree & Vine Habitat */}
+            <ellipse cx="65" cy="76" rx="54" ry="16" fill="#22c55e" stroke="#14532d" stroke-width="3.5" />
+            <rect x="56" y="28" width="18" height="48" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2.5" />
+            <circle cx="42" cy="28" r="22" fill="#16a34a" stroke="#14532d" stroke-width="3" />
+            <circle cx="88" cy="28" r="22" fill="#16a34a" stroke="#14532d" stroke-width="3" />
+            <circle cx="65" cy="20" r="24" fill="#22c55e" stroke="#14532d" stroke-width="3" />
+            <path d="M26 32 Q42 54 62 42" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M84 36 Q96 48 90 56" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round" />
+          </g>
         ) : (
           <g>
-            {/* Wooden / Jungle / Savanna Fence Pen */}
+            {/* Wooden / Savanna Fence Pen */}
             <rect
               x="8"
               y="22"
               width="114"
               height="64"
               rx="14"
-              fill={props.species === 'monkey' ? '#bbf7d0' : '#fef3c7'}
+              fill="#fef3c7"
               stroke="#78350f"
               stroke-width="4"
             />
