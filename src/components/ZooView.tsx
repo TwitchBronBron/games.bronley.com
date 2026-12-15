@@ -236,13 +236,17 @@ export function ZooView(): JSX.Element {
               <div class="pie-feedback-pill">{feedback()}</div>
             </Show>
 
-            {/* Enclosures / Pens along the top */}
+            {/* Enclosures / Pens (top or angled sides depending on level perspective) */}
             <For each={level().pens}>
               {(pen) => (
                 <div
                   data-zoo-pen={pen.species}
                   class={`zoo-pen-slot ${hoveredPen() === pen.species ? 'is-hovered' : ''}`}
-                  style={{ left: `${pen.x}%`, top: `${pen.y}%` }}
+                  style={{
+                    left: `${pen.x}%`,
+                    top: `${pen.y}%`,
+                    transform: `translate(-50%, -50%) rotate(${pen.angleDeg ?? 0}deg)${hoveredPen() === pen.species ? ' scale(1.08)' : ''}`,
+                  }}
                 >
                   <ZooPenArt
                     species={pen.species}
@@ -267,17 +271,19 @@ export function ZooView(): JSX.Element {
               )}
             </For>
 
-            {/* Hiding props & peeking escaped animals */}
+            {/* Hiding props & peeking escaped animals (hide deeper as levels progress) */}
             <For each={level().animals}>
               {(anim) => {
                 const isReturned = () => returnedUids().includes(anim.uid);
                 const isDragging = () => activeDrag()?.uid === anim.uid;
+                const hideTier = () =>
+                  level().levelInWorld <= 3 ? 'easy' : level().levelInWorld <= 7 ? 'medium' : 'hard';
                 return (
                   <div class="zoo-hide-spot" style={{ left: `${anim.propX}%`, top: `${anim.propY}%` }}>
                     <Show when={!isReturned() && !isDragging()}>
                       <button
                         type="button"
-                        class={`zoo-peeking-animal is-${anim.peekDir}`}
+                        class={`zoo-peeking-animal is-${anim.peekDir} is-hide-${hideTier()}`}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           sfx.pop();

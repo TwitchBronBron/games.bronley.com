@@ -89,13 +89,23 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'elephant' && (
         <g>
-          <ellipse cx="18" cy="32" rx="13" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.4" />
-          <ellipse cx="62" cy="32" rx="13" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.4" />
-          <ellipse cx="40" cy="56" rx="20" ry="17" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
-          <circle cx="40" cy="32" r="17" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
-          <path d="M40 36 Q40 54 50 52" fill="none" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" />
-          <circle cx="34" cy="28" r="2.8" fill="#0f172a" />
-          <circle cx="46" cy="28" r="2.8" fill="#0f172a" />
+          {/* Tail */}
+          <path d="M18 46 Q8 48 10 60" fill="none" stroke="#64748b" stroke-width="3.5" stroke-linecap="round" />
+          {/* 4 Sturdy legs */}
+          <rect x="20" y="54" width="9" height="20" rx="3" fill="#64748b" stroke="#334155" stroke-width="2" />
+          <rect x="33" y="56" width="9" height="20" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2" />
+          <rect x="46" y="54" width="9" height="20" rx="3" fill="#64748b" stroke="#334155" stroke-width="2" />
+          <rect x="54" y="56" width="9" height="20" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2" />
+          {/* Barrel body */}
+          <ellipse cx="38" cy="46" rx="22" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.4" />
+          {/* Big floppy ear & head */}
+          <circle cx="56" cy="34" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="2.4" />
+          <ellipse cx="44" cy="34" rx="10" ry="14" fill="#94a3b8" stroke="#334155" stroke-width="2.2" />
+          {/* Ivory tusk & curved trunk */}
+          <path d="M62 42 Q72 44 74 36" fill="none" stroke="#fef9c3" stroke-width="4" stroke-linecap="round" />
+          <path d="M65 38 Q75 48 64 58" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round" />
+          <circle cx="60" cy="30" r="2.6" fill="#0f172a" />
+          <circle cx="60.8" cy="29.3" r="0.9" fill="#ffffff" />
         </g>
       )}
       {props.species === 'penguin' && (
@@ -114,41 +124,75 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'giraffe' && (
         <g>
-          <rect x="33" y="34" width="14" height="38" rx="6" fill="#facc15" stroke="#854d0e" stroke-width="2.4" />
-          <circle cx="38" cy="46" r="3.5" fill="#b45309" />
-          <circle cx="42" cy="58" r="4" fill="#b45309" />
-          <line x1="34" y1="8" x2="34" y2="18" stroke="#854d0e" stroke-width="3" />
-          <line x1="46" y1="8" x2="46" y2="18" stroke="#854d0e" stroke-width="3" />
-          <circle cx="34" cy="8" r="3" fill="#78350f" />
-          <circle cx="46" cy="8" r="3" fill="#78350f" />
-          <ellipse cx="40" cy="24" rx="14" ry="12" fill="#facc15" stroke="#854d0e" stroke-width="2.4" />
-          <circle cx="34" cy="21" r="2.6" fill="#0f172a" />
-          <circle cx="46" cy="21" r="2.6" fill="#0f172a" />
+          {/* Tail */}
+          <path d="M18 48 Q10 54 12 64" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
+          {/* 4 Long legs + hooves */}
+          <rect x="20" y="52" width="6" height="23" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+          <rect x="30" y="54" width="6" height="22" rx="2" fill="#eab308" stroke="#854d0e" stroke-width="2" />
+          <rect x="44" y="52" width="6" height="23" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+          <rect x="52" y="54" width="6" height="22" rx="2" fill="#eab308" stroke="#854d0e" stroke-width="2" />
+          {/* Horizontal spotted body */}
+          <ellipse cx="38" cy="48" rx="20" ry="12" fill="#facc15" stroke="#854d0e" stroke-width="2.4" />
+          <circle cx="30" cy="46" r="4" fill="#b45309" />
+          <circle cx="42" cy="50" r="3.5" fill="#b45309" />
+          {/* Tall spotted neck */}
+          <path d="M46 44 L54 18 L63 20 L55 48 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.2" stroke-linejoin="round" />
+          <circle cx="53" cy="34" r="3" fill="#b45309" />
+          {/* Ossicones & ear */}
+          <line x1="56" y1="8" x2="57" y2="15" stroke="#854d0e" stroke-width="2.6" />
+          <line x1="62" y1="8" x2="61" y2="15" stroke="#854d0e" stroke-width="2.6" />
+          <circle cx="56" cy="7" r="2.5" fill="#78350f" />
+          <circle cx="62" cy="7" r="2.5" fill="#78350f" />
+          {/* Horse-like giraffe head & muzzle */}
+          <ellipse cx="62" cy="19" rx="11" ry="6.5" fill="#facc15" stroke="#854d0e" stroke-width="2.2" />
+          <circle cx="63" cy="17.5" r="2" fill="#0f172a" />
+          <ellipse cx="70" cy="20" rx="3.5" ry="2.5" fill="#fde68a" />
         </g>
       )}
       {props.species === 'zebra' && (
         <g>
-          <ellipse cx="40" cy="56" rx="19" ry="16" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
-          <path d="M28 50 L52 50 M26 58 L54 58" stroke="#0f172a" stroke-width="3.5" />
-          <polygon points="34,12 46,12 40,22" fill="#0f172a" />
-          <ellipse cx="40" cy="30" rx="15" ry="14" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
-          <path d="M29 25 L36 27 M51 25 L44 27" stroke="#0f172a" stroke-width="3" />
-          <circle cx="34" cy="28" r="2.6" fill="#0f172a" />
-          <circle cx="46" cy="28" r="2.6" fill="#0f172a" />
-          <ellipse cx="40" cy="37" rx="8" ry="5" fill="#475569" />
+          {/* Tail */}
+          <path d="M16 42 Q7 46 9 60" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+          {/* 4 Legs + hooves */}
+          <rect x="20" y="50" width="7" height="24" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="2.2" />
+          <rect x="20" y="69" width="7" height="5" fill="#0f172a" />
+          <rect x="30" y="52" width="7" height="23" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.2" />
+          <rect x="30" y="70" width="7" height="5" fill="#0f172a" />
+          <rect x="44" y="50" width="7" height="24" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="2.2" />
+          <rect x="44" y="69" width="7" height="5" fill="#0f172a" />
+          <rect x="52" y="52" width="7" height="23" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.2" />
+          <rect x="52" y="70" width="7" height="5" fill="#0f172a" />
+          {/* Horizontal horse barrel body + zebra stripes */}
+          <ellipse cx="38" cy="44" rx="22" ry="13" fill="#ffffff" stroke="#0f172a" stroke-width="2.4" />
+          <path d="M24 34 L26 53 M32 32 L34 55 M40 32 L41 55 M48 34 L48 53" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+          {/* Spiky mane & arched neck */}
+          <path d="M44 36 L50 18 L59 18 L56 42 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M46 32 L52 33 M48 25 L55 26" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+          <path d="M44 34 L41 29 L46 25 L43 20 L49 16 L51 12" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+          {/* Pointed ears & horse head + dark muzzle */}
+          <polygon points="52,18 55,9 59,17" fill="#ffffff" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+          <path d="M51 17 Q64 14 73 24 Q72 30 62 29 Q54 27 51 17 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" />
+          <ellipse cx="69" cy="25" rx="4.5" ry="3.5" fill="#475569" />
+          <circle cx="60" cy="20" r="2.2" fill="#0f172a" />
+          <circle cx="60.6" cy="19.4" r="0.8" fill="#ffffff" />
         </g>
       )}
       {props.species === 'hippo' && (
         <g>
-          <ellipse cx="40" cy="56" rx="22" ry="17" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.5" />
-          <circle cx="28" cy="18" r="5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
-          <circle cx="52" cy="18" r="5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
-          <ellipse cx="40" cy="32" rx="18" ry="14" fill="#a78bfa" stroke="#4c1d95" stroke-width="2.5" />
-          <ellipse cx="40" cy="40" rx="15" ry="9" fill="#c4b5fd" stroke="#4c1d95" stroke-width="2" />
-          <circle cx="34" cy="39" r="2.2" fill="#4c1d95" />
-          <circle cx="46" cy="39" r="2.2" fill="#4c1d95" />
-          <circle cx="33" cy="27" r="2.8" fill="#0f172a" />
-          <circle cx="47" cy="27" r="2.8" fill="#0f172a" />
+          {/* 4 Stubby legs */}
+          <rect x="20" y="56" width="10" height="16" rx="4" fill="#7c3aed" stroke="#4c1d95" stroke-width="2.2" />
+          <rect x="33" y="58" width="10" height="16" rx="4" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.2" />
+          <rect x="46" y="56" width="10" height="16" rx="4" fill="#7c3aed" stroke="#4c1d95" stroke-width="2.2" />
+          <rect x="54" y="58" width="10" height="16" rx="4" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.2" />
+          {/* Barrel body & head */}
+          <ellipse cx="38" cy="48" rx="23" ry="16" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.4" />
+          <circle cx="50" cy="22" r="4.5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+          <circle cx="62" cy="22" r="4.5" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+          <ellipse cx="56" cy="34" rx="16" ry="13" fill="#a78bfa" stroke="#4c1d95" stroke-width="2.4" />
+          <ellipse cx="62" cy="40" rx="13" ry="8" fill="#c4b5fd" stroke="#4c1d95" stroke-width="2" />
+          <circle cx="58" cy="39" r="2" fill="#4c1d95" />
+          <circle cx="66" cy="39" r="2" fill="#4c1d95" />
+          <circle cx="53" cy="29" r="2.6" fill="#0f172a" />
         </g>
       )}
       {props.species === 'polarbear' && (
@@ -226,8 +270,8 @@ export function ZooPenArt(props: {
   const isBird = () => props.species === 'parrot';
   const isPool = () => props.species === 'hippo' || props.species === 'flamingo' || props.species === 'elephant';
   const isBamboo = () => props.species === 'panda';
-  const w = () => (props.compact ? 142 : 178);
-  const h = () => (props.compact ? 104 : 130);
+  const w = () => (props.compact ? 176 : 228);
+  const h = () => (props.compact ? 114 : 142);
 
   const insideAnimals = () => (
     <For each={Array.from({ length: props.returnedCount }, (_, i) => i)}>

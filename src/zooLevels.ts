@@ -51,6 +51,7 @@ export interface ZooPenSpec {
   label: string;
   x: number;
   y: number;
+  angleDeg?: number;
 }
 
 export interface ZooHiddenAnimal {
@@ -77,12 +78,15 @@ export interface ZooDecorProp {
   size?: number;
 }
 
+export type ZooPerspective = 'top' | 'sides' | 'left_side' | 'right_side';
+
 export interface ZooLevel {
   id: number;
   worldId: number;
   levelInWorld: number;
   title: string;
   scenery: ZooSceneryKind;
+  perspective: ZooPerspective;
   pens: ZooPenSpec[];
   animals: ZooHiddenAnimal[];
   decorProps: ZooDecorProp[];
@@ -265,25 +269,49 @@ function buildZooLevels(): ZooLevel[] {
   for (const world of ZOO_WORLDS) {
     const templates = WORLD_TEMPLATES[world.id];
     templates.forEach((tpl, idx) => {
+      const perspectives: ZooPerspective[] = ['top', 'sides', 'right_side', 'left_side'];
+      const perspective: ZooPerspective = idx === 0 ? 'top' : perspectives[idx % perspectives.length];
       const penCount = tpl.speciesList.length;
+
       const pens: ZooPenSpec[] = tpl.speciesList.map((species, pIdx) => {
-        const x =
-          penCount === 1
-            ? 50
-            : penCount === 2
-              ? pIdx === 0
-                ? 28
-                : 72
-              : pIdx === 0
-                ? 20
-                : pIdx === 1
-                  ? 50
-                  : 80;
+        let x = 50;
+        let y = 24;
+        let angleDeg = 0;
+
+        if (perspective === 'top') {
+          x = penCount === 1 ? 50 : penCount === 2 ? (pIdx === 0 ? 27 : 73) : pIdx === 0 ? 19 : pIdx === 1 ? 50 : 81;
+          y = 24;
+        } else if (perspective === 'sides') {
+          if (penCount === 1) {
+            x = 25;
+            y = 32;
+            angleDeg = -7;
+          } else if (penCount === 2) {
+            x = pIdx === 0 ? 21 : 79;
+            y = 33;
+            angleDeg = pIdx === 0 ? -8 : 8;
+          } else {
+            x = pIdx === 0 ? 19 : pIdx === 1 ? 81 : 50;
+            y = pIdx === 2 ? 19 : 36;
+            angleDeg = pIdx === 0 ? -8 : pIdx === 1 ? 8 : 0;
+          }
+        } else if (perspective === 'right_side') {
+          x = penCount === 1 ? 76 : 78;
+          y = penCount === 1 ? 30 : penCount === 2 ? (pIdx === 0 ? 22 : 48) : 18 + pIdx * 20;
+          angleDeg = 7;
+        } else {
+          // left_side
+          x = penCount === 1 ? 24 : 22;
+          y = penCount === 1 ? 30 : penCount === 2 ? (pIdx === 0 ? 22 : 48) : 18 + pIdx * 20;
+          angleDeg = -7;
+        }
+
         return {
           species,
           label: ZOO_PEN_NAMES[species],
           x,
-          y: 26,
+          y,
+          angleDeg,
         };
       });
 
@@ -294,12 +322,20 @@ function buildZooLevels(): ZooLevel[] {
         for (let c = 0; c < count; c++) {
           const spot = HIDING_SPOTS[(spotIdx + idx) % HIDING_SPOTS.length];
           const prop = tpl.props[spotIdx % tpl.props.length];
+          // Shift hiding spots away from side pens when using left_side / right_side perspectives
+          let px = spot.x;
+          let py = spot.y;
+          if (perspective === 'right_side' && px > 54 && py < 66) {
+            px = Math.max(16, px - 36);
+          } else if (perspective === 'left_side' && px < 46 && py < 66) {
+            px = Math.min(84, px + 36);
+          }
           animals.push({
             uid: `zoo-${id}-${spotIdx}`,
             species,
             prop,
-            propX: spot.x,
-            propY: spot.y,
+            propX: px,
+            propY: py,
             peekDir: spot.peek,
           });
           spotIdx++;
@@ -320,6 +356,7 @@ function buildZooLevels(): ZooLevel[] {
         levelInWorld: idx + 1,
         title: tpl.title,
         scenery: tpl.scenery,
+        perspective,
         pens,
         animals,
         decorProps,

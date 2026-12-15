@@ -4192,6 +4192,55 @@ body,
   animation: zoo-peek-right 2.4s ease-in-out infinite;
 }
 
+.zoo-peeking-animal.is-top.is-hide-medium {
+  animation: zoo-peek-top-med 2.6s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-top.is-hide-hard {
+  animation: zoo-peek-top-hard 3.1s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-left.is-hide-medium {
+  animation: zoo-peek-left-med 2.6s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-left.is-hide-hard {
+  animation: zoo-peek-left-hard 3.1s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-right.is-hide-medium {
+  animation: zoo-peek-right-med 2.6s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-right.is-hide-hard {
+  animation: zoo-peek-right-hard 3.1s ease-in-out infinite;
+}
+
+@keyframes zoo-peek-top-med {
+  0%, 100% { transform: translate(-50%, -68%) scale(0.92); }
+  50% { transform: translate(-50%, -84%) scale(0.92); }
+}
+
+@keyframes zoo-peek-top-hard {
+  0%, 100% { transform: translate(-50%, -56%) scale(0.82); }
+  50% { transform: translate(-50%, -72%) scale(0.84); }
+}
+
+@keyframes zoo-peek-left-med {
+  0%, 100% { transform: translate(-76%, -55%) rotate(-8deg) scale(0.92); }
+  50% { transform: translate(-88%, -55%) rotate(-14deg) scale(0.92); }
+}
+
+@keyframes zoo-peek-left-hard {
+  0%, 100% { transform: translate(-64%, -55%) rotate(-6deg) scale(0.82); }
+  50% { transform: translate(-76%, -55%) rotate(-10deg) scale(0.84); }
+}
+
+@keyframes zoo-peek-right-med {
+  0%, 100% { transform: translate(-24%, -55%) rotate(8deg) scale(0.92); }
+  50% { transform: translate(-12%, -55%) rotate(14deg) scale(0.92); }
+}
+
+@keyframes zoo-peek-right-hard {
+  0%, 100% { transform: translate(-36%, -55%) rotate(6deg) scale(0.82); }
+  50% { transform: translate(-24%, -55%) rotate(10deg) scale(0.84); }
+}
+
 @keyframes zoo-peek-top {
   0%, 100% { transform: translate(-50%, -78%); }
   50% { transform: translate(-50%, -94%); }
