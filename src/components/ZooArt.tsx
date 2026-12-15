@@ -1,4 +1,4 @@
-import { type JSX } from 'solid-js';
+import { For, type JSX } from 'solid-js';
 import type { ZooAnimalId, ZooPropKind, ZooSceneryKind } from '../zooLevels';
 
 export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JSX.Element {
@@ -203,6 +203,23 @@ export function ZooPenArt(props: {
   const w = () => (props.compact ? 142 : 178);
   const h = () => (props.compact ? 104 : 130);
 
+  const insideAnimals = () => (
+    <For each={Array.from({ length: props.returnedCount }, (_, i) => i)}>
+      {(idx) => {
+        const count = () => Math.max(1, props.returnedCount);
+        const spacing = () => (count() <= 2 ? 26 : 18);
+        const startX = () => 65 - ((count() - 1) * spacing()) / 2;
+        const ax = () => startX() + idx * spacing() - 18;
+        const ay = () => (isBird() ? 30 : 38) + (idx % 2) * 3;
+        return (
+          <g transform={`translate(${ax()}, ${ay()}) scale(0.46)`}>
+            <ZooAnimalArt species={props.species} size={80} />
+          </g>
+        );
+      }}
+    </For>
+  );
+
   return (
     <div class="zoo-pen-box">
       <svg viewBox="0 0 130 96" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
@@ -210,10 +227,11 @@ export function ZooPenArt(props: {
           <g>
             {/* Domed Aviary Birdcage */}
             <path d="M16 86 L16 40 Q65 4 114 40 L114 86 Z" fill="#bae6fd" stroke="#78350f" stroke-width="4" />
-            <line x1="40" y1="26" x2="40" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
-            <line x1="65" y1="18" x2="65" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
-            <line x1="90" y1="26" x2="90" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.6" />
             <line x1="24" y1="58" x2="106" y2="58" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+            {insideAnimals()}
+            <line x1="40" y1="26" x2="40" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
+            <line x1="65" y1="18" x2="65" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
+            <line x1="90" y1="26" x2="90" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
           </g>
         ) : isIce() ? (
           <g>
@@ -221,12 +239,14 @@ export function ZooPenArt(props: {
             <rect x="8" y="20" width="114" height="66" rx="18" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
             <ellipse cx="65" cy="60" rx="44" ry="18" fill="#38bdf8" />
             <polygon points="18,36 36,12 54,36" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
+            {insideAnimals()}
           </g>
         ) : isPool() ? (
           <g>
             {/* Waterhole / Lagoon Pen */}
             <rect x="8" y="20" width="114" height="66" rx="16" fill="#fef3c7" stroke="#92400e" stroke-width="4" />
             <ellipse cx="65" cy="58" rx="44" ry="20" fill="#0ea5e9" opacity="0.75" />
+            {insideAnimals()}
             <line x1="8" y1="74" x2="122" y2="74" stroke="#78350f" stroke-width="5" />
           </g>
         ) : isBamboo() ? (
@@ -235,6 +255,7 @@ export function ZooPenArt(props: {
             <rect x="8" y="20" width="114" height="66" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="4" />
             <line x1="26" y1="16" x2="26" y2="84" stroke="#22c55e" stroke-width="7" />
             <line x1="104" y1="16" x2="104" y2="84" stroke="#22c55e" stroke-width="7" />
+            {insideAnimals()}
             <line x1="8" y1="72" x2="122" y2="72" stroke="#78350f" stroke-width="4.5" />
           </g>
         ) : props.species === 'monkey' ? (
@@ -244,10 +265,11 @@ export function ZooPenArt(props: {
             <path d="M18 54 Q65 40 112 52" fill="none" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
             <circle cx="96" cy="40" r="12" fill="#22c55e" />
             <circle cx="34" cy="36" r="10" fill="#16a34a" />
-            <line x1="30" y1="24" x2="30" y2="86" stroke="#475569" stroke-width="3.5" />
-            <line x1="53" y1="20" x2="53" y2="86" stroke="#475569" stroke-width="3.5" />
-            <line x1="77" y1="20" x2="77" y2="86" stroke="#475569" stroke-width="3.5" />
-            <line x1="100" y1="24" x2="100" y2="86" stroke="#475569" stroke-width="3.5" />
+            {insideAnimals()}
+            <line x1="30" y1="24" x2="30" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
+            <line x1="53" y1="20" x2="53" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
+            <line x1="77" y1="20" x2="77" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
+            <line x1="100" y1="24" x2="100" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
             <line x1="10" y1="86" x2="120" y2="86" stroke="#334155" stroke-width="5" stroke-linecap="round" />
           </g>
         ) : (
@@ -263,6 +285,7 @@ export function ZooPenArt(props: {
               stroke="#78350f"
               stroke-width="4"
             />
+            {insideAnimals()}
             <line x1="8" y1="72" x2="122" y2="72" stroke="#92400e" stroke-width="5" />
             <line x1="28" y1="60" x2="28" y2="86" stroke="#78350f" stroke-width="5" />
             <line x1="65" y1="60" x2="65" y2="86" stroke="#78350f" stroke-width="5" />
