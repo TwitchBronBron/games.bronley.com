@@ -236,14 +236,16 @@ export function ZooPenArt(props: {
           </g>
         ) : props.species === 'monkey' ? (
           <g>
-            {/* Lush Monkey Jungle Tree & Vine Habitat */}
-            <ellipse cx="65" cy="76" rx="54" ry="16" fill="#22c55e" stroke="#14532d" stroke-width="3.5" />
-            <rect x="56" y="28" width="18" height="48" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2.5" />
-            <circle cx="42" cy="28" r="22" fill="#16a34a" stroke="#14532d" stroke-width="3" />
-            <circle cx="88" cy="28" r="22" fill="#16a34a" stroke="#14532d" stroke-width="3" />
-            <circle cx="65" cy="20" r="24" fill="#22c55e" stroke="#14532d" stroke-width="3" />
-            <path d="M26 32 Q42 54 62 42" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" />
-            <path d="M84 36 Q96 48 90 56" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round" />
+            {/* Monkey Jungle Cage with vertical bars & branch inside */}
+            <path d="M12 86 L12 30 Q65 8 118 30 L118 86 Z" fill="#bbf7d0" stroke="#334155" stroke-width="4" stroke-linejoin="round" />
+            <path d="M18 54 Q65 40 112 52" fill="none" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
+            <circle cx="96" cy="40" r="12" fill="#22c55e" />
+            <circle cx="34" cy="36" r="10" fill="#16a34a" />
+            <line x1="30" y1="24" x2="30" y2="86" stroke="#475569" stroke-width="3.5" />
+            <line x1="53" y1="20" x2="53" y2="86" stroke="#475569" stroke-width="3.5" />
+            <line x1="77" y1="20" x2="77" y2="86" stroke="#475569" stroke-width="3.5" />
+            <line x1="100" y1="24" x2="100" y2="86" stroke="#475569" stroke-width="3.5" />
+            <line x1="10" y1="86" x2="120" y2="86" stroke="#334155" stroke-width="5" stroke-linecap="round" />
           </g>
         ) : (
           <g>
