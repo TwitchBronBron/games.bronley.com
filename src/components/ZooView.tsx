@@ -248,6 +248,7 @@ export function ZooView(): JSX.Element {
                     species={pen.species}
                     label={pen.label}
                     returnedCount={returnedCountForSpecies(pen.species)}
+                    compact={level().pens.length >= 3}
                   />
                 </div>
               )}

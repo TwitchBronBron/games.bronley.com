@@ -133,16 +133,16 @@ export const ZOO_WORLDS: ZooWorld[] = [
   },
 ];
 
-// Clean non-overlapping hiding spots in the lower/middle park area (y: 44..84)
+// Clean non-overlapping hiding spots in the lower/middle park area (y: 52..85)
 const HIDING_SPOTS: Array<{ x: number; y: number; peek: 'top' | 'left' | 'right' }> = [
-  { x: 18, y: 50, peek: 'right' },
-  { x: 50, y: 48, peek: 'top' },
-  { x: 82, y: 50, peek: 'left' },
-  { x: 22, y: 69, peek: 'top' },
-  { x: 52, y: 67, peek: 'left' },
-  { x: 80, y: 69, peek: 'right' },
-  { x: 34, y: 82, peek: 'top' },
-  { x: 68, y: 82, peek: 'top' },
+  { x: 18, y: 54, peek: 'right' },
+  { x: 50, y: 52, peek: 'top' },
+  { x: 82, y: 54, peek: 'left' },
+  { x: 22, y: 71, peek: 'top' },
+  { x: 52, y: 69, peek: 'left' },
+  { x: 80, y: 71, peek: 'right' },
+  { x: 34, y: 84, peek: 'top' },
+  { x: 68, y: 84, peek: 'top' },
 ];
 
 interface ZooTemplate {
@@ -237,7 +237,7 @@ function buildZooLevels(): ZooLevel[] {
           species,
           label: ZOO_PEN_NAMES[species],
           x,
-          y: 20,
+          y: 26,
         };
       });
 

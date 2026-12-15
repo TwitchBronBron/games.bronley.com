@@ -194,15 +194,18 @@ export function ZooPenArt(props: {
   species: ZooAnimalId;
   label: string;
   returnedCount: number;
+  compact?: boolean;
 }): JSX.Element {
   const isIce = () => props.species === 'penguin' || props.species === 'polarbear' || props.species === 'seal';
   const isBird = () => props.species === 'parrot';
   const isPool = () => props.species === 'hippo' || props.species === 'flamingo' || props.species === 'elephant';
   const isBamboo = () => props.species === 'panda';
+  const w = () => (props.compact ? 142 : 178);
+  const h = () => (props.compact ? 104 : 130);
 
   return (
     <div class="zoo-pen-box">
-      <svg viewBox="0 0 130 96" width="122" height="90" style={{ display: 'block', overflow: 'visible' }}>
+      <svg viewBox="0 0 130 96" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
         {isBird() ? (
           <g>
             {/* Domed Aviary Birdcage */}
@@ -357,41 +360,122 @@ export function ZooSceneryArt(props: { scenery: ZooSceneryKind }): JSX.Element {
 
   return (
     <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" class="decorate-room-bg" aria-hidden="true">
+      <defs>
+        <linearGradient id={`sky-${props.scenery}`} x1="0" y1="0" x2="0" y2="1">
+          <stop
+            offset="0%"
+            stop-color={isArctic() ? '#7dd3fc' : isSafari() ? '#f97316' : isRainforest() ? '#059669' : '#38bdf8'}
+          />
+          <stop
+            offset="100%"
+            stop-color={isArctic() ? '#e0f2fe' : isSafari() ? '#fef08a' : isRainforest() ? '#a7f3d0' : '#bae6fd'}
+          />
+        </linearGradient>
+      </defs>
+
       {/* Sky */}
-      <rect
-        width="400"
-        height="180"
-        fill={isArctic() ? '#bae6fd' : isSafari() ? '#fde68a' : isRainforest() ? '#6ee7b7' : '#7dd3fc'}
-      />
-      {/* Sun / Distant Hills */}
+      <rect width="400" height="190" fill={`url(#sky-${props.scenery})`} />
+
+      {/* Sun & Fluffy Clouds */}
       <circle
-        cx={props.scenery === 'city_plaza' ? 320 : 75}
-        cy="60"
-        r="30"
+        cx={props.scenery === 'city_plaza' ? 325 : 72}
+        cy="56"
+        r="28"
         fill={isArctic() ? '#ffffff' : '#fde047'}
-        opacity="0.85"
+        opacity="0.9"
       />
-      <path
-        d="M0 175 Q100 120 210 165 T400 155 L400 200 L0 200 Z"
-        fill={isArctic() ? '#e0f2fe' : isSafari() ? '#d97706' : '#15803d'}
-        opacity="0.6"
-      />
+      <g fill="#ffffff" opacity="0.82">
+        <ellipse cx="180" cy="48" rx="34" ry="14" />
+        <ellipse cx="204" cy="44" rx="22" ry="12" />
+        <ellipse cx="305" cy="72" rx="28" ry="11" />
+      </g>
+
+      {/* Distant Mountains / Peaks / Treeline */}
+      {isArctic() ? (
+        <g>
+          <polygon points="0,185 75,86 160,185" fill="#bae6fd" />
+          <polygon points="110,185 215,72 325,185" fill="#e0f2fe" />
+          <polygon points="260,185 350,95 420,185" fill="#bae6fd" />
+          <polygon points="215,72 190,104 240,104" fill="#ffffff" />
+        </g>
+      ) : isSafari() ? (
+        <g>
+          {/* Distant plateau & acacia silhouettes */}
+          <path d="M0 178 L40 132 L130 132 L165 178 Z" fill="#b45309" opacity="0.55" />
+          <path d="M235 178 L275 124 L375 124 L405 178 Z" fill="#92400e" opacity="0.5" />
+          <rect x="330" y="138" width="8" height="38" fill="#78350f" />
+          <ellipse cx="334" cy="136" rx="32" ry="9" fill="#4d7c0f" />
+        </g>
+      ) : (
+        <g>
+          <path d="M0 180 Q75 120 155 162 T310 148 T400 165 L400 195 L0 195 Z" fill="#15803d" opacity="0.65" />
+          <path d="M0 188 Q110 138 220 172 T400 158 L400 198 L0 198 Z" fill="#166534" opacity="0.65" />
+        </g>
+      )}
+
       {/* Ground */}
       <rect
-        y="170"
+        y="174"
         width="400"
-        height="330"
+        height="326"
         fill={isArctic() ? '#f0f9ff' : isSafari() ? '#eab308' : isRainforest() ? '#166534' : '#4ade80'}
       />
-      {/* Distinct path / plaza / pond angle */}
-      {(props.scenery === 'city_path' || props.scenery === 'safari_savanna') && (
-        <path d="M120 500 Q180 340 200 170 L250 170 Q240 340 300 500 Z" fill="#fde68a" opacity="0.65" />
-      )}
-      {(props.scenery === 'city_pond' || props.scenery === 'safari_waterhole' || props.scenery === 'arctic_glacier') && (
-        <ellipse cx="200" cy="360" rx="150" ry="65" fill="#0ea5e9" opacity="0.45" />
+
+      {/* Scenery-specific details */}
+      {props.scenery === 'city_path' && (
+        <g>
+          <path d="M90 500 Q175 340 195 174 L245 174 Q255 340 330 500 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4" />
+          <line x1="0" y1="184" x2="400" y2="184" stroke="#78350f" stroke-width="5" />
+          <circle cx="42" cy="158" r="26" fill="#16a34a" />
+          <circle cx="358" cy="154" r="28" fill="#16a34a" />
+        </g>
       )}
       {props.scenery === 'city_plaza' && (
-        <rect x="40" y="210" width="320" height="260" rx="28" fill="#cbd5e1" opacity="0.45" />
+        <g>
+          <rect x="28" y="206" width="344" height="278" rx="30" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4" />
+          <circle cx="200" cy="340" r="56" fill="#38bdf8" stroke="#64748b" stroke-width="6" />
+          <circle cx="200" cy="340" r="24" fill="#bae6fd" />
+        </g>
+      )}
+      {(props.scenery === 'city_pond' || props.scenery === 'safari_waterhole') && (
+        <g>
+          <ellipse cx="200" cy="365" rx="164" ry="74" fill="#0ea5e9" stroke="#bae6fd" stroke-width="5" opacity="0.78" />
+          <ellipse cx="145" cy="360" rx="16" ry="8" fill="#22c55e" />
+          <ellipse cx="258" cy="382" rx="18" ry="9" fill="#22c55e" />
+        </g>
+      )}
+      {props.scenery === 'safari_savanna' && (
+        <g>
+          <path d="M80 500 Q165 340 185 174 L235 174 Q245 340 315 500 Z" fill="#fed7aa" opacity="0.7" />
+          <ellipse cx="56" cy="240" rx="34" ry="18" fill="#b45309" opacity="0.55" />
+          <ellipse cx="348" cy="275" rx="38" ry="20" fill="#92400e" opacity="0.45" />
+        </g>
+      )}
+      {(props.scenery === 'arctic_glacier' || props.scenery === 'arctic_village') && (
+        <g>
+          <ellipse cx="200" cy="370" rx="160" ry="72" fill="#0284c7" opacity="0.52" />
+          <polygon points="32,260 66,204 102,260" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+          <polygon points="300,270 342,198 380,270" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+          <circle cx="80" cy="110" r="3" fill="#ffffff" />
+          <circle cx="150" cy="90" r="2.5" fill="#ffffff" />
+          <circle cx="290" cy="115" r="3.5" fill="#ffffff" />
+        </g>
+      )}
+      {isRainforest() && (
+        <g>
+          {/* Waterfall & Hanging Vines */}
+          <rect x="172" y="135" width="56" height="84" rx="14" fill="#38bdf8" opacity="0.65" />
+          <ellipse cx="200" cy="222" rx="68" ry="18" fill="#7dd3fc" opacity="0.55" />
+          <path d="M24 0 Q38 80 18 145" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          <path d="M372 0 Q356 75 376 140" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          {props.scenery === 'rainforest_bamboo' && (
+            <g stroke="#4ade80" stroke-width="7" opacity="0.45">
+              <line x1="36" y1="160" x2="36" y2="500" />
+              <line x1="56" y1="160" x2="56" y2="500" />
+              <line x1="354" y1="160" x2="354" y2="500" />
+            </g>
+          )}
+        </g>
       )}
     </svg>
   );
