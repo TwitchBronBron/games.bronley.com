@@ -1,5 +1,5 @@
 import { For, type JSX } from 'solid-js';
-import type { ZooAnimalId, ZooPropKind, ZooSceneryKind } from '../zooLevels';
+import type { ZooAnimalId, ZooPenSide, ZooPropKind, ZooSceneryKind } from '../zooLevels';
 
 export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JSX.Element {
   const s = () => props.size ?? 72;
@@ -264,23 +264,59 @@ export function ZooPenArt(props: {
   species: ZooAnimalId;
   label: string;
   returnedCount: number;
+  side?: ZooPenSide;
   compact?: boolean;
 }): JSX.Element {
+  const side = (): ZooPenSide => props.side ?? 'back';
   const isIce = () => props.species === 'penguin' || props.species === 'polarbear' || props.species === 'seal';
   const isBird = () => props.species === 'parrot';
+  const isMonkey = () => props.species === 'monkey';
+  const isCaged = () => isBird() || isMonkey();
   const isPool = () => props.species === 'hippo' || props.species === 'flamingo' || props.species === 'elephant';
   const isBamboo = () => props.species === 'panda';
-  const w = () => (props.compact ? 176 : 228);
-  const h = () => (props.compact ? 114 : 142);
+
+  const w = () => (props.compact ? 176 : 210);
+  const h = () => (props.compact ? 114 : 136);
+
+  // Ground perspective trapezoid vertices: [backLeft, backRight, frontRight, frontLeft]
+  const pts = () => {
+    if (side() === 'left') {
+      return { bl: [0, 44], br: [152, 32], fr: [194, 110], fl: [0, 120] } as const;
+    }
+    if (side() === 'right') {
+      return { bl: [58, 32], br: [210, 44], fr: [210, 120], fl: [16, 110] } as const;
+    }
+    return { bl: [22, 32], br: [188, 32], fr: [204, 108], fl: [6, 108] } as const;
+  };
+
+  const groundPoints = () => {
+    const p = pts();
+    return `${p.bl[0]},${p.bl[1]} ${p.br[0]},${p.br[1]} ${p.fr[0]},${p.fr[1]} ${p.fl[0]},${p.fl[1]}`;
+  };
+
+  const groundFill = () =>
+    isIce() ? '#e0f2fe' : isBamboo() ? '#bbf7d0' : isCaged() ? '#a7f3d0' : isPool() ? '#fde68a' : '#fef3c7';
+  const fenceStroke = () =>
+    isIce() ? '#0284c7' : isCaged() ? '#334155' : isBamboo() ? '#15803d' : '#78350f';
+  const railStroke = () =>
+    isIce() ? '#38bdf8' : isCaged() ? '#475569' : isBamboo() ? '#16a34a' : '#92400e';
+
+  const center = () => {
+    const p = pts();
+    return {
+      cx: (p.bl[0] + p.br[0] + p.fr[0] + p.fl[0]) / 4,
+      cy: (p.bl[1] + p.br[1] + p.fr[1] + p.fl[1]) / 4,
+    };
+  };
 
   const insideAnimals = () => (
     <For each={Array.from({ length: props.returnedCount }, (_, i) => i)}>
       {(idx) => {
         const count = () => Math.max(1, props.returnedCount);
-        const spacing = () => (count() <= 2 ? 26 : 18);
-        const startX = () => 65 - ((count() - 1) * spacing()) / 2;
+        const spacing = () => (count() <= 2 ? 30 : 22);
+        const startX = () => center().cx - ((count() - 1) * spacing()) / 2;
         const ax = () => startX() + idx * spacing() - 18;
-        const ay = () => (isBird() ? 30 : 38) + (idx % 2) * 3;
+        const ay = () => (isBird() ? 38 : 44) + (idx % 2) * 4;
         return (
           <g transform={`translate(${ax()}, ${ay()}) scale(0.46)`}>
             <ZooAnimalArt species={props.species} size={80} />
@@ -290,88 +326,187 @@ export function ZooPenArt(props: {
     </For>
   );
 
+  // Helper for linear interpolation along fence edges
+  const lerp = (a: readonly [number, number], b: readonly [number, number], t: number): [number, number] => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+  ];
+
+  const signPos = () => {
+    if (side() === 'left') return { x: 112, y: 92 };
+    if (side() === 'right') return { x: 12, y: 92 };
+    return { x: 14, y: 90 };
+  };
+
+  const shortLabel = () => {
+    const parts = props.label.split(' ');
+    return parts.length > 1 ? parts[0] : props.label;
+  };
+
   return (
     <div class="zoo-pen-box">
-      <svg viewBox="0 0 130 96" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
-        {isBird() ? (
-          <g>
-            {/* Domed Aviary Birdcage */}
-            <path d="M16 86 L16 40 Q65 4 114 40 L114 86 Z" fill="#bae6fd" stroke="#78350f" stroke-width="4" />
-            <line x1="24" y1="58" x2="106" y2="58" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
-            {insideAnimals()}
-            <line x1="40" y1="26" x2="40" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
-            <line x1="65" y1="18" x2="65" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
-            <line x1="90" y1="26" x2="90" y2="86" stroke="#92400e" stroke-width="2.5" opacity="0.65" />
+      <svg viewBox="0 0 210 136" width={w()} height={h()} style={{ display: 'block', overflow: 'visible' }}>
+        {/* Ground shadow under enclosure */}
+        <polygon points={groundPoints()} fill="#0f172a" opacity="0.16" transform="translate(0, 5)" />
+
+        {/* Enclosure floor */}
+        <polygon
+          points={groundPoints()}
+          fill={groundFill()}
+          stroke={fenceStroke()}
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+
+        {/* Interior habitat details */}
+        {(isPool() || isIce()) && (
+          <ellipse
+            cx={center().cx}
+            cy={center().cy + 6}
+            rx="46"
+            ry="18"
+            fill={isIce() ? '#38bdf8' : '#0ea5e9'}
+            opacity="0.78"
+          />
+        )}
+        {isIce() && (
+          <polygon
+            points={`${center().cx - 42},${center().cy - 4} ${center().cx - 24},${center().cy - 26} ${center().cx - 6},${center().cy - 4}`}
+            fill="#ffffff"
+            stroke="#7dd3fc"
+            stroke-width="2"
+          />
+        )}
+        {isBamboo() && (
+          <g stroke="#22c55e" stroke-width="5.5" stroke-linecap="round" opacity="0.85">
+            <line x1={center().cx - 38} y1="22" x2={center().cx - 38} y2={center().cy + 4} />
+            <line x1={center().cx + 38} y1="22" x2={center().cx + 38} y2={center().cy + 4} />
           </g>
-        ) : isIce() ? (
+        )}
+        {isCaged() && (
           <g>
-            {/* Arctic Iceberg & Pool Pen */}
-            <rect x="8" y="20" width="114" height="66" rx="18" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
-            <ellipse cx="65" cy="60" rx="44" ry="18" fill="#38bdf8" />
-            <polygon points="18,36 36,12 54,36" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
-            {insideAnimals()}
+            {/* Back cage wall & roof frame */}
+            <polygon
+              points={`${pts().bl[0]},${pts().bl[1]} ${pts().bl[0]},${pts().bl[1] - 28} ${pts().br[0]},${pts().br[1] - 28} ${pts().br[0]},${pts().br[1]}`}
+              fill={isBird() ? '#bae6fd' : '#bbf7d0'}
+              opacity="0.55"
+              stroke={fenceStroke()}
+              stroke-width="2.5"
+            />
+            {/* Climbing branch / perch */}
+            <path
+              d={`M${center().cx - 44} ${center().cy - 2} Q${center().cx} ${center().cy - 16} ${center().cx + 44} ${center().cy - 4}`}
+              fill="none"
+              stroke="#78350f"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
           </g>
-        ) : isPool() ? (
-          <g>
-            {/* Waterhole / Lagoon Pen */}
-            <rect x="8" y="20" width="114" height="66" rx="16" fill="#fef3c7" stroke="#92400e" stroke-width="4" />
-            <ellipse cx="65" cy="58" rx="44" ry="20" fill="#0ea5e9" opacity="0.75" />
-            {insideAnimals()}
-            <line x1="8" y1="74" x2="122" y2="74" stroke="#78350f" stroke-width="5" />
+        )}
+
+        {/* Back fence rails */}
+        {!isCaged() && (
+          <g stroke={railStroke()} stroke-width="3.5" stroke-linecap="round">
+            <line x1={pts().bl[0]} y1={pts().bl[1] - 11} x2={pts().br[0]} y2={pts().br[1] - 11} />
+            <line x1={pts().bl[0]} y1={pts().bl[1] - 5} x2={pts().br[0]} y2={pts().br[1] - 5} />
+            {[0.15, 0.4, 0.65, 0.9].map((t) => {
+              const [px, py] = lerp(pts().bl, pts().br, t);
+              return <line x1={px} y1={py - 15} x2={px} y2={py} stroke={fenceStroke()} stroke-width="4" />;
+            })}
           </g>
-        ) : isBamboo() ? (
+        )}
+
+        {/* Returned animals standing inside the enclosure */}
+        {insideAnimals()}
+
+        {/* Front & Side Fence / Cage Bars (drawn in front of animals) */}
+        {isCaged() ? (
           <g>
-            {/* Bamboo Grove Panda Pen */}
-            <rect x="8" y="20" width="114" height="66" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="4" />
-            <line x1="26" y1="16" x2="26" y2="84" stroke="#22c55e" stroke-width="7" />
-            <line x1="104" y1="16" x2="104" y2="84" stroke="#22c55e" stroke-width="7" />
-            {insideAnimals()}
-            <line x1="8" y1="72" x2="122" y2="72" stroke="#78350f" stroke-width="4.5" />
-          </g>
-        ) : props.species === 'monkey' ? (
-          <g>
-            {/* Monkey Jungle Cage with vertical bars & branch inside */}
-            <path d="M12 86 L12 30 Q65 8 118 30 L118 86 Z" fill="#bbf7d0" stroke="#334155" stroke-width="4" stroke-linejoin="round" />
-            <path d="M18 54 Q65 40 112 52" fill="none" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
-            <circle cx="96" cy="40" r="12" fill="#22c55e" />
-            <circle cx="34" cy="36" r="10" fill="#16a34a" />
-            {insideAnimals()}
-            <line x1="30" y1="24" x2="30" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
-            <line x1="53" y1="20" x2="53" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
-            <line x1="77" y1="20" x2="77" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
-            <line x1="100" y1="24" x2="100" y2="86" stroke="#475569" stroke-width="3.5" opacity="0.78" />
-            <line x1="10" y1="86" x2="120" y2="86" stroke="#334155" stroke-width="5" stroke-linecap="round" />
+            {/* Side wall bars */}
+            {side() !== 'right' && (
+              <g>
+                <polygon
+                  points={`${pts().br[0]},${pts().br[1]} ${pts().br[0]},${pts().br[1] - 28} ${pts().fr[0]},${pts().fr[1] - 32} ${pts().fr[0]},${pts().fr[1]}`}
+                  fill="none"
+                  stroke={fenceStroke()}
+                  stroke-width="3"
+                />
+                {[0.33, 0.66].map((t) => {
+                  const [bx, by] = lerp(pts().br, pts().fr, t);
+                  return <line x1={bx} y1={by - 30} x2={bx} y2={by} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
+                })}
+              </g>
+            )}
+            {side() !== 'left' && (
+              <g>
+                <polygon
+                  points={`${pts().bl[0]},${pts().bl[1]} ${pts().bl[0]},${pts().bl[1] - 28} ${pts().fl[0]},${pts().fl[1] - 32} ${pts().fl[0]},${pts().fl[1]}`}
+                  fill="none"
+                  stroke={fenceStroke()}
+                  stroke-width="3"
+                />
+                {[0.33, 0.66].map((t) => {
+                  const [bx, by] = lerp(pts().bl, pts().fl, t);
+                  return <line x1={bx} y1={by - 30} x2={bx} y2={by} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
+                })}
+              </g>
+            )}
+            {/* Front cage bars + top roof beam */}
+            {[0.14, 0.3, 0.46, 0.62, 0.78, 0.92].map((t) => {
+              const [fx, fy] = lerp(pts().fl, pts().fr, t);
+              return <line x1={fx} y1={fy - 32} x2={fx} y2={fy} stroke={railStroke()} stroke-width="2.8" opacity="0.85" />;
+            })}
+            <line x1={pts().fl[0]} y1={pts().fl[1] - 32} x2={pts().fr[0]} y2={pts().fr[1] - 32} stroke={fenceStroke()} stroke-width="4" stroke-linecap="round" />
+            <line x1={pts().fl[0]} y1={pts().fl[1]} x2={pts().fr[0]} y2={pts().fr[1]} stroke={fenceStroke()} stroke-width="4" stroke-linecap="round" />
           </g>
         ) : (
           <g>
-            {/* Wooden / Savanna Fence Pen */}
-            <rect
-              x="8"
-              y="22"
-              width="114"
-              height="64"
-              rx="14"
-              fill="#fef3c7"
-              stroke="#78350f"
-              stroke-width="4"
-            />
-            {insideAnimals()}
-            <line x1="8" y1="72" x2="122" y2="72" stroke="#92400e" stroke-width="5" />
-            <line x1="28" y1="60" x2="28" y2="86" stroke="#78350f" stroke-width="5" />
-            <line x1="65" y1="60" x2="65" y2="86" stroke="#78350f" stroke-width="5" />
-            <line x1="102" y1="60" x2="102" y2="86" stroke="#78350f" stroke-width="5" />
+            {/* Side fence rails */}
+            {side() !== 'right' && (
+              <g>
+                <line x1={pts().br[0]} y1={pts().br[1] - 11} x2={pts().fr[0]} y2={pts().fr[1] - 13} stroke={railStroke()} stroke-width="3.5" />
+                <line x1={pts().br[0]} y1={pts().br[1] - 5} x2={pts().fr[0]} y2={pts().fr[1] - 6} stroke={railStroke()} stroke-width="3.5" />
+              </g>
+            )}
+            {side() !== 'left' && (
+              <g>
+                <line x1={pts().bl[0]} y1={pts().bl[1] - 11} x2={pts().fl[0]} y2={pts().fl[1] - 13} stroke={railStroke()} stroke-width="3.5" />
+                <line x1={pts().bl[0]} y1={pts().bl[1] - 5} x2={pts().fl[0]} y2={pts().fl[1] - 6} stroke={railStroke()} stroke-width="3.5" />
+              </g>
+            )}
+            {/* Front fence rails & posts */}
+            <line x1={pts().fl[0]} y1={pts().fl[1] - 13} x2={pts().fr[0]} y2={pts().fr[1] - 13} stroke={railStroke()} stroke-width="4" stroke-linecap="round" />
+            <line x1={pts().fl[0]} y1={pts().fl[1] - 6} x2={pts().fr[0]} y2={pts().fr[1] - 6} stroke={railStroke()} stroke-width="4" stroke-linecap="round" />
+            {[0.1, 0.3, 0.5, 0.7, 0.9].map((t) => {
+              const [fx, fy] = lerp(pts().fl, pts().fr, t);
+              return <line x1={fx} y1={fy - 18} x2={fx} y2={fy + 2} stroke={fenceStroke()} stroke-width="4.5" stroke-linecap="round" />;
+            })}
           </g>
         )}
-      </svg>
 
-      {/* Mini sign showing the matching animal */}
-      <div class="zoo-pen-sign">
-        <ZooAnimalArt species={props.species} size={28} />
-        <span>{props.label}</span>
-        {props.returnedCount > 0 && (
-          <span class="zoo-pen-count">✓{props.returnedCount}</span>
-        )}
-      </div>
+        {/* Grounded wooden zoo signpost */}
+        <g transform={`translate(${signPos().x}, ${signPos().y})`}>
+          <ellipse cx="42" cy="39" rx="22" ry="4" fill="#0f172a" opacity="0.24" />
+          <rect x="24" y="22" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="54" y="22" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="0" y="0" width="84" height="26" rx="6" fill="#fef3c7" stroke="#78350f" stroke-width="2.6" />
+          <g transform="translate(4, 2) scale(0.28)">
+            <ZooAnimalArt species={props.species} size={80} />
+          </g>
+          <text
+            x="52"
+            y="16.5"
+            text-anchor="middle"
+            font-size="10.5"
+            font-weight="900"
+            fill="#451a03"
+            font-family="system-ui, -apple-system, sans-serif"
+          >
+            {shortLabel()}
+            {props.returnedCount > 0 ? ` ✓${props.returnedCount}` : ''}
+          </text>
+        </g>
+      </svg>
     </div>
   );
 }
@@ -546,105 +681,106 @@ export function ZooSceneryArt(props: { scenery: ZooSceneryKind }): JSX.Element {
       </defs>
 
       {/* Sky */}
-      <rect width="400" height="190" fill={`url(#sky-${props.scenery})`} />
+      <rect width="400" height="140" fill={`url(#sky-${props.scenery})`} />
 
       {/* Sun & Fluffy Clouds */}
       <circle
-        cx={props.scenery === 'city_plaza' ? 325 : 72}
-        cy="56"
-        r="28"
+        cx={props.scenery === 'city_plaza' ? 335 : 68}
+        cy="42"
+        r="22"
         fill={isArctic() ? '#ffffff' : '#fde047'}
         opacity="0.9"
       />
       <g fill="#ffffff" opacity="0.82">
-        <ellipse cx="180" cy="48" rx="34" ry="14" />
-        <ellipse cx="204" cy="44" rx="22" ry="12" />
-        <ellipse cx="305" cy="72" rx="28" ry="11" />
+        <ellipse cx="176" cy="36" rx="30" ry="12" />
+        <ellipse cx="198" cy="33" rx="20" ry="10" />
+        <ellipse cx="305" cy="54" rx="25" ry="10" />
       </g>
 
       {/* Distant Mountains / Peaks / Treeline */}
       {isArctic() ? (
         <g>
-          <polygon points="0,185 75,86 160,185" fill="#bae6fd" />
-          <polygon points="110,185 215,72 325,185" fill="#e0f2fe" />
-          <polygon points="260,185 350,95 420,185" fill="#bae6fd" />
-          <polygon points="215,72 190,104 240,104" fill="#ffffff" />
+          <polygon points="0,136 75,62 160,136" fill="#bae6fd" />
+          <polygon points="110,136 215,52 325,136" fill="#e0f2fe" />
+          <polygon points="260,136 350,68 420,136" fill="#bae6fd" />
+          <polygon points="215,52 194,78 236,78" fill="#ffffff" />
         </g>
       ) : isSafari() ? (
         <g>
           {/* Distant plateau & acacia silhouettes */}
-          <path d="M0 178 L40 132 L130 132 L165 178 Z" fill="#b45309" opacity="0.55" />
-          <path d="M235 178 L275 124 L375 124 L405 178 Z" fill="#92400e" opacity="0.5" />
-          <rect x="330" y="138" width="8" height="38" fill="#78350f" />
-          <ellipse cx="334" cy="136" rx="32" ry="9" fill="#4d7c0f" />
+          <path d="M0 132 L40 94 L130 94 L165 132 Z" fill="#b45309" opacity="0.55" />
+          <path d="M235 132 L275 88 L375 88 L405 132 Z" fill="#92400e" opacity="0.5" />
+          <rect x="330" y="98" width="8" height="34" fill="#78350f" />
+          <ellipse cx="334" cy="96" rx="32" ry="8" fill="#4d7c0f" />
         </g>
       ) : (
         <g>
-          <path d="M0 180 Q75 120 155 162 T310 148 T400 165 L400 195 L0 195 Z" fill="#15803d" opacity="0.65" />
-          <path d="M0 188 Q110 138 220 172 T400 158 L400 198 L0 198 Z" fill="#166534" opacity="0.65" />
+          <path d="M0 132 Q75 86 155 118 T310 108 T400 120 L400 144 L0 144 Z" fill="#15803d" opacity="0.65" />
+          <path d="M0 138 Q110 98 220 124 T400 114 L400 148 L0 148 Z" fill="#166534" opacity="0.65" />
         </g>
       )}
 
       {/* Ground */}
       <rect
-        y="174"
+        y="128"
         width="400"
-        height="326"
+        height="372"
         fill={isArctic() ? '#f0f9ff' : isSafari() ? '#eab308' : isRainforest() ? '#166534' : '#4ade80'}
       />
 
       {/* Scenery-specific details */}
       {props.scenery === 'city_path' && (
         <g>
-          <path d="M90 500 Q175 340 195 174 L245 174 Q255 340 330 500 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4" />
-          <line x1="0" y1="184" x2="400" y2="184" stroke="#78350f" stroke-width="5" />
-          <circle cx="42" cy="158" r="26" fill="#16a34a" />
-          <circle cx="358" cy="154" r="28" fill="#16a34a" />
+          <path d="M88 500 Q175 310 185 128 L225 128 Q245 310 328 500 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4" />
+          <line x1="0" y1="136" x2="400" y2="136" stroke="#78350f" stroke-width="4" />
+          <circle cx="42" cy="116" r="24" fill="#16a34a" />
+          <circle cx="358" cy="114" r="24" fill="#16a34a" />
         </g>
       )}
       {props.scenery === 'city_plaza' && (
         <g>
-          <rect x="28" y="206" width="344" height="278" rx="30" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4" />
-          <circle cx="200" cy="340" r="56" fill="#38bdf8" stroke="#64748b" stroke-width="6" />
-          <circle cx="200" cy="340" r="24" fill="#bae6fd" />
+          {/* Warm cobblestone walkway & central circular plaza */}
+          <path d="M120 500 Q180 320 185 128 L220 128 Q230 320 295 500 Z" fill="#fef3c7" opacity="0.85" />
+          <ellipse cx="200" cy="340" rx="115" ry="62" fill="#fef3c7" stroke="#d97706" stroke-width="3" opacity="0.72" />
+          <ellipse cx="200" cy="340" rx="46" ry="26" fill="#38bdf8" stroke="#64748b" stroke-width="4" opacity="0.8" />
         </g>
       )}
       {(props.scenery === 'city_pond' || props.scenery === 'safari_waterhole') && (
         <g>
-          <ellipse cx="200" cy="365" rx="164" ry="74" fill="#0ea5e9" stroke="#bae6fd" stroke-width="5" opacity="0.78" />
-          <ellipse cx="145" cy="360" rx="16" ry="8" fill="#22c55e" />
-          <ellipse cx="258" cy="382" rx="18" ry="9" fill="#22c55e" />
+          <ellipse cx="200" cy="355" rx="138" ry="60" fill="#0ea5e9" stroke="#bae6fd" stroke-width="4" opacity="0.72" />
+          <ellipse cx="152" cy="348" rx="14" ry="7" fill="#22c55e" />
+          <ellipse cx="252" cy="368" rx="16" ry="8" fill="#22c55e" />
         </g>
       )}
       {props.scenery === 'safari_savanna' && (
         <g>
-          <path d="M80 500 Q165 340 185 174 L235 174 Q245 340 315 500 Z" fill="#fed7aa" opacity="0.7" />
-          <ellipse cx="56" cy="240" rx="34" ry="18" fill="#b45309" opacity="0.55" />
-          <ellipse cx="348" cy="275" rx="38" ry="20" fill="#92400e" opacity="0.45" />
+          <path d="M84 500 Q165 310 185 128 L230 128 Q245 310 315 500 Z" fill="#fed7aa" opacity="0.7" />
+          <ellipse cx="56" cy="240" rx="34" ry="18" fill="#b45309" opacity="0.5" />
+          <ellipse cx="348" cy="275" rx="38" ry="20" fill="#92400e" opacity="0.4" />
         </g>
       )}
       {(props.scenery === 'arctic_glacier' || props.scenery === 'arctic_village') && (
         <g>
-          <ellipse cx="200" cy="370" rx="160" ry="72" fill="#0284c7" opacity="0.52" />
+          <ellipse cx="200" cy="355" rx="135" ry="58" fill="#0284c7" opacity="0.48" />
           <polygon points="32,260 66,204 102,260" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
           <polygon points="300,270 342,198 380,270" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
-          <circle cx="80" cy="110" r="3" fill="#ffffff" />
-          <circle cx="150" cy="90" r="2.5" fill="#ffffff" />
-          <circle cx="290" cy="115" r="3.5" fill="#ffffff" />
+          <circle cx="80" cy="74" r="3" fill="#ffffff" />
+          <circle cx="150" cy="58" r="2.5" fill="#ffffff" />
+          <circle cx="290" cy="82" r="3.5" fill="#ffffff" />
         </g>
       )}
       {isRainforest() && (
         <g>
           {/* Waterfall & Hanging Vines */}
-          <rect x="172" y="135" width="56" height="84" rx="14" fill="#38bdf8" opacity="0.65" />
-          <ellipse cx="200" cy="222" rx="68" ry="18" fill="#7dd3fc" opacity="0.55" />
-          <path d="M24 0 Q38 80 18 145" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
-          <path d="M372 0 Q356 75 376 140" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          <rect x="174" y="96" width="52" height="66" rx="12" fill="#38bdf8" opacity="0.65" />
+          <ellipse cx="200" cy="166" rx="64" ry="16" fill="#7dd3fc" opacity="0.55" />
+          <path d="M24 0 Q38 64 18 115" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          <path d="M372 0 Q356 60 376 112" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
           {props.scenery === 'rainforest_bamboo' && (
             <g stroke="#4ade80" stroke-width="7" opacity="0.45">
-              <line x1="36" y1="160" x2="36" y2="500" />
-              <line x1="56" y1="160" x2="56" y2="500" />
-              <line x1="354" y1="160" x2="354" y2="500" />
+              <line x1="36" y1="120" x2="36" y2="500" />
+              <line x1="56" y1="120" x2="56" y2="500" />
+              <line x1="354" y1="120" x2="354" y2="500" />
             </g>
           )}
         </g>

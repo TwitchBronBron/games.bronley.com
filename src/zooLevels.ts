@@ -46,12 +46,14 @@ export type ZooPropKind =
   | 'fern'
   | 'signpost';
 
+export type ZooPenSide = 'back' | 'left' | 'right';
+
 export interface ZooPenSpec {
   species: ZooAnimalId;
   label: string;
+  side: ZooPenSide;
   x: number;
   y: number;
-  angleDeg?: number;
 }
 
 export interface ZooHiddenAnimal {
@@ -155,16 +157,16 @@ export const ZOO_WORLDS: ZooWorld[] = [
   },
 ];
 
-// Clean non-overlapping hiding spots in the lower/middle park area (y: 52..85)
+// Non-overlapping hiding spots in the foreground/midground park (y: 56..86)
 const HIDING_SPOTS: Array<{ x: number; y: number; peek: 'top' | 'left' | 'right' }> = [
-  { x: 18, y: 54, peek: 'right' },
-  { x: 50, y: 52, peek: 'top' },
-  { x: 82, y: 54, peek: 'left' },
-  { x: 22, y: 71, peek: 'top' },
-  { x: 52, y: 69, peek: 'left' },
-  { x: 80, y: 71, peek: 'right' },
-  { x: 34, y: 84, peek: 'top' },
-  { x: 68, y: 84, peek: 'top' },
+  { x: 24, y: 63, peek: 'right' },
+  { x: 52, y: 58, peek: 'top' },
+  { x: 78, y: 63, peek: 'left' },
+  { x: 20, y: 78, peek: 'top' },
+  { x: 50, y: 76, peek: 'left' },
+  { x: 80, y: 78, peek: 'right' },
+  { x: 35, y: 86, peek: 'top' },
+  { x: 66, y: 86, peek: 'top' },
 ];
 
 interface ZooTemplate {
@@ -242,24 +244,18 @@ const WORLD_DECOR_PALETTES: Record<number, ZooPropKind[]> = {
 };
 
 const DECOR_SPOTS: Array<{ x: number; y: number; size: number }> = [
-  { x: 7, y: 42, size: 78 },
-  { x: 93, y: 42, size: 80 },
-  { x: 34, y: 44, size: 68 },
-  { x: 66, y: 44, size: 68 },
-  { x: 8, y: 60, size: 74 },
-  { x: 92, y: 60, size: 76 },
-  { x: 36, y: 59, size: 64 },
-  { x: 64, y: 59, size: 66 },
-  { x: 9, y: 77, size: 76 },
-  { x: 91, y: 77, size: 78 },
-  { x: 38, y: 75, size: 66 },
-  { x: 62, y: 75, size: 66 },
-  { x: 14, y: 90, size: 74 },
-  { x: 48, y: 90, size: 70 },
-  { x: 86, y: 90, size: 74 },
-  { x: 26, y: 49, size: 58 },
-  { x: 74, y: 49, size: 58 },
-  { x: 24, y: 86, size: 62 },
+  { x: 7, y: 68, size: 68 },
+  { x: 93, y: 68, size: 68 },
+  { x: 8, y: 86, size: 70 },
+  { x: 92, y: 86, size: 70 },
+  { x: 36, y: 50, size: 60 },
+  { x: 64, y: 50, size: 60 },
+  { x: 37, y: 68, size: 58 },
+  { x: 64, y: 68, size: 58 },
+  { x: 18, y: 92, size: 64 },
+  { x: 48, y: 92, size: 62 },
+  { x: 82, y: 92, size: 64 },
+  { x: 50, y: 40, size: 56 },
 ];
 
 function buildZooLevels(): ZooLevel[] {
@@ -274,45 +270,24 @@ function buildZooLevels(): ZooLevel[] {
       const penCount = tpl.speciesList.length;
 
       const pens: ZooPenSpec[] = tpl.speciesList.map((species, pIdx) => {
-        let x = 50;
-        let y = 24;
-        let angleDeg = 0;
-
-        if (perspective === 'top') {
-          x = penCount === 1 ? 50 : penCount === 2 ? (pIdx === 0 ? 27 : 73) : pIdx === 0 ? 19 : pIdx === 1 ? 50 : 81;
-          y = 24;
-        } else if (perspective === 'sides') {
-          if (penCount === 1) {
-            x = 25;
-            y = 32;
-            angleDeg = -7;
-          } else if (penCount === 2) {
-            x = pIdx === 0 ? 21 : 79;
-            y = 33;
-            angleDeg = pIdx === 0 ? -8 : 8;
-          } else {
-            x = pIdx === 0 ? 19 : pIdx === 1 ? 81 : 50;
-            y = pIdx === 2 ? 19 : 36;
-            angleDeg = pIdx === 0 ? -8 : pIdx === 1 ? 8 : 0;
+        if (penCount === 1) {
+          if (perspective === 'left_side') {
+            return { species, label: ZOO_PEN_NAMES[species], side: 'left', x: 22, y: 38 };
           }
-        } else if (perspective === 'right_side') {
-          x = penCount === 1 ? 76 : 78;
-          y = penCount === 1 ? 30 : penCount === 2 ? (pIdx === 0 ? 22 : 48) : 18 + pIdx * 20;
-          angleDeg = 7;
-        } else {
-          // left_side
-          x = penCount === 1 ? 24 : 22;
-          y = penCount === 1 ? 30 : penCount === 2 ? (pIdx === 0 ? 22 : 48) : 18 + pIdx * 20;
-          angleDeg = -7;
+          if (perspective === 'right_side') {
+            return { species, label: ZOO_PEN_NAMES[species], side: 'right', x: 78, y: 38 };
+          }
+          return { species, label: ZOO_PEN_NAMES[species], side: 'back', x: 50, y: 32 };
         }
-
-        return {
-          species,
-          label: ZOO_PEN_NAMES[species],
-          x,
-          y,
-          angleDeg,
-        };
+        if (penCount === 2) {
+          return pIdx === 0
+            ? { species, label: ZOO_PEN_NAMES[species], side: 'left', x: 22, y: 37 }
+            : { species, label: ZOO_PEN_NAMES[species], side: 'right', x: 78, y: 37 };
+        }
+        // 3 pens: left edge, right edge, and back-center grounded on the horizon (zero overlap!)
+        if (pIdx === 0) return { species, label: ZOO_PEN_NAMES[species], side: 'left', x: 21, y: 44 };
+        if (pIdx === 1) return { species, label: ZOO_PEN_NAMES[species], side: 'right', x: 79, y: 44 };
+        return { species, label: ZOO_PEN_NAMES[species], side: 'back', x: 50, y: 30 };
       });
 
       const animals: ZooHiddenAnimal[] = [];
@@ -322,20 +297,12 @@ function buildZooLevels(): ZooLevel[] {
         for (let c = 0; c < count; c++) {
           const spot = HIDING_SPOTS[(spotIdx + idx) % HIDING_SPOTS.length];
           const prop = tpl.props[spotIdx % tpl.props.length];
-          // Shift hiding spots away from side pens when using left_side / right_side perspectives
-          let px = spot.x;
-          let py = spot.y;
-          if (perspective === 'right_side' && px > 54 && py < 66) {
-            px = Math.max(16, px - 36);
-          } else if (perspective === 'left_side' && px < 46 && py < 66) {
-            px = Math.min(84, px + 36);
-          }
           animals.push({
             uid: `zoo-${id}-${spotIdx}`,
             species,
             prop,
-            propX: px,
-            propY: py,
+            propX: spot.x,
+            propY: spot.y,
             peekDir: spot.peek,
           });
           spotIdx++;

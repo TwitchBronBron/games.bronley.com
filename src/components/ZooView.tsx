@@ -236,22 +236,25 @@ export function ZooView(): JSX.Element {
               <div class="pie-feedback-pill">{feedback()}</div>
             </Show>
 
-            {/* Enclosures / Pens (top or angled sides depending on level perspective) */}
+            {/* Grounded perspective enclosures along the horizon & sides */}
             <For each={level().pens}>
               {(pen) => (
                 <div
                   data-zoo-pen={pen.species}
-                  class={`zoo-pen-slot ${hoveredPen() === pen.species ? 'is-hovered' : ''}`}
+                  class={`zoo-pen-slot is-side-${pen.side} ${hoveredPen() === pen.species ? 'is-hovered' : ''}`}
                   style={{
-                    left: `${pen.x}%`,
-                    top: `${pen.y}%`,
-                    transform: `translate(-50%, -50%) rotate(${pen.angleDeg ?? 0}deg)${hoveredPen() === pen.species ? ' scale(1.08)' : ''}`,
+                    ...(pen.side === 'left'
+                      ? { left: '0px', top: `${pen.y}%` }
+                      : pen.side === 'right'
+                        ? { right: '0px', top: `${pen.y}%` }
+                        : { left: `${pen.x}%`, top: `${pen.y}%` }),
                   }}
                 >
                   <ZooPenArt
                     species={pen.species}
                     label={pen.label}
                     returnedCount={returnedCountForSpecies(pen.species)}
+                    side={pen.side}
                     compact={level().pens.length >= 3}
                   />
                 </div>
