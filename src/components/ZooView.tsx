@@ -48,7 +48,6 @@ export function ZooView(): JSX.Element {
   let stageEl: HTMLDivElement | undefined;
   let finishTimer: number | undefined;
   let feedbackTimer: number | undefined;
-  const penEls = new Map<ZooAnimalId, HTMLDivElement>();
 
   function showBriefFeedback(msg: string) {
     setFeedback(msg);
@@ -67,7 +66,6 @@ export function ZooView(): JSX.Element {
     setFeedback(null);
     setHoveredPen(null);
     setActiveDrag(null);
-    penEls.clear();
 
     onCleanup(() => {
       clearTimeout(finishTimer);
@@ -76,13 +74,17 @@ export function ZooView(): JSX.Element {
   });
 
   function findPenAtClient(clientX: number, clientY: number): ZooAnimalId | null {
-    for (const [species, el] of penEls.entries()) {
+    if (!stageEl) return null;
+    const els = stageEl.querySelectorAll<HTMLElement>('[data-zoo-pen]');
+    for (const el of els) {
       const r = el.getBoundingClientRect();
+      const species = el.dataset.zooPen as ZooAnimalId | undefined;
+      if (!species) continue;
       if (
-        clientX >= r.left - 14 &&
-        clientX <= r.right + 14 &&
-        clientY >= r.top - 14 &&
-        clientY <= r.bottom + 14
+        clientX >= r.left - 22 &&
+        clientX <= r.right + 22 &&
+        clientY >= r.top - 22 &&
+        clientY <= r.bottom + 22
       ) {
         return species;
       }
@@ -95,7 +97,9 @@ export function ZooView(): JSX.Element {
       const drag = activeDrag();
       if (!drag || drag.pointerId !== e.pointerId) return;
       setActiveDrag({ ...drag, x: e.clientX, y: e.clientY });
-      setHoveredPen(findPenAtClient(e.clientX, e.clientY - 40));
+      setHoveredPen(
+        findPenAtClient(e.clientX, e.clientY - 40) ?? findPenAtClient(e.clientX, e.clientY)
+      );
     };
 
     const onUp = (e: PointerEvent) => {
@@ -104,7 +108,8 @@ export function ZooView(): JSX.Element {
       setActiveDrag(null);
       setHoveredPen(null);
 
-      const targetSpecies = findPenAtClient(e.clientX, e.clientY - 40);
+      const targetSpecies =
+        findPenAtClient(e.clientX, e.clientY - 40) ?? findPenAtClient(e.clientX, e.clientY);
       if (!targetSpecies) return;
 
       if (targetSpecies === drag.species) {
@@ -235,7 +240,7 @@ export function ZooView(): JSX.Element {
             <For each={level().pens}>
               {(pen) => (
                 <div
-                  ref={(el) => penEls.set(pen.species, el)}
+                  data-zoo-pen={pen.species}
                   class={`zoo-pen-slot ${hoveredPen() === pen.species ? 'is-hovered' : ''}`}
                   style={{ left: `${pen.x}%`, top: `${pen.y}%` }}
                 >
