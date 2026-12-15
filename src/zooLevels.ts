@@ -26,15 +26,25 @@ export type ZooSceneryKind =
 
 export type ZooPropKind =
   | 'bush'
+  | 'shrub_flower'
   | 'tree'
+  | 'pine'
+  | 'palm'
   | 'bench'
   | 'rock'
   | 'cart'
+  | 'icecream_stand'
+  | 'trashcan'
+  | 'lamppost'
+  | 'fountain'
+  | 'puddle'
   | 'barrel'
   | 'iceberg'
   | 'snowbank'
+  | 'snowman'
   | 'bamboo_clump'
-  | 'fern';
+  | 'fern'
+  | 'signpost';
 
 export interface ZooPenSpec {
   species: ZooAnimalId;
@@ -60,6 +70,13 @@ export interface ZooWorld {
   gradient: [string, string];
 }
 
+export interface ZooDecorProp {
+  kind: ZooPropKind;
+  x: number;
+  y: number;
+  size?: number;
+}
+
 export interface ZooLevel {
   id: number;
   worldId: number;
@@ -68,6 +85,7 @@ export interface ZooLevel {
   scenery: ZooSceneryKind;
   pens: ZooPenSpec[];
   animals: ZooHiddenAnimal[];
+  decorProps: ZooDecorProp[];
 }
 
 export const ZOO_ANIMAL_LABELS: Record<ZooAnimalId, string> = {
@@ -212,6 +230,34 @@ const WORLD_TEMPLATES: Record<number, ZooTemplate[]> = {
   ],
 };
 
+const WORLD_DECOR_PALETTES: Record<number, ZooPropKind[]> = {
+  1: ['tree', 'shrub_flower', 'bush', 'trashcan', 'cart', 'icecream_stand', 'bench', 'lamppost', 'puddle', 'fountain', 'signpost', 'rock'],
+  2: ['palm', 'tree', 'rock', 'bush', 'puddle', 'barrel', 'cart', 'trashcan', 'signpost', 'shrub_flower', 'bench'],
+  3: ['pine', 'iceberg', 'snowbank', 'snowman', 'puddle', 'rock', 'barrel', 'lamppost', 'signpost', 'bench'],
+  4: ['bamboo_clump', 'fern', 'palm', 'tree', 'shrub_flower', 'puddle', 'rock', 'barrel', 'signpost', 'trashcan', 'bench'],
+};
+
+const DECOR_SPOTS: Array<{ x: number; y: number; size: number }> = [
+  { x: 7, y: 42, size: 78 },
+  { x: 93, y: 42, size: 80 },
+  { x: 34, y: 44, size: 68 },
+  { x: 66, y: 44, size: 68 },
+  { x: 8, y: 60, size: 74 },
+  { x: 92, y: 60, size: 76 },
+  { x: 36, y: 59, size: 64 },
+  { x: 64, y: 59, size: 66 },
+  { x: 9, y: 77, size: 76 },
+  { x: 91, y: 77, size: 78 },
+  { x: 38, y: 75, size: 66 },
+  { x: 62, y: 75, size: 66 },
+  { x: 14, y: 90, size: 74 },
+  { x: 48, y: 90, size: 70 },
+  { x: 86, y: 90, size: 74 },
+  { x: 26, y: 49, size: 58 },
+  { x: 74, y: 49, size: 58 },
+  { x: 24, y: 86, size: 62 },
+];
+
 function buildZooLevels(): ZooLevel[] {
   const levels: ZooLevel[] = [];
   let id = 1;
@@ -260,6 +306,14 @@ function buildZooLevels(): ZooLevel[] {
         }
       });
 
+      const palette = WORLD_DECOR_PALETTES[world.id] ?? WORLD_DECOR_PALETTES[1];
+      const decorProps: ZooDecorProp[] = DECOR_SPOTS.map((spot, dIdx) => ({
+        kind: palette[(dIdx + idx * 3) % palette.length],
+        x: Math.max(5, Math.min(95, spot.x + (((dIdx + idx) % 3) - 1) * 2)),
+        y: Math.max(40, Math.min(92, spot.y + (((dIdx + world.id) % 3) - 1) * 2)),
+        size: spot.size,
+      }));
+
       levels.push({
         id: id++,
         worldId: world.id,
@@ -268,6 +322,7 @@ function buildZooLevels(): ZooLevel[] {
         scenery: tpl.scenery,
         pens,
         animals,
+        decorProps,
       });
     });
   }

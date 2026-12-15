@@ -254,6 +254,19 @@ export function ZooView(): JSX.Element {
               )}
             </For>
 
+            {/* Rich park obstructions (trees, shrubs, stands, trash cans, water, etc.) */}
+            <For each={level().decorProps}>
+              {(dp) => (
+                <div
+                  class="zoo-decor-prop"
+                  style={{ left: `${dp.x}%`, top: `${dp.y}%` }}
+                  aria-hidden="true"
+                >
+                  <ZooPropArt kind={dp.kind} size={dp.size ?? 72} />
+                </div>
+              )}
+            </For>
+
             {/* Hiding props & peeking escaped animals */}
             <For each={level().animals}>
               {(anim) => {

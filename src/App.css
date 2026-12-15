@@ -4145,6 +4145,14 @@ body,
   z-index: 5;
 }
 
+.zoo-decor-prop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.28));
+}
+
 .zoo-prop-cover {
   position: relative;
   z-index: 2;

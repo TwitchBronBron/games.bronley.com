@@ -53,12 +53,38 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'lion' && (
         <g>
-          <ellipse cx="40" cy="56" rx="18" ry="17" fill="#f59e0b" stroke="#78350f" stroke-width="2.5" />
-          <circle cx="40" cy="30" r="22" fill="#b45309" stroke="#78350f" stroke-width="2.5" stroke-dasharray="10 4" />
-          <circle cx="40" cy="30" r="15" fill="#fbbf24" stroke="#78350f" stroke-width="2.2" />
-          <circle cx="34" cy="27" r="2.8" fill="#0f172a" />
-          <circle cx="46" cy="27" r="2.8" fill="#0f172a" />
-          <polygon points="36,33 44,33 40,37" fill="#78350f" />
+          {/* Long swishing tail with fluffy dark tuft */}
+          <path d="M56 58 Q72 52 70 36" fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round" />
+          <ellipse cx="70" cy="34" rx="5.5" ry="4.5" fill="#92400e" stroke="#451a03" stroke-width="1.8" />
+          {/* Golden body & front paws */}
+          <ellipse cx="40" cy="56" rx="17" ry="16" fill="#f59e0b" stroke="#78350f" stroke-width="2.4" />
+          <ellipse cx="30" cy="70" rx="6.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="2" />
+          <ellipse cx="50" cy="70" rx="6.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="2" />
+          {/* Sculpted fluffy lion mane */}
+          <g fill="#b45309" stroke="#78350f" stroke-width="2">
+            <circle cx="40" cy="12" r="8" />
+            <circle cx="53" cy="17" r="8" />
+            <circle cx="59" cy="29" r="8" />
+            <circle cx="54" cy="41" r="8" />
+            <circle cx="40" cy="45" r="8" />
+            <circle cx="26" cy="41" r="8" />
+            <circle cx="21" cy="29" r="8" />
+            <circle cx="27" cy="17" r="8" />
+          </g>
+          <circle cx="40" cy="29" r="18" fill="#b45309" />
+          {/* Round lion ears */}
+          <circle cx="25" cy="16" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
+          <circle cx="55" cy="16" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
+          {/* Lion face, white muzzle & whiskers */}
+          <circle cx="40" cy="30" r="14" fill="#fbbf24" stroke="#78350f" stroke-width="2.2" />
+          <ellipse cx="36" cy="35" rx="5.5" ry="4.5" fill="#fef3c7" />
+          <ellipse cx="44" cy="35" rx="5.5" ry="4.5" fill="#fef3c7" />
+          <circle cx="34" cy="26" r="2.8" fill="#0f172a" />
+          <circle cx="46" cy="26" r="2.8" fill="#0f172a" />
+          <circle cx="35" cy="25" r="1" fill="#ffffff" />
+          <circle cx="47" cy="25" r="1" fill="#ffffff" />
+          <polygon points="36,31 44,31 40,35.5" fill="#78350f" />
+          <path d="M24 33 L32 34 M24 37 L32 36 M56 33 L48 34 M56 37 L48 36" stroke="#78350f" stroke-width="1.5" stroke-linecap="round" />
         </g>
       )}
       {props.species === 'elephant' && (
@@ -370,6 +396,85 @@ export function ZooPropArt(props: { kind: ZooPropKind; size?: number }): JSX.Ele
           <rect x="24" y="14" width="12" height="58" rx="4" fill="#22c55e" stroke="#14532d" stroke-width="2.5" />
           <rect x="42" y="10" width="12" height="62" rx="4" fill="#4ade80" stroke="#14532d" stroke-width="2.5" />
           <rect x="60" y="18" width="12" height="54" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2.5" />
+        </g>
+      )}
+      {props.kind === 'shrub_flower' && (
+        <g>
+          <circle cx="30" cy="50" r="18" fill="#16a34a" stroke="#14532d" stroke-width="2.8" />
+          <circle cx="66" cy="50" r="18" fill="#16a34a" stroke="#14532d" stroke-width="2.8" />
+          <circle cx="48" cy="38" r="22" fill="#22c55e" stroke="#14532d" stroke-width="2.8" />
+          <circle cx="34" cy="40" r="5" fill="#f472b6" />
+          <circle cx="52" cy="28" r="5" fill="#facc15" />
+          <circle cx="62" cy="46" r="5" fill="#fb7185" />
+        </g>
+      )}
+      {props.kind === 'pine' && (
+        <g>
+          <rect x="42" y="54" width="12" height="20" fill="#78350f" stroke="#451a03" stroke-width="2" />
+          <polygon points="48,10 20,44 76,44" fill="#15803d" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round" />
+          <polygon points="48,26 16,60 80,60" fill="#16a34a" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round" />
+          <polygon points="48,10 38,22 58,22" fill="#ffffff" />
+        </g>
+      )}
+      {props.kind === 'palm' && (
+        <g>
+          <path d="M46 74 Q42 48 50 24" fill="none" stroke="#92400e" stroke-width="10" stroke-linecap="round" />
+          <path d="M50 24 Q26 14 14 28 M50 24 Q28 28 20 42 M50 24 Q74 14 86 28 M50 24 Q72 28 80 42" fill="none" stroke="#16a34a" stroke-width="8" stroke-linecap="round" />
+          <circle cx="46" cy="28" r="4" fill="#78350f" />
+          <circle cx="54" cy="28" r="4" fill="#78350f" />
+        </g>
+      )}
+      {props.kind === 'icecream_stand' && (
+        <g>
+          <rect x="20" y="34" width="56" height="36" rx="4" fill="#fbcfe8" stroke="#9d174d" stroke-width="2.5" />
+          <path d="M14 34 L22 14 L74 14 L82 34 Z" fill="#ec4899" stroke="#831843" stroke-width="2.5" />
+          <line x1="34" y1="14" x2="30" y2="34" stroke="#ffffff" stroke-width="6" />
+          <line x1="56" y1="14" x2="54" y2="34" stroke="#ffffff" stroke-width="6" />
+          <circle cx="48" cy="52" r="8" fill="#fef08a" stroke="#ca8a04" stroke-width="2" />
+        </g>
+      )}
+      {props.kind === 'trashcan' && (
+        <g>
+          <rect x="30" y="24" width="36" height="46" rx="6" fill="#64748b" stroke="#1e293b" stroke-width="2.6" />
+          <rect x="26" y="18" width="44" height="9" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="2.4" />
+          <line x1="40" y1="32" x2="40" y2="62" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+          <line x1="48" y1="32" x2="48" y2="62" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+          <line x1="56" y1="32" x2="56" y2="62" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+        </g>
+      )}
+      {props.kind === 'lamppost' && (
+        <g>
+          <rect x="44" y="22" width="8" height="52" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" />
+          <circle cx="48" cy="18" r="11" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5" />
+          <ellipse cx="48" cy="74" rx="14" ry="4" fill="#1e293b" />
+        </g>
+      )}
+      {props.kind === 'fountain' && (
+        <g>
+          <ellipse cx="48" cy="58" rx="34" ry="14" fill="#38bdf8" stroke="#64748b" stroke-width="4" />
+          <rect x="42" y="34" width="12" height="24" fill="#94a3b8" stroke="#475569" stroke-width="2" />
+          <ellipse cx="48" cy="34" rx="18" ry="6" fill="#cbd5e1" stroke="#475569" stroke-width="2.5" />
+          <path d="M48 32 Q36 14 28 36 M48 32 Q60 14 68 36" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" />
+        </g>
+      )}
+      {props.kind === 'puddle' && (
+        <g>
+          <ellipse cx="48" cy="58" rx="34" ry="13" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5" opacity="0.82" />
+          <ellipse cx="42" cy="55" rx="14" ry="5" fill="#bae6fd" opacity="0.7" />
+        </g>
+      )}
+      {props.kind === 'snowman' && (
+        <g>
+          <circle cx="48" cy="58" r="16" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
+          <circle cx="48" cy="36" r="12" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
+          <rect x="38" y="20" width="20" height="7" rx="2" fill="#1e293b" />
+          <polygon points="48,36 58,39 48,41" fill="#f97316" />
+        </g>
+      )}
+      {props.kind === 'signpost' && (
+        <g>
+          <rect x="44" y="24" width="8" height="48" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2" />
+          <polygon points="20,24 68,24 78,32 68,40 20,40" fill="#fde047" stroke="#854d0e" stroke-width="2.4" stroke-linejoin="round" />
         </g>
       )}
     </svg>
