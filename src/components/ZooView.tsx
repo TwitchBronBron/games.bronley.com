@@ -274,19 +274,26 @@ export function ZooView(): JSX.Element {
               )}
             </For>
 
-            {/* Hiding props & peeking escaped animals (hide deeper as levels progress) */}
+            {/* Hiding props & peeking escaped animals (hide deeper as levels & worlds progress) */}
             <For each={level().animals}>
-              {(anim) => {
+              {(anim, idx) => {
                 const isReturned = () => returnedUids().includes(anim.uid);
                 const isDragging = () => activeDrag()?.uid === anim.uid;
-                const hideTier = () =>
-                  level().levelInWorld <= 3 ? 'easy' : level().levelInWorld <= 7 ? 'medium' : 'hard';
+                const hideTier = () => {
+                  const score = level().levelInWorld + (level().worldId - 1) * 3;
+                  return score <= 3 ? 'easy' : score <= 8 ? 'medium' : 'hard';
+                };
+                const animalSize = () =>
+                  hideTier() === 'hard' ? 62 : hideTier() === 'medium' ? 68 : 74;
+                const propSize = () =>
+                  hideTier() === 'hard' ? 108 : hideTier() === 'medium' ? 102 : 96;
                 return (
                   <div class="zoo-hide-spot" style={{ left: `${anim.propX}%`, top: `${anim.propY}%` }}>
                     <Show when={!isReturned() && !isDragging()}>
                       <button
                         type="button"
                         class={`zoo-peeking-animal is-${anim.peekDir} is-hide-${hideTier()}`}
+                        style={{ 'animation-delay': `${((idx() * 1.15) % 4.5).toFixed(2)}s` }}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           sfx.pop();
@@ -300,11 +307,11 @@ export function ZooView(): JSX.Element {
                         }}
                         aria-label={`Catch ${ZOO_ANIMAL_LABELS[anim.species]}`}
                       >
-                        <ZooAnimalArt species={anim.species} size={74} />
+                        <ZooAnimalArt species={anim.species} size={animalSize()} />
                       </button>
                     </Show>
                     <div class="zoo-prop-cover" aria-hidden="true">
-                      <ZooPropArt kind={anim.prop} size={96} />
+                      <ZooPropArt kind={anim.prop} size={propSize()} />
                     </div>
                   </div>
                 );

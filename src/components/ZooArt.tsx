@@ -197,13 +197,29 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'polarbear' && (
         <g>
-          <ellipse cx="40" cy="56" rx="20" ry="18" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" />
-          <circle cx="26" cy="18" r="6" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
-          <circle cx="54" cy="18" r="6" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
-          <circle cx="40" cy="32" r="17" fill="#ffffff" stroke="#64748b" stroke-width="2.5" />
-          <circle cx="34" cy="29" r="2.8" fill="#0f172a" />
-          <circle cx="46" cy="29" r="2.8" fill="#0f172a" />
-          <ellipse cx="40" cy="36" rx="5" ry="3.5" fill="#0f172a" />
+          {/* Short fluffy bear tail */}
+          <circle cx="15" cy="45" r="5" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          {/* 4 thick bear legs & paws */}
+          <rect x="19" y="54" width="10" height="19" rx="4.5" fill="#e2e8f0" stroke="#64748b" stroke-width="2.2" />
+          <rect x="30" y="55" width="10" height="19" rx="4.5" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          <rect x="44" y="54" width="10" height="19" rx="4.5" fill="#e2e8f0" stroke="#64748b" stroke-width="2.2" />
+          <rect x="52" y="55" width="10" height="19" rx="4.5" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          {/* Broad bear body & shoulder */}
+          <ellipse cx="38" cy="47" rx="23" ry="16" fill="#ffffff" stroke="#64748b" stroke-width="2.4" />
+          <path d="M22 54 Q38 61 54 54" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+          {/* Small rounded bear ears */}
+          <circle cx="48" cy="18" r="5" fill="#ffffff" stroke="#64748b" stroke-width="2.2" />
+          <circle cx="48" cy="18" r="2.3" fill="#cbd5e1" />
+          <circle cx="60" cy="18" r="5" fill="#ffffff" stroke="#64748b" stroke-width="2.2" />
+          <circle cx="60" cy="18" r="2.3" fill="#cbd5e1" />
+          {/* Bear head & forward bear snout */}
+          <ellipse cx="55" cy="29" rx="13" ry="11.5" fill="#ffffff" stroke="#64748b" stroke-width="2.4" />
+          <ellipse cx="66" cy="32" rx="9" ry="6.2" fill="#f8fafc" stroke="#64748b" stroke-width="2.2" />
+          {/* Bear nose, mouth, and eye */}
+          <ellipse cx="72" cy="30" rx="3.4" ry="2.5" fill="#0f172a" />
+          <path d="M67 35 Q70 37 73 35" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="57" cy="25" r="2.5" fill="#0f172a" />
+          <circle cx="57.7" cy="24.3" r="0.8" fill="#ffffff" />
         </g>
       )}
       {props.species === 'seal' && (

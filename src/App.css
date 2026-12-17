@@ -2896,6 +2896,7 @@ body,
   gap: 8px;
   cursor: pointer;
   text-align: center;
+  touch-action: manipulation;
   transition: transform 0.12s ease;
 }
 
@@ -4171,82 +4172,82 @@ body,
 }
 
 .zoo-peeking-animal.is-top {
-  transform: translate(-50%, -82%);
-  animation: zoo-peek-top 2.2s ease-in-out infinite;
+  transform: translate(-50%, -74%);
+  animation: zoo-peek-top 3.8s ease-in-out infinite;
 }
 
 .zoo-peeking-animal.is-left {
-  transform: translate(-92%, -55%) rotate(-12deg);
-  animation: zoo-peek-left 2.4s ease-in-out infinite;
+  transform: translate(-84%, -55%) rotate(-9deg);
+  animation: zoo-peek-left 4.1s ease-in-out infinite;
 }
 
 .zoo-peeking-animal.is-right {
-  transform: translate(-8%, -55%) rotate(12deg);
-  animation: zoo-peek-right 2.4s ease-in-out infinite;
+  transform: translate(-16%, -55%) rotate(9deg);
+  animation: zoo-peek-right 4.1s ease-in-out infinite;
 }
 
 .zoo-peeking-animal.is-top.is-hide-medium {
-  animation: zoo-peek-top-med 2.6s ease-in-out infinite;
+  animation: zoo-peek-top-med 5.4s ease-in-out infinite;
 }
 .zoo-peeking-animal.is-top.is-hide-hard {
-  animation: zoo-peek-top-hard 3.1s ease-in-out infinite;
+  animation: zoo-peek-top-hard 7.2s ease-in-out infinite;
 }
 .zoo-peeking-animal.is-left.is-hide-medium {
-  animation: zoo-peek-left-med 2.6s ease-in-out infinite;
+  animation: zoo-peek-left-med 5.6s ease-in-out infinite;
 }
 .zoo-peeking-animal.is-left.is-hide-hard {
-  animation: zoo-peek-left-hard 3.1s ease-in-out infinite;
+  animation: zoo-peek-left-hard 7.4s ease-in-out infinite;
 }
 .zoo-peeking-animal.is-right.is-hide-medium {
-  animation: zoo-peek-right-med 2.6s ease-in-out infinite;
+  animation: zoo-peek-right-med 5.6s ease-in-out infinite;
 }
 .zoo-peeking-animal.is-right.is-hide-hard {
-  animation: zoo-peek-right-hard 3.1s ease-in-out infinite;
+  animation: zoo-peek-right-hard 7.4s ease-in-out infinite;
 }
 
 @keyframes zoo-peek-top-med {
-  0%, 100% { transform: translate(-50%, -68%) scale(0.92); }
-  50% { transform: translate(-50%, -84%) scale(0.92); }
+  0%, 30%, 70%, 100% { transform: translate(-50%, -56%) scale(0.84); }
+  50% { transform: translate(-50%, -70%) scale(0.86); }
 }
 
 @keyframes zoo-peek-top-hard {
-  0%, 100% { transform: translate(-50%, -56%) scale(0.82); }
-  50% { transform: translate(-50%, -72%) scale(0.84); }
+  0%, 36%, 64%, 100% { transform: translate(-50%, -44%) scale(0.76); }
+  50% { transform: translate(-50%, -58%) scale(0.78); }
 }
 
 @keyframes zoo-peek-left-med {
-  0%, 100% { transform: translate(-76%, -55%) rotate(-8deg) scale(0.92); }
-  50% { transform: translate(-88%, -55%) rotate(-14deg) scale(0.92); }
+  0%, 30%, 70%, 100% { transform: translate(-68%, -55%) rotate(-6deg) scale(0.84); }
+  50% { transform: translate(-80%, -55%) rotate(-9deg) scale(0.86); }
 }
 
 @keyframes zoo-peek-left-hard {
-  0%, 100% { transform: translate(-64%, -55%) rotate(-6deg) scale(0.82); }
-  50% { transform: translate(-76%, -55%) rotate(-10deg) scale(0.84); }
+  0%, 36%, 64%, 100% { transform: translate(-54%, -55%) rotate(-4deg) scale(0.76); }
+  50% { transform: translate(-66%, -55%) rotate(-7deg) scale(0.78); }
 }
 
 @keyframes zoo-peek-right-med {
-  0%, 100% { transform: translate(-24%, -55%) rotate(8deg) scale(0.92); }
-  50% { transform: translate(-12%, -55%) rotate(14deg) scale(0.92); }
+  0%, 30%, 70%, 100% { transform: translate(-32%, -55%) rotate(6deg) scale(0.84); }
+  50% { transform: translate(-20%, -55%) rotate(9deg) scale(0.86); }
 }
 
 @keyframes zoo-peek-right-hard {
-  0%, 100% { transform: translate(-36%, -55%) rotate(6deg) scale(0.82); }
-  50% { transform: translate(-24%, -55%) rotate(10deg) scale(0.84); }
+  0%, 36%, 64%, 100% { transform: translate(-46%, -55%) rotate(4deg) scale(0.76); }
+  50% { transform: translate(-34%, -55%) rotate(7deg) scale(0.78); }
 }
 
 @keyframes zoo-peek-top {
-  0%, 100% { transform: translate(-50%, -78%); }
-  50% { transform: translate(-50%, -94%); }
+  0%, 25%, 75%, 100% { transform: translate(-50%, -70%); }
+  50% { transform: translate(-50%, -82%); }
 }
 
 @keyframes zoo-peek-left {
-  0%, 100% { transform: translate(-86%, -55%) rotate(-10deg); }
-  50% { transform: translate(-98%, -55%) rotate(-16deg); }
+  0%, 25%, 75%, 100% { transform: translate(-80%, -55%) rotate(-8deg); }
+  50% { transform: translate(-90%, -55%) rotate(-11deg); }
 }
 
 @keyframes zoo-peek-right {
-  0%, 100% { transform: translate(-14%, -55%) rotate(10deg); }
-  50% { transform: translate(-2%, -55%) rotate(16deg); }
+  0%, 25%, 75%, 100% { transform: translate(-20%, -55%) rotate(8deg); }
+  50% { transform: translate(-10%, -55%) rotate(11deg); }
 }
 
 .fishing-shark-snap {
