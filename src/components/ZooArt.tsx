@@ -349,14 +349,24 @@ export function ZooPenArt(props: {
   ];
 
   const signPos = () => {
-    if (side() === 'left') return { x: 112, y: 92 };
-    if (side() === 'right') return { x: 12, y: 92 };
-    return { x: 14, y: 90 };
+    if (side() === 'left') return { x: 122, y: 70 };
+    if (side() === 'right') return { x: 16, y: 70 };
+    return { x: 10, y: 68 };
   };
 
-  const shortLabel = () => {
-    const parts = props.label.split(' ');
-    return parts.length > 1 ? parts[0] : props.label;
+  const backH = () => (isCaged() ? 42 : 15);
+  const frontH = () => (isCaged() ? 46 : 18);
+
+  const roofPts = () => {
+    const p = pts();
+    const bh = backH();
+    const fh = frontH();
+    return {
+      bl: [p.bl[0], p.bl[1] - bh] as const,
+      br: [p.br[0], p.br[1] - bh] as const,
+      fr: [p.fr[0], p.fr[1] - fh] as const,
+      fl: [p.fl[0], p.fl[1] - fh] as const,
+    };
   };
 
   return (
@@ -401,22 +411,36 @@ export function ZooPenArt(props: {
         )}
         {isCaged() && (
           <g>
-            {/* Back cage wall & roof frame */}
+            {/* Back cage wall with bars */}
             <polygon
-              points={`${pts().bl[0]},${pts().bl[1]} ${pts().bl[0]},${pts().bl[1] - 28} ${pts().br[0]},${pts().br[1] - 28} ${pts().br[0]},${pts().br[1]}`}
+              points={`${pts().bl[0]},${pts().bl[1]} ${roofPts().bl[0]},${roofPts().bl[1]} ${roofPts().br[0]},${roofPts().br[1]} ${pts().br[0]},${pts().br[1]}`}
               fill={isBird() ? '#bae6fd' : '#bbf7d0'}
-              opacity="0.55"
+              opacity="0.45"
               stroke={fenceStroke()}
               stroke-width="2.5"
             />
-            {/* Climbing branch / perch */}
+            {[0.16, 0.33, 0.5, 0.67, 0.84].map((t) => {
+              const [bx, by] = lerp(pts().bl, pts().br, t);
+              const [tx, ty] = lerp(roofPts().bl, roofPts().br, t);
+              return <line x1={bx} y1={by} x2={tx} y2={ty} stroke={railStroke()} stroke-width="2" opacity="0.5" />;
+            })}
+            {/* Climbing branch / perch inside */}
             <path
-              d={`M${center().cx - 44} ${center().cy - 2} Q${center().cx} ${center().cy - 16} ${center().cx + 44} ${center().cy - 4}`}
+              d={`M${center().cx - 46} ${center().cy - 4} Q${center().cx} ${center().cy - 20} ${center().cx + 46} ${center().cy - 6}`}
               fill="none"
               stroke="#78350f"
-              stroke-width="5"
+              stroke-width="5.5"
               stroke-linecap="round"
             />
+            {isMonkey() && (
+              <path
+                d={`M${center().cx - 18} ${roofPts().bl[1] + 4} Q${center().cx - 12} ${center().cy - 18} ${center().cx - 24} ${center().cy - 6}`}
+                fill="none"
+                stroke="#16a34a"
+                stroke-width="3.5"
+                stroke-linecap="round"
+              />
+            )}
           </g>
         )}
 
@@ -435,44 +459,126 @@ export function ZooPenArt(props: {
         {/* Returned animals standing inside the enclosure */}
         {insideAnimals()}
 
-        {/* Front & Side Fence / Cage Bars (drawn in front of animals) */}
+        {/* Front, Side & Enclosed Roof Cage Bars (drawn in front of animals) */}
         {isCaged() ? (
           <g>
             {/* Side wall bars */}
             {side() !== 'right' && (
               <g>
                 <polygon
-                  points={`${pts().br[0]},${pts().br[1]} ${pts().br[0]},${pts().br[1] - 28} ${pts().fr[0]},${pts().fr[1] - 32} ${pts().fr[0]},${pts().fr[1]}`}
+                  points={`${pts().br[0]},${pts().br[1]} ${roofPts().br[0]},${roofPts().br[1]} ${roofPts().fr[0]},${roofPts().fr[1]} ${pts().fr[0]},${pts().fr[1]}`}
                   fill="none"
                   stroke={fenceStroke()}
                   stroke-width="3"
                 />
-                {[0.33, 0.66].map((t) => {
+                {[0.25, 0.5, 0.75].map((t) => {
                   const [bx, by] = lerp(pts().br, pts().fr, t);
-                  return <line x1={bx} y1={by - 30} x2={bx} y2={by} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
+                  const [tx, ty] = lerp(roofPts().br, roofPts().fr, t);
+                  return <line x1={bx} y1={by} x2={tx} y2={ty} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
                 })}
+                <line
+                  x1={pts().br[0]}
+                  y1={pts().br[1] - backH() * 0.5}
+                  x2={pts().fr[0]}
+                  y2={pts().fr[1] - frontH() * 0.5}
+                  stroke={railStroke()}
+                  stroke-width="2"
+                  opacity="0.7"
+                />
               </g>
             )}
             {side() !== 'left' && (
               <g>
                 <polygon
-                  points={`${pts().bl[0]},${pts().bl[1]} ${pts().bl[0]},${pts().bl[1] - 28} ${pts().fl[0]},${pts().fl[1] - 32} ${pts().fl[0]},${pts().fl[1]}`}
+                  points={`${pts().bl[0]},${pts().bl[1]} ${roofPts().bl[0]},${roofPts().bl[1]} ${roofPts().fl[0]},${roofPts().fl[1]} ${pts().fl[0]},${pts().fl[1]}`}
                   fill="none"
                   stroke={fenceStroke()}
                   stroke-width="3"
                 />
-                {[0.33, 0.66].map((t) => {
+                {[0.25, 0.5, 0.75].map((t) => {
                   const [bx, by] = lerp(pts().bl, pts().fl, t);
-                  return <line x1={bx} y1={by - 30} x2={bx} y2={by} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
+                  const [tx, ty] = lerp(roofPts().bl, roofPts().fl, t);
+                  return <line x1={bx} y1={by} x2={tx} y2={ty} stroke={railStroke()} stroke-width="2.5" opacity="0.85" />;
+                })}
+                <line
+                  x1={pts().bl[0]}
+                  y1={pts().bl[1] - backH() * 0.5}
+                  x2={pts().fl[0]}
+                  y2={pts().fl[1] - frontH() * 0.5}
+                  stroke={railStroke()}
+                  stroke-width="2"
+                  opacity="0.7"
+                />
+              </g>
+            )}
+
+            {/* Enclosed Cage Roof / Ceiling (mesh bars or arched aviary dome so animals can't escape!) */}
+            {isBird() ? (
+              <g>
+                <path
+                  d={`M${roofPts().fl[0]} ${roofPts().fl[1]} Q${(roofPts().fl[0] + roofPts().fr[0]) / 2} ${roofPts().fl[1] - 24} ${roofPts().fr[0]} ${roofPts().fr[1]} L${roofPts().br[0]} ${roofPts().br[1]} Q${(roofPts().bl[0] + roofPts().br[0]) / 2} ${roofPts().bl[1] - 20} ${roofPts().bl[0]} ${roofPts().bl[1]} Z`}
+                  fill="#e0f2fe"
+                  opacity="0.28"
+                  stroke={fenceStroke()}
+                  stroke-width="3"
+                  stroke-linejoin="round"
+                />
+                {[0.2, 0.4, 0.6, 0.8].map((t) => {
+                  const [fx, fy] = lerp(roofPts().fl, roofPts().fr, t);
+                  const [bx, by] = lerp(roofPts().bl, roofPts().br, t);
+                  const archLift = Math.sin(t * Math.PI) * 16;
+                  return (
+                    <line
+                      x1={fx}
+                      y1={fy - archLift}
+                      x2={bx}
+                      y2={by - archLift * 0.8}
+                      stroke={railStroke()}
+                      stroke-width="2.2"
+                      opacity="0.8"
+                    />
+                  );
+                })}
+              </g>
+            ) : (
+              <g>
+                <polygon
+                  points={`${roofPts().bl[0]},${roofPts().bl[1]} ${roofPts().br[0]},${roofPts().br[1]} ${roofPts().fr[0]},${roofPts().fr[1]} ${roofPts().fl[0]},${roofPts().fl[1]}`}
+                  fill="#cbd5e1"
+                  opacity="0.22"
+                  stroke={fenceStroke()}
+                  stroke-width="3.5"
+                  stroke-linejoin="round"
+                />
+                {[0.18, 0.36, 0.54, 0.72, 0.88].map((t) => {
+                  const [bx, by] = lerp(roofPts().bl, roofPts().br, t);
+                  const [fx, fy] = lerp(roofPts().fl, roofPts().fr, t);
+                  return <line x1={bx} y1={by} x2={fx} y2={fy} stroke={railStroke()} stroke-width="2.2" opacity="0.8" />;
+                })}
+                {[0.33, 0.66].map((t) => {
+                  const [lx, ly] = lerp(roofPts().bl, roofPts().fl, t);
+                  const [rx, ry] = lerp(roofPts().br, roofPts().fr, t);
+                  return <line x1={lx} y1={ly} x2={rx} y2={ry} stroke={railStroke()} stroke-width="2.2" opacity="0.8" />;
                 })}
               </g>
             )}
-            {/* Front cage bars + top roof beam */}
-            {[0.14, 0.3, 0.46, 0.62, 0.78, 0.92].map((t) => {
+
+            {/* Front cage bars + top/bottom beams */}
+            {[0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92].map((t) => {
               const [fx, fy] = lerp(pts().fl, pts().fr, t);
-              return <line x1={fx} y1={fy - 32} x2={fx} y2={fy} stroke={railStroke()} stroke-width="2.8" opacity="0.85" />;
+              const [tx, ty] = lerp(roofPts().fl, roofPts().fr, t);
+              return <line x1={fx} y1={fy} x2={tx} y2={ty} stroke={railStroke()} stroke-width="2.6" opacity="0.85" />;
             })}
-            <line x1={pts().fl[0]} y1={pts().fl[1] - 32} x2={pts().fr[0]} y2={pts().fr[1] - 32} stroke={fenceStroke()} stroke-width="4" stroke-linecap="round" />
+            <line
+              x1={pts().fl[0]}
+              y1={pts().fl[1] - frontH() * 0.5}
+              x2={pts().fr[0]}
+              y2={pts().fr[1] - frontH() * 0.5}
+              stroke={railStroke()}
+              stroke-width="2"
+              opacity="0.7"
+            />
+            <line x1={roofPts().fl[0]} y1={roofPts().fl[1]} x2={roofPts().fr[0]} y2={roofPts().fr[1]} stroke={fenceStroke()} stroke-width="4" stroke-linecap="round" />
             <line x1={pts().fl[0]} y1={pts().fl[1]} x2={pts().fr[0]} y2={pts().fr[1]} stroke={fenceStroke()} stroke-width="4" stroke-linecap="round" />
           </g>
         ) : (
@@ -500,27 +606,31 @@ export function ZooPenArt(props: {
           </g>
         )}
 
-        {/* Grounded wooden zoo signpost */}
+        {/* Picture-first wooden zoo signpost (big clear animal icon for pre-readers) */}
         <g transform={`translate(${signPos().x}, ${signPos().y})`}>
-          <ellipse cx="42" cy="39" rx="22" ry="4" fill="#0f172a" opacity="0.24" />
-          <rect x="24" y="22" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
-          <rect x="54" y="22" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
-          <rect x="0" y="0" width="84" height="26" rx="6" fill="#fef3c7" stroke="#78350f" stroke-width="2.6" />
-          <g transform="translate(4, 2) scale(0.28)">
+          <ellipse cx="31" cy="63" rx="20" ry="4" fill="#0f172a" opacity="0.26" />
+          <rect x="16" y="46" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="40" y="46" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="0" y="0" width="62" height="50" rx="10" fill="#fef3c7" stroke="#78350f" stroke-width="3" />
+          <g transform="translate(7, 2) scale(0.58)">
             <ZooAnimalArt species={props.species} size={80} />
           </g>
-          <text
-            x="52"
-            y="16.5"
-            text-anchor="middle"
-            font-size="10.5"
-            font-weight="900"
-            fill="#451a03"
-            font-family="system-ui, -apple-system, sans-serif"
-          >
-            {shortLabel()}
-            {props.returnedCount > 0 ? ` ✓${props.returnedCount}` : ''}
-          </text>
+          {props.returnedCount > 0 && (
+            <g transform="translate(52, 6)">
+              <circle cx="0" cy="0" r="9" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
+              <text
+                x="0"
+                y="3.5"
+                text-anchor="middle"
+                font-size="10"
+                font-weight="900"
+                fill="#ffffff"
+                font-family="system-ui, -apple-system, sans-serif"
+              >
+                {props.returnedCount}
+              </text>
+            </g>
+          )}
         </g>
       </svg>
     </div>
