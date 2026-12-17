@@ -349,9 +349,9 @@ export function ZooPenArt(props: {
   ];
 
   const signPos = () => {
-    if (side() === 'left') return { x: 122, y: 70 };
-    if (side() === 'right') return { x: 16, y: 70 };
-    return { x: 10, y: 68 };
+    if (side() === 'left') return { x: 14, y: 70 };
+    if (side() === 'right') return { x: 126, y: 70 };
+    return { x: 70, y: 68 };
   };
 
   const backH = () => (isCaged() ? 42 : 15);
@@ -608,21 +608,21 @@ export function ZooPenArt(props: {
 
         {/* Picture-first wooden zoo signpost (big clear animal icon for pre-readers) */}
         <g transform={`translate(${signPos().x}, ${signPos().y})`}>
-          <ellipse cx="31" cy="63" rx="20" ry="4" fill="#0f172a" opacity="0.26" />
-          <rect x="16" y="46" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
-          <rect x="40" y="46" width="6" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
-          <rect x="0" y="0" width="62" height="50" rx="10" fill="#fef3c7" stroke="#78350f" stroke-width="3" />
-          <g transform="translate(7, 2) scale(0.58)">
+          <ellipse cx="35" cy="70" rx="22" ry="4.5" fill="#0f172a" opacity="0.26" />
+          <rect x="18" y="53" width="6.5" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="45.5" y="53" width="6.5" height="17" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.5" />
+          <rect x="0" y="0" width="70" height="58" rx="12" fill="#fef3c7" stroke="#78350f" stroke-width="3.2" />
+          <g transform="translate(8, 2) scale(0.68)">
             <ZooAnimalArt species={props.species} size={80} />
           </g>
           {props.returnedCount > 0 && (
-            <g transform="translate(52, 6)">
-              <circle cx="0" cy="0" r="9" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
+            <g transform="translate(59, 7)">
+              <circle cx="0" cy="0" r="10" fill="#16a34a" stroke="#ffffff" stroke-width="2.2" />
               <text
                 x="0"
-                y="3.5"
+                y="3.8"
                 text-anchor="middle"
-                font-size="10"
+                font-size="11"
                 font-weight="900"
                 fill="#ffffff"
                 font-family="system-ui, -apple-system, sans-serif"
