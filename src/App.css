@@ -4189,20 +4189,37 @@ body,
 .zoo-peeking-animal.is-top.is-hide-medium {
   animation: zoo-peek-top-med 5.4s ease-in-out infinite;
 }
-.zoo-peeking-animal.is-top.is-hide-hard {
-  animation: zoo-peek-top-hard 7.2s ease-in-out infinite;
+.zoo-peeking-animal.is-top.is-hide-w2 {
+  transform: translate(-50%, -32%);
+  animation: zoo-peek-top-w2 9.5s ease-in-out infinite;
 }
+.zoo-peeking-animal.is-top.is-hide-w3 {
+  transform: translate(-50%, -22%);
+  animation: zoo-peek-top-w3 11.5s ease-in-out infinite;
+}
+
 .zoo-peeking-animal.is-left.is-hide-medium {
   animation: zoo-peek-left-med 5.6s ease-in-out infinite;
 }
-.zoo-peeking-animal.is-left.is-hide-hard {
-  animation: zoo-peek-left-hard 7.4s ease-in-out infinite;
+.zoo-peeking-animal.is-left.is-hide-w2 {
+  transform: translate(-44%, -52%);
+  animation: zoo-peek-left-w2 9.5s ease-in-out infinite;
 }
+.zoo-peeking-animal.is-left.is-hide-w3 {
+  transform: translate(-36%, -52%);
+  animation: zoo-peek-left-w3 11.5s ease-in-out infinite;
+}
+
 .zoo-peeking-animal.is-right.is-hide-medium {
   animation: zoo-peek-right-med 5.6s ease-in-out infinite;
 }
-.zoo-peeking-animal.is-right.is-hide-hard {
-  animation: zoo-peek-right-hard 7.4s ease-in-out infinite;
+.zoo-peeking-animal.is-right.is-hide-w2 {
+  transform: translate(-56%, -52%);
+  animation: zoo-peek-right-w2 9.5s ease-in-out infinite;
+}
+.zoo-peeking-animal.is-right.is-hide-w3 {
+  transform: translate(-64%, -52%);
+  animation: zoo-peek-right-w3 11.5s ease-in-out infinite;
 }
 
 @keyframes zoo-peek-top-med {
@@ -4210,9 +4227,14 @@ body,
   50% { transform: translate(-50%, -70%) scale(0.86); }
 }
 
-@keyframes zoo-peek-top-hard {
-  0%, 36%, 64%, 100% { transform: translate(-50%, -44%) scale(0.76); }
-  50% { transform: translate(-50%, -58%) scale(0.78); }
+@keyframes zoo-peek-top-w2 {
+  0%, 42%, 58%, 100% { transform: translate(-50%, -31%); }
+  50% { transform: translate(-50%, -37%); }
+}
+
+@keyframes zoo-peek-top-w3 {
+  0%, 44%, 56%, 100% { transform: translate(-50%, -21%); }
+  50% { transform: translate(-50%, -26%); }
 }
 
 @keyframes zoo-peek-left-med {
@@ -4220,9 +4242,14 @@ body,
   50% { transform: translate(-80%, -55%) rotate(-9deg) scale(0.86); }
 }
 
-@keyframes zoo-peek-left-hard {
-  0%, 36%, 64%, 100% { transform: translate(-54%, -55%) rotate(-4deg) scale(0.76); }
-  50% { transform: translate(-66%, -55%) rotate(-7deg) scale(0.78); }
+@keyframes zoo-peek-left-w2 {
+  0%, 42%, 58%, 100% { transform: translate(-43%, -52%); }
+  50% { transform: translate(-49%, -52%); }
+}
+
+@keyframes zoo-peek-left-w3 {
+  0%, 44%, 56%, 100% { transform: translate(-35%, -52%); }
+  50% { transform: translate(-40%, -52%); }
 }
 
 @keyframes zoo-peek-right-med {
@@ -4230,9 +4257,14 @@ body,
   50% { transform: translate(-20%, -55%) rotate(9deg) scale(0.86); }
 }
 
-@keyframes zoo-peek-right-hard {
-  0%, 36%, 64%, 100% { transform: translate(-46%, -55%) rotate(4deg) scale(0.76); }
-  50% { transform: translate(-34%, -55%) rotate(7deg) scale(0.78); }
+@keyframes zoo-peek-right-w2 {
+  0%, 42%, 58%, 100% { transform: translate(-57%, -52%); }
+  50% { transform: translate(-51%, -52%); }
+}
+
+@keyframes zoo-peek-right-w3 {
+  0%, 44%, 56%, 100% { transform: translate(-65%, -52%); }
+  50% { transform: translate(-60%, -52%); }
 }
 
 @keyframes zoo-peek-top {

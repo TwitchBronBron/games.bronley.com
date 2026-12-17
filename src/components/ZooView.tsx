@@ -274,26 +274,36 @@ export function ZooView(): JSX.Element {
               )}
             </For>
 
-            {/* Hiding props & peeking escaped animals (hide deeper as levels & worlds progress) */}
+            {/* Hiding props & peeking escaped animals (World 2+ hide much deeper & barely move) */}
             <For each={level().animals}>
               {(anim, idx) => {
                 const isReturned = () => returnedUids().includes(anim.uid);
                 const isDragging = () => activeDrag()?.uid === anim.uid;
                 const hideTier = () => {
-                  const score = level().levelInWorld + (level().worldId - 1) * 3;
-                  return score <= 3 ? 'easy' : score <= 8 ? 'medium' : 'hard';
+                  const w = level().worldId;
+                  if (w >= 3) return 'w3';
+                  if (w === 2) return 'w2';
+                  return level().levelInWorld <= 4 ? 'easy' : 'medium';
                 };
-                const animalSize = () =>
-                  hideTier() === 'hard' ? 62 : hideTier() === 'medium' ? 68 : 74;
-                const propSize = () =>
-                  hideTier() === 'hard' ? 108 : hideTier() === 'medium' ? 102 : 96;
+                const animalSize = () => {
+                  const t = hideTier();
+                  if (t === 'w3') return 58;
+                  if (t === 'w2') return 62;
+                  return t === 'medium' ? 68 : 74;
+                };
+                const propSize = () => {
+                  const t = hideTier();
+                  if (t === 'w3') return 112;
+                  if (t === 'w2') return 106;
+                  return t === 'medium' ? 100 : 96;
+                };
                 return (
                   <div class="zoo-hide-spot" style={{ left: `${anim.propX}%`, top: `${anim.propY}%` }}>
                     <Show when={!isReturned() && !isDragging()}>
                       <button
                         type="button"
                         class={`zoo-peeking-animal is-${anim.peekDir} is-hide-${hideTier()}`}
-                        style={{ 'animation-delay': `${((idx() * 1.15) % 4.5).toFixed(2)}s` }}
+                        style={{ 'animation-delay': `${((idx() * 1.85) % 8.5).toFixed(2)}s` }}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           sfx.pop();
