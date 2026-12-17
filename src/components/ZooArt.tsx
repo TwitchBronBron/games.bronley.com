@@ -329,10 +329,12 @@ export function ZooPenArt(props: {
     <For each={Array.from({ length: props.returnedCount }, (_, i) => i)}>
       {(idx) => {
         const count = () => Math.max(1, props.returnedCount);
-        const spacing = () => (count() <= 2 ? 30 : 22);
-        const startX = () => center().cx - ((count() - 1) * spacing()) / 2;
+        const spacing = () => (count() <= 2 ? 32 : 24);
+        // Shift animals slightly away from the outer sign corner so they are never hidden behind it
+        const xBias = () => (side() === 'left' ? 14 : side() === 'right' ? -14 : 12);
+        const startX = () => center().cx + xBias() - ((count() - 1) * spacing()) / 2;
         const ax = () => startX() + idx * spacing() - 18;
-        const ay = () => (isBird() ? 38 : 44) + (idx % 2) * 4;
+        const ay = () => (isBird() ? 28 : isMonkey() ? 32 : 34) + (idx % 2) * 4;
         return (
           <g transform={`translate(${ax()}, ${ay()}) scale(0.46)`}>
             <ZooAnimalArt species={props.species} size={80} />
@@ -349,9 +351,9 @@ export function ZooPenArt(props: {
   ];
 
   const signPos = () => {
-    if (side() === 'left') return { x: 14, y: 70 };
-    if (side() === 'right') return { x: 126, y: 70 };
-    return { x: 70, y: 68 };
+    if (side() === 'left') return { x: 6, y: 84 };
+    if (side() === 'right') return { x: 134, y: 84 };
+    return { x: 6, y: 82 };
   };
 
   const backH = () => (isCaged() ? 42 : 15);
