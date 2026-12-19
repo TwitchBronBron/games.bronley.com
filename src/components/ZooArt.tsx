@@ -54,37 +54,40 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       {props.species === 'lion' && (
         <g>
           {/* Long swishing tail with fluffy dark tuft */}
-          <path d="M56 58 Q72 52 70 36" fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round" />
-          <ellipse cx="70" cy="34" rx="5.5" ry="4.5" fill="#92400e" stroke="#451a03" stroke-width="1.8" />
-          {/* Golden body & front paws */}
-          <ellipse cx="40" cy="56" rx="17" ry="16" fill="#f59e0b" stroke="#78350f" stroke-width="2.4" />
-          <ellipse cx="30" cy="70" rx="6.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="2" />
-          <ellipse cx="50" cy="70" rx="6.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="2" />
+          <path d="M18 46 Q6 42 8 28" fill="none" stroke="#d97706" stroke-width="4" stroke-linecap="round" />
+          <ellipse cx="8" cy="26" rx="5" ry="4" fill="#92400e" stroke="#451a03" stroke-width="1.8" />
+          {/* 4 Sturdy big-cat legs & paws */}
+          <rect x="19" y="54" width="9" height="19" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2" />
+          <rect x="29" y="56" width="9" height="18" rx="4" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
+          <rect x="43" y="54" width="9" height="19" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2" />
+          <rect x="52" y="56" width="9" height="18" rx="4" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
+          {/* Horizontal golden lion body */}
+          <ellipse cx="38" cy="48" rx="22" ry="14" fill="#f59e0b" stroke="#78350f" stroke-width="2.4" />
           {/* Sculpted fluffy lion mane */}
-          <g fill="#b45309" stroke="#78350f" stroke-width="2">
-            <circle cx="40" cy="12" r="8" />
-            <circle cx="53" cy="17" r="8" />
-            <circle cx="59" cy="29" r="8" />
-            <circle cx="54" cy="41" r="8" />
-            <circle cx="40" cy="45" r="8" />
-            <circle cx="26" cy="41" r="8" />
-            <circle cx="21" cy="29" r="8" />
-            <circle cx="27" cy="17" r="8" />
+          <g fill="#b45309" stroke="#78350f" stroke-width="1.8">
+            <circle cx="56" cy="14" r="6.5" />
+            <circle cx="67" cy="20" r="6.5" />
+            <circle cx="70" cy="31" r="6.5" />
+            <circle cx="65" cy="41" r="6.5" />
+            <circle cx="55" cy="43" r="6.5" />
+            <circle cx="45" cy="40" r="6.5" />
+            <circle cx="42" cy="29" r="6.5" />
+            <circle cx="46" cy="19" r="6.5" />
           </g>
-          <circle cx="40" cy="29" r="18" fill="#b45309" />
+          <circle cx="56" cy="28" r="14" fill="#b45309" />
           {/* Round lion ears */}
-          <circle cx="25" cy="16" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
-          <circle cx="55" cy="16" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2" />
-          {/* Lion face, white muzzle & whiskers */}
-          <circle cx="40" cy="30" r="14" fill="#fbbf24" stroke="#78350f" stroke-width="2.2" />
-          <ellipse cx="36" cy="35" rx="5.5" ry="4.5" fill="#fef3c7" />
-          <ellipse cx="44" cy="35" rx="5.5" ry="4.5" fill="#fef3c7" />
-          <circle cx="34" cy="26" r="2.8" fill="#0f172a" />
-          <circle cx="46" cy="26" r="2.8" fill="#0f172a" />
-          <circle cx="35" cy="25" r="1" fill="#ffffff" />
-          <circle cx="47" cy="25" r="1" fill="#ffffff" />
-          <polygon points="36,31 44,31 40,35.5" fill="#78350f" />
-          <path d="M24 33 L32 34 M24 37 L32 36 M56 33 L48 34 M56 37 L48 36" stroke="#78350f" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="46" cy="16" r="4.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.8" />
+          <circle cx="66" cy="16" r="4.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.8" />
+          {/* Lion face, cream muzzle & whiskers */}
+          <circle cx="56" cy="29" r="12" fill="#fbbf24" stroke="#78350f" stroke-width="2.2" />
+          <ellipse cx="53" cy="33" rx="4.5" ry="3.5" fill="#fef3c7" />
+          <ellipse cx="59" cy="33" rx="4.5" ry="3.5" fill="#fef3c7" />
+          <circle cx="51" cy="25.5" r="2.3" fill="#0f172a" />
+          <circle cx="61" cy="25.5" r="2.3" fill="#0f172a" />
+          <circle cx="51.7" cy="24.8" r="0.8" fill="#ffffff" />
+          <circle cx="61.7" cy="24.8" r="0.8" fill="#ffffff" />
+          <polygon points="53,30 59,30 56,33.5" fill="#78350f" />
+          <path d="M43 32 L49 32.5 M43 35 L49 34.5 M69 32 L63 32.5 M69 35 L63 34.5" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" />
         </g>
       )}
       {props.species === 'elephant' && (
@@ -110,16 +113,19 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'penguin' && (
         <g>
-          <ellipse cx="40" cy="48" rx="19" ry="24" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
-          <ellipse cx="40" cy="51" rx="12" ry="18" fill="#ffffff" />
-          <circle cx="40" cy="24" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+          {/* Side flippers */}
+          <path d="M23 36 Q10 48 16 62 L26 52 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M57 36 Q70 48 64 62 L54 52 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round" />
+          <ellipse cx="40" cy="48" rx="18" ry="23" fill="#1e293b" stroke="#0f172a" stroke-width="2.4" />
+          <ellipse cx="40" cy="51" rx="11.5" ry="17" fill="#ffffff" />
+          <circle cx="40" cy="24" r="13.5" fill="#1e293b" stroke="#0f172a" stroke-width="2.4" />
           <circle cx="35" cy="22" r="3" fill="#ffffff" />
           <circle cx="45" cy="22" r="3" fill="#ffffff" />
           <circle cx="35" cy="22" r="1.5" fill="#0f172a" />
           <circle cx="45" cy="22" r="1.5" fill="#0f172a" />
           <polygon points="35,27 45,27 40,34" fill="#f97316" />
-          <ellipse cx="32" cy="72" rx="7" ry="4" fill="#f97316" />
-          <ellipse cx="48" cy="72" rx="7" ry="4" fill="#f97316" />
+          <ellipse cx="32" cy="72" rx="7" ry="4" fill="#f97316" stroke="#c2410c" stroke-width="1.5" />
+          <ellipse cx="48" cy="72" rx="7" ry="4" fill="#f97316" stroke="#c2410c" stroke-width="1.5" />
         </g>
       )}
       {props.species === 'giraffe' && (
@@ -224,41 +230,77 @@ export function ZooAnimalArt(props: { species: ZooAnimalId; size?: number }): JS
       )}
       {props.species === 'seal' && (
         <g>
-          <ellipse cx="40" cy="56" rx="22" ry="16" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
-          <path d="M18 58 Q8 64 14 70 L26 64 Z" fill="#64748b" stroke="#334155" stroke-width="2" />
-          <path d="M62 58 Q72 64 66 70 L54 64 Z" fill="#64748b" stroke="#334155" stroke-width="2" />
-          <circle cx="40" cy="32" r="15" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
-          <circle cx="34" cy="28" r="3" fill="#0f172a" />
-          <circle cx="46" cy="28" r="3" fill="#0f172a" />
-          <circle cx="40" cy="34" r="3" fill="#0f172a" />
-          <path d="M24 35 L33 35 M47 35 L56 35" stroke="#334155" stroke-width="1.6" />
+          {/* Tail fluke */}
+          <path d="M16 56 L6 48 L9 60 L5 68 L18 64 Z" fill="#64748b" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+          {/* Sleek curved lounging seal body */}
+          <path d="M16 58 Q28 40 48 34 Q62 32 62 46 Q62 64 42 66 Q24 68 16 58 Z" fill="#94a3b8" stroke="#334155" stroke-width="2.4" stroke-linejoin="round" />
+          {/* Soft pale belly */}
+          <path d="M22 60 Q40 65 56 58 Q56 52 40 53 Q26 54 22 60 Z" fill="#cbd5e1" opacity="0.7" />
+          {/* Front flippers */}
+          <path d="M40 56 Q34 68 46 72 Q52 68 49 58 Z" fill="#64748b" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+          <path d="M53 56 Q56 68 65 69 Q67 63 60 56 Z" fill="#64748b" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+          {/* Raised seal head, muzzle & whiskers */}
+          <circle cx="56" cy="30" r="11.5" fill="#94a3b8" stroke="#334155" stroke-width="2.3" />
+          <ellipse cx="64" cy="33" rx="6.5" ry="4.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.8" />
+          <circle cx="67" cy="31" r="2.2" fill="#0f172a" />
+          <circle cx="57" cy="26.5" r="2.5" fill="#0f172a" />
+          <circle cx="57.7" cy="25.8" r="0.8" fill="#ffffff" />
+          <path d="M62 35 L74 34 M62 37 L74 38" stroke="#334155" stroke-width="1.4" stroke-linecap="round" />
         </g>
       )}
       {props.species === 'panda' && (
         <g>
-          <ellipse cx="40" cy="56" rx="19" ry="17" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" />
-          <ellipse cx="40" cy="48" rx="19" ry="6" fill="#0f172a" />
-          <circle cx="24" cy="18" r="7" fill="#0f172a" />
-          <circle cx="56" cy="18" r="7" fill="#0f172a" />
-          <circle cx="40" cy="32" r="16" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" />
-          <ellipse cx="33" cy="30" rx="4.5" ry="5.5" fill="#0f172a" />
-          <ellipse cx="47" cy="30" rx="4.5" ry="5.5" fill="#0f172a" />
-          <circle cx="33" cy="29" r="1.8" fill="#ffffff" />
-          <circle cx="47" cy="29" r="1.8" fill="#ffffff" />
-          <polygon points="37,36 43,36 40,39" fill="#0f172a" />
+          {/* Short black panda tail */}
+          <circle cx="15" cy="48" r="4.5" fill="#0f172a" />
+          {/* 4 thick black panda legs & paws */}
+          <rect x="20" y="54" width="10" height="19" rx="4.5" fill="#0f172a" />
+          <rect x="30" y="55" width="10" height="19" rx="4.5" fill="#1e293b" />
+          <rect x="44" y="54" width="10" height="19" rx="4.5" fill="#0f172a" />
+          <rect x="52" y="55" width="10" height="19" rx="4.5" fill="#1e293b" />
+          {/* White rounded bear body & black shoulder saddle */}
+          <ellipse cx="38" cy="48" rx="22" ry="15" fill="#ffffff" stroke="#0f172a" stroke-width="2.4" />
+          <path d="M40 33 Q51 35 55 52 L42 54 Q39 42 40 33 Z" fill="#0f172a" />
+          {/* Small round black bear ears */}
+          <circle cx="48" cy="18" r="5" fill="#0f172a" />
+          <circle cx="60" cy="18" r="5" fill="#0f172a" />
+          {/* Panda head, eye patches & bear snout */}
+          <ellipse cx="55" cy="29" rx="13" ry="11.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.4" />
+          <ellipse cx="52" cy="27" rx="3.8" ry="4.6" fill="#0f172a" transform="rotate(-12 52 27)" />
+          <ellipse cx="62" cy="27" rx="3.8" ry="4.6" fill="#0f172a" transform="rotate(12 62 27)" />
+          <circle cx="52" cy="26" r="1.4" fill="#ffffff" />
+          <circle cx="62" cy="26" r="1.4" fill="#ffffff" />
+          <ellipse cx="64" cy="33" rx="6.5" ry="4.8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.8" />
+          <ellipse cx="67.5" cy="31.5" rx="2.8" ry="2" fill="#0f172a" />
         </g>
       )}
       {props.species === 'tiger' && (
         <g>
-          <ellipse cx="40" cy="56" rx="18" ry="17" fill="#f97316" stroke="#7c2d12" stroke-width="2.5" />
-          <circle cx="25" cy="19" r="6" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
-          <circle cx="55" cy="19" r="6" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
-          <circle cx="40" cy="31" r="16" fill="#f97316" stroke="#7c2d12" stroke-width="2.5" />
-          <path d="M26 28 L32 30 M54 28 L48 30 M40 16 L40 22" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
-          <circle cx="34" cy="29" r="2.8" fill="#0f172a" />
-          <circle cx="46" cy="29" r="2.8" fill="#0f172a" />
-          <ellipse cx="40" cy="36" rx="7" ry="5" fill="#ffedd5" />
-          <polygon points="37,34 43,34 40,37" fill="#0f172a" />
+          {/* Long striped curved tail */}
+          <path d="M18 46 Q6 42 9 26" fill="none" stroke="#f97316" stroke-width="5" stroke-linecap="round" />
+          <path d="M8 38 L12 37 M8 31 L12 30" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" />
+          {/* 4 Sturdy tiger legs & paws */}
+          <rect x="20" y="54" width="9" height="19" rx="4" fill="#ea580c" stroke="#7c2d12" stroke-width="2" />
+          <rect x="30" y="56" width="9" height="18" rx="4" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          <rect x="44" y="54" width="9" height="19" rx="4" fill="#ea580c" stroke="#7c2d12" stroke-width="2" />
+          <rect x="52" y="56" width="9" height="18" rx="4" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          {/* Horizontal big-cat barrel body & stripes */}
+          <ellipse cx="38" cy="48" rx="22" ry="13.5" fill="#f97316" stroke="#7c2d12" stroke-width="2.4" />
+          <path d="M26 37 L28 50 M34 35 L36 51 M42 36 L43 50 M49 38 L49 50" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+          {/* Round tiger ears */}
+          <circle cx="48" cy="18" r="5" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          <circle cx="62" cy="18" r="5" fill="#f97316" stroke="#7c2d12" stroke-width="2" />
+          <circle cx="48" cy="18" r="2.2" fill="#ffedd5" />
+          <circle cx="62" cy="18" r="2.2" fill="#ffedd5" />
+          {/* Tiger head, forehead stripes & white muzzle */}
+          <ellipse cx="56" cy="29" rx="13" ry="11.5" fill="#f97316" stroke="#7c2d12" stroke-width="2.4" />
+          <path d="M56 18 L56 23 M51 20 L52.5 23.5 M61 20 L59.5 23.5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" />
+          <ellipse cx="57" cy="34" rx="7" ry="4.8" fill="#ffedd5" />
+          <circle cx="51" cy="27" r="2.3" fill="#0f172a" />
+          <circle cx="61" cy="27" r="2.3" fill="#0f172a" />
+          <circle cx="51.7" cy="26.3" r="0.8" fill="#ffffff" />
+          <circle cx="61.7" cy="26.3" r="0.8" fill="#ffffff" />
+          <polygon points="54,32 60,32 57,35.2" fill="#0f172a" />
+          <path d="M44 33 L50 33.5 M64 33.5 L70 33" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round" />
         </g>
       )}
       {props.species === 'flamingo' && (
