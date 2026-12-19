@@ -188,6 +188,7 @@ const [selectedWorldId, setSelectedWorldId] = createSignal<number>(1);
 const [selectedLevelId, setSelectedLevelId] = createSignal<number>(1);
 const [shapeProgress, setShapeProgress] = createSignal<Record<number, LevelProgress>>(loadAllProgress());
 const [shapeReadyOpen, setShapeReadyOpen] = createSignal(false);
+const [shapeAllDone, setShapeAllDone] = createSignal(false);
 const [shapeTimerMs, setShapeTimerMs] = createSignal(0);
 const [shapeTimerRunning, setShapeTimerRunning] = createSignal(false);
 const [shapeLevelResult, setShapeLevelResult] = createSignal<ShapeLevelResult | null>(null);
@@ -446,6 +447,7 @@ export function startShapeLevel(levelId: number, fromPopState = false) {
   setSelectedLevelId(level.id);
   setPauseMenuOpen(false);
   setShapeLevelResult(null);
+  setShapeAllDone(false);
   stopShapeLevelTimer();
   setShapeTimerMs(0);
   finalTimeMs = 0;
@@ -501,6 +503,7 @@ export function stopShapeLevelTimer(): number {
 }
 
 export function completeShapeLevel() {
+  setShapeAllDone(false);
   const elapsed = finalTimeMs > 0 ? finalTimeMs : stopShapeLevelTimer();
   const level = getShapeLevel(selectedLevelId());
   const stars = calculateStarsForTime(level, elapsed);
@@ -1322,6 +1325,8 @@ export {
   selectedLevelId,
   shapeProgress,
   shapeReadyOpen,
+  shapeAllDone,
+  setShapeAllDone,
   shapeTimerMs,
   shapeTimerRunning,
   shapeLevelResult,

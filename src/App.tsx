@@ -45,6 +45,8 @@ import {
   setBubbleSettingsOpen,
   setDevMode,
   setPauseMenuOpen,
+  completeShapeLevel,
+  shapeAllDone,
   shapeLevelResult,
   shapeProgress,
   shapeReadyOpen,
@@ -1582,8 +1584,8 @@ export default function App() {
         })()}
       </Show>
 
-      {/* Optional sticker picker while playing Shapes */}
-      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play' && !shapeReadyOpen() && !shapeLevelResult()}>
+      {/* Optional sticker picker after completing shapes (tap shape to stamp, drag stickers to move!) */}
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play' && shapeAllDone() && !shapeReadyOpen() && !shapeLevelResult()}>
         {(() => {
           const STICKERS = ['⭐', '❤️', '😎', '🌈', '🌸', '🦋', '🎉'];
           const [activeSticker, setActiveSticker] = createSignal(STICKERS[0]);
@@ -1605,6 +1607,13 @@ export default function App() {
                   </button>
                 )}
               </For>
+              <button
+                type="button"
+                class="shape-sticker-done-btn"
+                onClick={() => completeShapeLevel()}
+              >
+                Done! →
+              </button>
             </div>
           );
         })()}
