@@ -87,6 +87,13 @@ interface AmmoPickup {
   emoji: string;
 }
 
+interface DroppedTrap {
+  id: number;
+  x: number;
+  y: number;
+  emoji: string;
+}
+
 const AMMO_EMOJIS = ['🧺', '🧦', '🧼'];
 
 interface HideSpot {
@@ -116,10 +123,11 @@ export function StinkySockView() {
   const [priorStinkItems, setPriorStinkItems] = createSignal<string[]>([]);
   const [roundStinkItems, setRoundStinkItems] = createSignal<string[]>([]);
 
-  // Boss: Attack mode
+  // Boss: Attack mode (run around, scoop up ammo, drop traps in the washer's path!)
   const [attackWashers, setAttackWashers] = createSignal<AttackWasher[]>([]);
-  const [attackAmmo, setAttackAmmo] = createSignal(2);
+  const [attackAmmo, setAttackAmmo] = createSignal(1);
   const [ammoPickups, setAmmoPickups] = createSignal<AmmoPickup[]>([]);
+  const [droppedTraps, setDroppedTraps] = createSignal<DroppedTrap[]>([]);
   // Boss: Hide mode
   const [hideBeamX, setHideBeamX] = createSignal(50);
   const [hideTimeLeft, setHideTimeLeft] = createSignal(9.0);
@@ -190,56 +198,188 @@ export function StinkySockView() {
     SOCK_WORLDS.find((w) => w.id === selectedSockWorldId()) ?? SOCK_WORLDS[0];
 
   let nextAmmoUid = 1;
-  const spawnAmmoPickup = (): AmmoPickup => ({
-    id: nextAmmoUid++,
-    x: 16 + Math.random() * 68,
-    y: 62 + Math.random() * 22,
-    emoji: AMMO_EMOJIS[Math.floor(Math.random() * AMMO_EMOJIS.length)],
-  });
+  const spawnAmmoPickup = (avoid?: { x: number; y: number }): AmmoPickup => {
+    let px = 16 + Math.random() * 68;
+    let py = 24 + Math.random() * 58;
+    if (avoid) {
+      for (let i = 0; i < 6; i++) {
+        if (Math.hypot(px - avoid.x, py - avoid.y) >= 24) break;
+        px = 16 + Math.random() * 68;
+        py = 24 + Math.random() * 58;
+      }
+    }
+    return {
+      id: nextAmmoUid++,
+      x: px,
+      y: py,
+      emoji: AMMO_EMOJIS[Math.floor(Math.random() * AMMO_EMOJIS.length)],
+    };
+  };
 
   const startAttackBoss = () => {
     const lvl = currentLevel();
     const count = lvl.washerCount ?? 1;
-    const hpEach = lvl.worldId === 1 ? 5 : lvl.worldId === 2 ? 6 : 7;
+    const hpEach = lvl.worldId === 1 ? 3 : lvl.worldId === 2 ? 4 : 5;
     const initial: AttackWasher[] = Array.from({ length: count }, (_, i) => ({
       id: i,
       x: count === 1 ? 50 : count === 2 ? (i === 0 ? 28 : 72) : 22 + i * 28,
-      y: 16 + (i % 2) * 8,
+      y: 18 + (i % 2) * 8,
       hp: hpEach,
       maxHp: hpEach,
       hitFlash: false,
     }));
     setAttackWashers(initial);
-    setAttackAmmo(2);
-    setAmmoPickups([spawnAmmoPickup(), spawnAmmoPickup()]);
+    setAttackAmmo(1);
+    setDroppedTraps([]);
+    setCaughtFlash(false);
+    setSockPos({ x: 50, y: 74 });
+    pointerTargetPct = { x: 50, y: 74 };
+    setAmmoPickups([
+      spawnAmmoPickup({ x: 50, y: 74 }),
+      spawnAmmoPickup({ x: 50, y: 20 }),
+    ]);
 
     let last = performance.now();
-    const speed = 7 + lvl.worldId * 2.2; // % down per sec
+    const washerSpeed = (11.5 + lvl.worldId * 1.6) * (count > 1 ? 0.85 : 1);
     const tick = (now: number) => {
       if (sockScreen() !== 'play' || !currentLevel().isBoss || currentLevel().bossMode !== 'attack') {
         return;
       }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      let bumped = false;
-      setAttackWashers((prev) =>
-        prev.map((w) => {
+
+      // Move garment smoothly toward pointer target
+      const sp = sockPos();
+      const target = pointerTargetPct ?? sp;
+      const nx = Math.max(10, Math.min(90, sp.x + (target.x - sp.x) * Math.min(1, dt * 16)));
+      const ny = Math.max(16, Math.min(86, sp.y + (target.y - sp.y) * Math.min(1, dt * 16)));
+      setSockPos({ x: nx, y: ny });
+
+      // Scoop up ammo pickups by running the garment over them
+      if (attackAmmo() < 5) {
+        const pickups = ammoPickups();
+        const hitPickup = pickups.find((p) => Math.hypot(p.x - nx, p.y - ny) < 13);
+        if (hitPickup) {
+          sfx.pop();
+          setAttackAmmo((a) => Math.min(5, a + 1));
+          setAmmoPickups((prev) =>
+            prev.map((p) => (p.id === hitPickup.id ? spawnAmmoPickup({ x: nx, y: ny }) : p))
+          );
+          setFeedbackKind('good');
+          setFeedbackText(`+1 ${hitPickup.emoji}! Drop it in the path!`);
+          if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+          feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
+        }
+      }
+
+      // Move chasing washers & check trap collisions + garment catch
+      let caught = false;
+      let justHitWasherId: number | null = null;
+      let justFizzled = false;
+      let allDefeated = false;
+      const trapsNow = [...droppedTraps()];
+      const triggeredTrapIds = new Set<number>();
+
+      setAttackWashers((prev) => {
+        const next = prev.map((w, idx) => {
           if (w.hp <= 0) return w;
-          let ny = w.y + speed * dt;
-          if (ny >= 78) {
-            bumped = true;
-            ny = 24;
+
+          // Steer toward the garment
+          const dx = nx - w.x;
+          const dy = ny - w.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          let wx = w.x + (dx / dist) * washerSpeed * dt;
+          let wy = w.y + (dy / dist) * washerSpeed * dt;
+
+          // Separate multiple washers so player has room to kite
+          for (let j = 0; j < prev.length; j++) {
+            if (j === idx || prev[j].hp <= 0) continue;
+            const other = prev[j];
+            const ox = w.x - other.x;
+            const oy = w.y - other.y;
+            const od = Math.hypot(ox, oy) || 0.1;
+            if (od < 22) {
+              wx += (ox / od) * 14 * dt;
+              wy += (oy / od) * 14 * dt;
+            }
           }
-          return { ...w, y: ny };
-        })
-      );
-      if (bumped) {
+
+          // Check collision with any dropped trap
+          const hitTrap = trapsNow.find(
+            (t) => !triggeredTrapIds.has(t.id) && Math.hypot(t.x - wx, t.y - wy) < 12.5
+          );
+          if (hitTrap) {
+            triggeredTrapIds.add(hitTrap.id);
+            justHitWasherId = w.id;
+            const nhp = Math.max(0, w.hp - 1);
+            if (nhp === 0) justFizzled = true;
+            // Knock washer back away from the player
+            const kx = wx - nx;
+            const ky = wy - ny;
+            const kd = Math.hypot(kx, ky) || 1;
+            return {
+              ...w,
+              hp: nhp,
+              hitFlash: true,
+              x: Math.max(10, Math.min(90, wx + (kx / kd) * 16)),
+              y: Math.max(14, Math.min(82, wy + (ky / kd) * 16)),
+            };
+          }
+
+          // Check if washer caught the garment
+          if (Math.hypot(nx - wx, ny - wy) < 11.5 && !caughtFlash()) {
+            caught = true;
+            wx = Math.max(10, Math.min(90, w.x - (dx / dist) * 20));
+            wy = Math.max(14, Math.min(84, w.y - (dy / dist) * 20));
+          }
+
+          return {
+            ...w,
+            x: Math.max(9, Math.min(91, wx)),
+            y: Math.max(14, Math.min(84, wy)),
+          };
+        });
+        allDefeated = next.every((w) => w.hp <= 0);
+        return next;
+      });
+
+      if (triggeredTrapIds.size > 0) {
+        setDroppedTraps((prev) => prev.filter((t) => !triggeredTrapIds.has(t.id)));
+        if (justFizzled) sfx.fizzle();
+        else sfx.bonk();
+        setFeedbackKind('good');
+        setFeedbackText(justFizzled ? '⚡ FIZZLED OUT! 💨' : 'BONK! Washer hit trap!');
+        if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => setFeedbackText(null), 800);
+        if (justHitWasherId !== null) {
+          const hitId = justHitWasherId;
+          window.setTimeout(() => {
+            setAttackWashers((prev) => prev.map((w) => (w.id === hitId ? { ...w, hitFlash: false } : w)));
+          }, 220);
+        }
+      }
+
+      if (caught) {
+        sfx.alarm();
         setMisses((m) => m + 1);
+        setCaughtFlash(true);
         setFeedbackKind('bad');
-        setFeedbackText('🧼 Too close! Tap faster!');
+        setFeedbackText('🧼 Almost washed! Keep moving!');
+        if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 1000);
         if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
         feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
       }
+
+      if (allDefeated) {
+        setFeedbackKind('good');
+        setFeedbackText('⚡ NO POWER! BURNT OUT! 💨');
+        winTimer = window.setTimeout(() => {
+          completeSockLevel(misses());
+        }, 950);
+        return;
+      }
+
       bossRaf = requestAnimationFrame(tick);
     };
     bossRaf = requestAnimationFrame(tick);
@@ -517,78 +657,52 @@ export function StinkySockView() {
     }
   });
 
-  const handleCollectAmmo = (pickupId: number) => {
-    if (currentLevel().bossMode !== 'attack') return;
-    sfx.pop();
-    setAttackAmmo((a) => Math.min(4, a + 2));
-    setAmmoPickups((prev) => prev.map((p) => (p.id === pickupId ? spawnAmmoPickup() : p)));
-    setFeedbackKind('good');
-    setFeedbackText('+2 Ammo! 🧺');
-    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 600);
-  };
-
-  const handleMissWasherShot = () => {
-    if (currentLevel().bossMode !== 'attack') return;
-    sfx.yuck();
-    setMisses((m) => m + 1);
-    setAttackWashers((prev) =>
-      prev.map((w) => (w.hp > 0 ? { ...w, y: Math.min(72, w.y + 6) } : w))
-    );
-    setFeedbackKind('bad');
-    setFeedbackText('Missed! Washer surged!');
-    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 650);
-  };
-
-  const handleHitWasher = (id: number) => {
-    if (currentLevel().bossMode !== 'attack') return;
+  const handleDropTrap = () => {
+    if (sockScreen() !== 'play' || currentLevel().bossMode !== 'attack') return;
     if (attackAmmo() <= 0) {
       sfx.yuck();
-      setMisses((m) => m + 1);
-      setAttackWashers((prev) =>
-        prev.map((w) => (w.id === id && w.hp > 0 ? { ...w, y: Math.min(72, w.y + 5) } : w))
-      );
       setFeedbackKind('bad');
-      setFeedbackText('Out of Ammo! Grab 🧺!');
+      setFeedbackText('Run over 🧺 to pick up ammo first!');
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 700);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 800);
       return;
     }
-
+    const sp = sockPos();
+    sfx.pop();
     setAttackAmmo((a) => Math.max(0, a - 1));
-    sfx.bonk();
-    let allDefeated = false;
-    let justFizzled = false;
-    setAttackWashers((prev) => {
-      const next = prev.map((w) => {
-        if (w.id !== id || w.hp <= 0) return w;
-        const nhp = w.hp - 1;
-        if (nhp === 0) justFizzled = true;
-        return { ...w, hp: nhp, y: Math.max(14, w.y - 6), hitFlash: true };
-      });
-      allDefeated = next.every((w) => w.hp <= 0);
-      return next;
-    });
-    if (justFizzled) {
-      sfx.fizzle();
-    }
+    setDroppedTraps((prev) => [
+      ...prev.slice(-4),
+      {
+        id: nextAmmoUid++,
+        x: sp.x,
+        y: sp.y,
+        emoji: AMMO_EMOJIS[nextAmmoUid % AMMO_EMOJIS.length],
+      },
+    ]);
     setFeedbackKind('good');
-    setFeedbackText(justFizzled ? '⚡ FIZZLED OUT! 💨' : 'BONK! 🧺');
+    setFeedbackText('Trap dropped! Lure the washer in!');
     if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 650);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 700);
+  };
 
-    window.setTimeout(() => {
-      setAttackWashers((prev) => prev.map((w) => (w.id === id ? { ...w, hitFlash: false } : w)));
-    }, 150);
+  createEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && sockScreen() === 'play' && currentLevel().bossMode === 'attack') {
+        e.preventDefault();
+        handleDropTrap();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    onCleanup(() => window.removeEventListener('keydown', onKeyDown));
+  });
 
-    if (allDefeated) {
-      if (bossRaf !== undefined) cancelAnimationFrame(bossRaf);
-      setFeedbackText('⚡ NO POWER! BURNT OUT! 💨');
-      winTimer = window.setTimeout(() => {
-        completeSockLevel(misses());
-      }, 950);
-    }
+  const handleTapWasherHint = () => {
+    if (currentLevel().bossMode !== 'attack') return;
+    sfx.yuck();
+    setFeedbackKind('bad');
+    setFeedbackText('Can’t tap it! Drop 🧺 in its path!');
+    if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
   };
 
   const isNearSock = (clientX: number, clientY: number) => {
@@ -701,7 +815,12 @@ export function StinkySockView() {
   };
 
   const handlePointerMove = (e: PointerEvent) => {
-    if (currentLevel().isBoss && (currentLevel().bossMode === 'run' || currentLevel().bossMode === 'hide')) {
+    if (
+      currentLevel().isBoss &&
+      (currentLevel().bossMode === 'run' ||
+        currentLevel().bossMode === 'hide' ||
+        currentLevel().bossMode === 'attack')
+    ) {
       updateArenaPointer(e.clientX, e.clientY);
       return;
     }
@@ -980,20 +1099,26 @@ export function StinkySockView() {
                   </>
                 }
               >
-                {/* BOSS MODE 1: ATTACK THE WASHERS */}
+                {/* BOSS MODE 1: MOVE, COLLECT AMMO & DROP TRAPS IN THE WASHER'S PATH */}
                 <Show when={lvl().bossMode === 'attack'}>
                   <div class="sock-chase-wrap">
                     <div class="feed-thought-bubble" aria-live="polite">
                       <span class="feed-thought-name">
-                        🧺 Ammo: {attackAmmo()} · Grab ammo & throw at the Washer!
+                        {attackAmmo() === 0
+                          ? '🏃 Run over 🧺 to grab ammo!'
+                          : `🧺 Carrying ${attackAmmo()} · Lure the washer into your trap!`}
                       </span>
                     </div>
                     <div
+                      ref={arenaRef}
                       class="sock-chase-arena"
                       onPointerDown={(e) => {
-                        if (e.target === e.currentTarget) {
-                          e.preventDefault();
-                          handleMissWasherShot();
+                        e.preventDefault();
+                        updateArenaPointer(e.clientX, e.clientY);
+                      }}
+                      onPointerMove={(e) => {
+                        if (e.buttons > 0 || e.pointerType === 'touch') {
+                          updateArenaPointer(e.clientX, e.clientY);
                         }
                       }}
                     >
@@ -1002,6 +1127,35 @@ export function StinkySockView() {
                           {feedbackText()}
                         </div>
                       </Show>
+
+                      {/* Collectible floor ammo (run your garment over it!) */}
+                      <For each={ammoPickups()}>
+                        {(p) => (
+                          <div
+                            class="sock-ammo-pickup is-floor"
+                            style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                            aria-hidden="true"
+                          >
+                            {p.emoji}
+                          </div>
+                        )}
+                      </For>
+
+                      {/* Dropped traps waiting in the washer's path */}
+                      <For each={droppedTraps()}>
+                        {(t) => (
+                          <div
+                            class="sock-dropped-trap"
+                            style={{ left: `${t.x}%`, top: `${t.y}%` }}
+                            aria-hidden="true"
+                          >
+                            <span class="sock-trap-ring" />
+                            <span class="sock-trap-emoji">{t.emoji}</span>
+                          </div>
+                        )}
+                      </For>
+
+                      {/* Chasing washer(s) — tap shows hint, can't spam-tap to kill! */}
                       <For each={attackWashers()}>
                         {(w) => (
                           <button
@@ -1014,7 +1168,7 @@ export function StinkySockView() {
                             onPointerDown={(e) => {
                               e.stopPropagation();
                               e.preventDefault();
-                              handleHitWasher(w.id);
+                              handleTapWasherHint();
                             }}
                           >
                             <Show
@@ -1035,37 +1189,51 @@ export function StinkySockView() {
                             <WashingMachineArt
                               tier={lvl().washerTier}
                               spinning={!w.hitFlash && w.hp > 0}
-                              size={108}
+                              size={104}
                             />
                           </button>
                         )}
                       </For>
-                      <For each={ammoPickups()}>
-                        {(p) => (
-                          <button
-                            type="button"
-                            class="sock-ammo-pickup"
-                            style={{ left: `${p.x}%`, top: `${p.y}%` }}
-                            onPointerDown={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              handleCollectAmmo(p.id);
-                            }}
-                            aria-label="Collect Ammo"
-                          >
-                            {p.emoji}
-                          </button>
-                        )}
-                      </For>
-                      <div class="sock-defend-garment">
+
+                      {/* Player's movable stinky garment with carried ammo badge */}
+                      <button
+                        type="button"
+                        class={`sock-chase-actor sock-attack-garment ${caughtFlash() ? 'is-caught' : ''}`}
+                        style={{
+                          left: `${sockPos().x}%`,
+                          top: `${sockPos().y}%`,
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          handleDropTrap();
+                        }}
+                        aria-label="Drop Trap"
+                      >
+                        <Show when={attackAmmo() > 0}>
+                          <div class="sock-carried-ammo" aria-hidden="true">
+                            {'🧺'.repeat(Math.min(attackAmmo(), 5))}
+                          </div>
+                        </Show>
                         <StinkyClothingArt
                           kind={lvl().clothingKind}
                           stinkLevel={1}
                           stinkItems={priorStinkItems()}
                           size={96}
                         />
-                      </div>
+                      </button>
                     </div>
+
+                    <button
+                      type="button"
+                      class={`sock-trap-btn ${attackAmmo() > 0 ? 'is-ready' : 'is-empty'}`}
+                      disabled={attackAmmo() <= 0}
+                      onClick={handleDropTrap}
+                    >
+                      {attackAmmo() > 0
+                        ? `🧺 DROP TRAP (${attackAmmo()})`
+                        : '🏃 Run over 🧺 to collect!'}
+                    </button>
                   </div>
                 </Show>
 
