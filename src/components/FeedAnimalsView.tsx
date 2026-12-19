@@ -82,7 +82,7 @@ export function FeedAnimalsView() {
   const [activeDrags, setActiveDrags] = createSignal<DragState[]>([]);
   const [flyingFoods, setFlyingFoods] = createSignal<FlyState[]>([]);
   const [respawningFoods, setRespawningFoods] = createSignal<Record<string, boolean>>({});
-  const [lastFedFoodId, setLastFedFoodId] = createSignal<string | null>(null);
+  const [fedFoodHistory, setFedFoodHistory] = createSignal<string[]>([]);
   let nextFlyId = 1;
 
   let animalRef: HTMLDivElement | undefined;
@@ -151,7 +151,7 @@ export function FeedAnimalsView() {
     setActiveDrags([]);
     setFlyingFoods([]);
     setRespawningFoods({});
-    setLastFedFoodId(null);
+    setFedFoodHistory([]);
     goatCooldownUntil = 0;
     const uniqueFoods = Array.from(new Set([...lvl.cravings, ...lvl.decoys]));
     setTrayItems(shuffleFoods(uniqueFoods));
@@ -195,7 +195,7 @@ export function FeedAnimalsView() {
 
   const feedAttempt = (foodId: string) => {
     const lvl = currentLevel();
-    setLastFedFoodId(foodId);
+    setFedFoodHistory((prev) => [...prev, foodId]);
     if (lvl.isGoat) {
       if (goatEnded()) return;
       const next = bitesFed() + 1;
@@ -573,7 +573,7 @@ export function FeedAnimalsView() {
                     animalId={lvl().animalId}
                     mood={mood()}
                     size={184}
-                    patternFoodId={lastFedFoodId()}
+                    patternFoodIds={fedFoodHistory()}
                   />
                 </div>
               </div>

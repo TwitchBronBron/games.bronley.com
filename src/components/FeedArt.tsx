@@ -1,4 +1,4 @@
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { FeedHabitatKind } from '../feedLevels';
 import { OrderItemArt } from './OrderItemArt';
 
@@ -195,10 +195,19 @@ export function AnimalArt(props: {
   mood?: AnimalMood;
   size?: number;
   patternFoodId?: string | null;
+  patternFoodIds?: string[];
 }) {
   const mood = () => props.mood ?? 'idle';
   const size = () => props.size ?? 190;
-  const patternSpec = () => (props.patternFoodId ? FOOD_PATTERNS[props.patternFoodId] : undefined);
+  const eatenFoods = () => {
+    if (props.patternFoodIds && props.patternFoodIds.length > 0) return props.patternFoodIds;
+    return props.patternFoodId ? [props.patternFoodId] : [];
+  };
+  const latestPatternSpec = () => {
+    const list = eatenFoods();
+    if (list.length === 0) return undefined;
+    return FOOD_PATTERNS[list[list.length - 1]];
+  };
 
   const renderAnimal = () => {
     switch (props.animalId) {
@@ -605,61 +614,75 @@ export function AnimalArt(props: {
     }
   };
 
-  const uid = `feed-pat-${props.animalId}-${props.patternFoodId ?? 'none'}`;
+  const uid = `feed-pat-${props.animalId}`;
+
+  // Deterministic pseudo-random helper so previously eaten foods stay locked in place
+  const hash = (n: number) => {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  };
+
+  // Every food eaten stamps 5 more mini pictures across the animal (never forgets earlier foods!)
+  const foodStamps = () => {
+    const list = eatenFoods();
+    if (list.length === 0) return [];
+    const stamps: Array<{ foodId: string; x: number; y: number; size: number; rot: number }> = [];
+    const maxFoods = Math.min(list.length, 16);
+    for (let i = 0; i < maxFoods; i++) {
+      const foodId = list[i];
+      const perFood = list.length > 10 ? 3 : 5;
+      for (let k = 0; k < perFood; k++) {
+        const seed = i * 31 + k * 7 + 1;
+        const x = 18 + hash(seed) * 128;
+        const y = 26 + hash(seed + 13) * 150;
+        const itemSize = 18 + Math.floor(hash(seed + 29) * 10);
+        const rot = Math.round((hash(seed + 47) - 0.5) * 70);
+        stamps.push({ foodId, x, y, size: itemSize, rot });
+      }
+    }
+    return stamps;
+  };
 
   return (
     <svg width={size()} height={size() * 1.15} viewBox="0 0 180 210" aria-hidden="true">
-      <Show
-        when={patternSpec()}
-        fallback={renderAnimal()}
-      >
-        {(spec) => (
-          <>
-            <defs>
-              <filter id={`${uid}-alpha`} x="0" y="0" width="100%" height="100%">
-                <feColorMatrix
-                  type="matrix"
-                  values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"
-                />
-              </filter>
-              <mask id={`${uid}-mask`}>
-                <g filter={`url(#${uid}-alpha)`}>{renderAnimal()}</g>
-              </mask>
-              <pattern
-                id={`${uid}-pat`}
-                width="34"
-                height="34"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(-14)"
-              >
-                <g transform="translate(2, 2) rotate(10 10 10)">
-                  <FeedFoodArt foodId={props.patternFoodId!} size={18} />
+      <Show when={eatenFoods().length > 0} fallback={renderAnimal()}>
+        <>
+          <defs>
+            <filter id={`${uid}-alpha`} x="0" y="0" width="100%" height="100%">
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"
+              />
+            </filter>
+            <mask id={`${uid}-mask`}>
+              <g filter={`url(#${uid}-alpha)`}>{renderAnimal()}</g>
+            </mask>
+          </defs>
+          {renderAnimal()}
+          {/* Subtle color tint of the latest eaten food */}
+          <Show when={latestPatternSpec()}>
+            {(spec) => (
+              <rect
+                width="180"
+                height="210"
+                fill={spec().color}
+                mask={`url(#${uid}-mask)`}
+                opacity="0.26"
+                style={{ 'mix-blend-mode': 'multiply' }}
+              />
+            )}
+          </Show>
+          {/* All eaten food pictures stay accumulated on the animal! */}
+          <g mask={`url(#${uid}-mask)`} opacity="0.92">
+            <For each={foodStamps()}>
+              {(s) => (
+                <g transform={`translate(${s.x}, ${s.y}) rotate(${s.rot} ${s.size / 2} ${s.size / 2})`}>
+                  <FeedFoodArt foodId={s.foodId} size={s.size} />
                 </g>
-                <g transform="translate(17, 17) rotate(-14 10 10)">
-                  <FeedFoodArt foodId={props.patternFoodId!} size={15} />
-                </g>
-              </pattern>
-            </defs>
-            {renderAnimal()}
-            {/* Food color tint */}
-            <rect
-              width="180"
-              height="210"
-              fill={spec().color}
-              mask={`url(#${uid}-mask)`}
-              opacity="0.32"
-              style={{ 'mix-blend-mode': 'multiply' }}
-            />
-            {/* Tiny tiled pictures of the actual food */}
-            <rect
-              width="180"
-              height="210"
-              fill={`url(#${uid}-pat)`}
-              mask={`url(#${uid}-mask)`}
-              opacity="0.88"
-            />
-          </>
-        )}
+              )}
+            </For>
+          </g>
+        </>
       </Show>
     </svg>
   );
