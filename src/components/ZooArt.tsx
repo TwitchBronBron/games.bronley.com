@@ -794,7 +794,7 @@ export function ZooSceneryArt(props: { scenery: ZooSceneryKind }): JSX.Element {
   const isRainforest = () => props.scenery === 'rainforest_canopy' || props.scenery === 'rainforest_bamboo';
 
   return (
-    <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" class="decorate-room-bg" aria-hidden="true">
+    <svg viewBox="0 0 400 500" preserveAspectRatio="none" class="decorate-room-bg" aria-hidden="true">
       <defs>
         <linearGradient id={`sky-${props.scenery}`} x1="0" y1="0" x2="0" y2="1">
           <stop
@@ -856,59 +856,145 @@ export function ZooSceneryArt(props: { scenery: ZooSceneryKind }): JSX.Element {
         fill={isArctic() ? '#f0f9ff' : isSafari() ? '#eab308' : isRainforest() ? '#166534' : '#4ade80'}
       />
 
-      {/* Scenery-specific details */}
+      {/* Scenery-specific details (dense, layered park environments) */}
       {props.scenery === 'city_path' && (
         <g>
+          {/* Lush hedge border & distant park trees */}
+          <g fill="#15803d" opacity="0.88">
+            <circle cx="22" cy="126" r="24" />
+            <circle cx="62" cy="128" r="20" />
+            <circle cx="106" cy="126" r="22" />
+            <circle cx="294" cy="126" r="22" />
+            <circle cx="338" cy="128" r="20" />
+            <circle cx="378" cy="126" r="24" />
+          </g>
           <path d="M88 500 Q175 310 185 128 L225 128 Q245 310 328 500 Z" fill="#fef3c7" stroke="#d97706" stroke-width="4" />
-          <line x1="0" y1="136" x2="400" y2="136" stroke="#78350f" stroke-width="4" />
-          <circle cx="42" cy="116" r="24" fill="#16a34a" />
-          <circle cx="358" cy="114" r="24" fill="#16a34a" />
+          <ellipse cx="182" cy="240" rx="18" ry="8" fill="#fde68a" />
+          <ellipse cx="228" cy="310" rx="22" ry="9" fill="#fde68a" />
+          <ellipse cx="165" cy="405" rx="26" ry="11" fill="#fde68a" />
+          <ellipse cx="242" cy="450" rx="24" ry="10" fill="#fde68a" />
+          {/* Grass tufts */}
+          <g stroke="#15803d" stroke-width="3" stroke-linecap="round" opacity="0.55">
+            <path d="M44 260 L40 250 M44 260 L48 250" />
+            <path d="M350 245 L346 235 M350 245 L354 235" />
+            <path d="M62 390 L58 380 M62 390 L66 380" />
+            <path d="M340 410 L336 400 M340 410 L344 400" />
+          </g>
         </g>
       )}
       {props.scenery === 'city_plaza' && (
         <g>
+          <g fill="#15803d" opacity="0.85">
+            <circle cx="28" cy="126" r="22" />
+            <circle cx="76" cy="128" r="18" />
+            <circle cx="324" cy="128" r="18" />
+            <circle cx="372" cy="126" r="22" />
+          </g>
           {/* Warm cobblestone walkway & central circular plaza */}
           <path d="M120 500 Q180 320 185 128 L220 128 Q230 320 295 500 Z" fill="#fef3c7" opacity="0.85" />
-          <ellipse cx="200" cy="340" rx="115" ry="62" fill="#fef3c7" stroke="#d97706" stroke-width="3" opacity="0.72" />
-          <ellipse cx="200" cy="340" rx="46" ry="26" fill="#38bdf8" stroke="#64748b" stroke-width="4" opacity="0.8" />
+          <ellipse cx="200" cy="340" rx="122" ry="66" fill="#fef3c7" stroke="#d97706" stroke-width="3" opacity="0.72" />
+          <ellipse cx="200" cy="340" rx="48" ry="27" fill="#38bdf8" stroke="#64748b" stroke-width="4" opacity="0.8" />
+          <circle cx="110" cy="280" r="10" fill="#22c55e" opacity="0.7" />
+          <circle cx="290" cy="280" r="10" fill="#22c55e" opacity="0.7" />
+          <circle cx="95" cy="400" r="12" fill="#16a34a" opacity="0.65" />
+          <circle cx="305" cy="400" r="12" fill="#16a34a" opacity="0.65" />
         </g>
       )}
       {(props.scenery === 'city_pond' || props.scenery === 'safari_waterhole') && (
         <g>
-          <ellipse cx="200" cy="355" rx="138" ry="60" fill="#0ea5e9" stroke="#bae6fd" stroke-width="4" opacity="0.72" />
+          <ellipse
+            cx="200"
+            cy="355"
+            rx="148"
+            ry="66"
+            fill={props.scenery === 'safari_waterhole' ? '#ca8a04' : '#16a34a'}
+            opacity="0.45"
+          />
+          <ellipse cx="200" cy="355" rx="138" ry="60" fill="#0ea5e9" stroke="#bae6fd" stroke-width="4" opacity="0.76" />
           <ellipse cx="152" cy="348" rx="14" ry="7" fill="#22c55e" />
           <ellipse cx="252" cy="368" rx="16" ry="8" fill="#22c55e" />
+          <ellipse cx="210" cy="326" rx="11" ry="5" fill="#4ade80" />
+          {/* Reeds & cattails around water edge */}
+          <g stroke="#15803d" stroke-width="3" stroke-linecap="round">
+            <line x1="68" y1="358" x2="64" y2="336" />
+            <line x1="74" y1="360" x2="76" y2="338" />
+            <line x1="330" y1="362" x2="328" y2="340" />
+            <line x1="336" y1="364" x2="340" y2="342" />
+          </g>
         </g>
       )}
       {props.scenery === 'safari_savanna' && (
         <g>
-          <path d="M84 500 Q165 310 185 128 L230 128 Q245 310 315 500 Z" fill="#fed7aa" opacity="0.7" />
-          <ellipse cx="56" cy="240" rx="34" ry="18" fill="#b45309" opacity="0.5" />
-          <ellipse cx="348" cy="275" rx="38" ry="20" fill="#92400e" opacity="0.4" />
+          <path d="M84 500 Q165 310 185 128 L230 128 Q245 310 315 500 Z" fill="#fed7aa" opacity="0.72" />
+          {/* Extra distant acacia silhouettes */}
+          <rect x="64" y="106" width="6" height="26" fill="#78350f" />
+          <ellipse cx="67" cy="104" rx="24" ry="7" fill="#4d7c0f" />
+          <rect x="260" y="108" width="5" height="24" fill="#78350f" />
+          <ellipse cx="262" cy="106" rx="20" ry="6" fill="#65a30d" />
+          {/* Savanna boulders & tall grass tufts */}
+          <ellipse cx="56" cy="240" rx="34" ry="18" fill="#b45309" opacity="0.52" />
+          <ellipse cx="348" cy="275" rx="38" ry="20" fill="#92400e" opacity="0.45" />
+          <g stroke="#a16207" stroke-width="3" stroke-linecap="round" opacity="0.65">
+            <path d="M90 290 L84 276 M90 290 L94 274 M90 290 L99 278" />
+            <path d="M312 340 L306 326 M312 340 L316 324 M312 340 L321 328" />
+            <path d="M52 410 L46 396 M52 410 L56 394" />
+            <path d="M342 430 L338 416 M342 430 L348 418" />
+          </g>
         </g>
       )}
       {(props.scenery === 'arctic_glacier' || props.scenery === 'arctic_village') && (
         <g>
-          <ellipse cx="200" cy="355" rx="135" ry="58" fill="#0284c7" opacity="0.48" />
-          <polygon points="32,260 66,204 102,260" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
-          <polygon points="300,270 342,198 380,270" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+          <ellipse cx="200" cy="355" rx="142" ry="62" fill="#0284c7" opacity="0.5" />
+          <ellipse cx="200" cy="355" rx="110" ry="44" fill="#38bdf8" opacity="0.32" />
+          <polygon points="24,265 62,198 104,265" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+          <polygon points="296,275 340,194 384,275" fill="#ffffff" stroke="#7dd3fc" stroke-width="3" />
+          {/* Snowdrifts */}
+          <path d="M0 440 Q90 412 180 442 T360 434 L400 444 L400 500 L0 500 Z" fill="#e0f2fe" opacity="0.7" />
+          {props.scenery === 'arctic_village' && (
+            <g>
+              {/* Cozy Igloo & Outpost Cabin */}
+              <path d="M36 144 Q64 110 92 144 Z" fill="#ffffff" stroke="#7dd3fc" stroke-width="2.5" />
+              <rect x="58" y="132" width="12" height="12" rx="5" fill="#0284c7" opacity="0.7" />
+              <rect x="312" y="114" width="38" height="24" rx="3" fill="#b45309" stroke="#78350f" stroke-width="2" />
+              <polygon points="306,116 331,96 356,116" fill="#ffffff" stroke="#7dd3fc" stroke-width="2" />
+              <rect x="326" y="124" width="9" height="14" fill="#fde047" />
+            </g>
+          )}
           <circle cx="80" cy="74" r="3" fill="#ffffff" />
           <circle cx="150" cy="58" r="2.5" fill="#ffffff" />
           <circle cx="290" cy="82" r="3.5" fill="#ffffff" />
+          <circle cx="220" cy="96" r="2.5" fill="#ffffff" />
         </g>
       )}
       {isRainforest() && (
         <g>
-          {/* Waterfall & Hanging Vines */}
+          {/* Dense Jungle Canopy & Waterfall */}
+          <g fill="#15803d" opacity="0.85">
+            <circle cx="24" cy="128" r="28" />
+            <circle cx="72" cy="128" r="24" />
+            <circle cx="122" cy="130" r="22" />
+            <circle cx="278" cy="130" r="22" />
+            <circle cx="328" cy="128" r="24" />
+            <circle cx="376" cy="128" r="28" />
+          </g>
           <rect x="174" y="96" width="52" height="66" rx="12" fill="#38bdf8" opacity="0.65" />
-          <ellipse cx="200" cy="166" rx="64" ry="16" fill="#7dd3fc" opacity="0.55" />
+          <ellipse cx="200" cy="166" rx="68" ry="18" fill="#7dd3fc" opacity="0.55" />
           <path d="M24 0 Q38 64 18 115" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          <path d="M46 0 Q54 45 40 92" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" />
           <path d="M372 0 Q356 60 376 112" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+          <path d="M350 0 Q340 44 354 88" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" />
+          {/* Jungle floor ferns & mossy patches */}
+          <ellipse cx="64" cy="270" rx="28" ry="14" fill="#15803d" opacity="0.55" />
+          <ellipse cx="338" cy="295" rx="30" ry="15" fill="#14532d" opacity="0.5" />
+          <ellipse cx="200" cy="410" rx="46" ry="16" fill="#15803d" opacity="0.45" />
           {props.scenery === 'rainforest_bamboo' && (
             <g stroke="#4ade80" stroke-width="7" opacity="0.45">
-              <line x1="36" y1="120" x2="36" y2="500" />
-              <line x1="56" y1="120" x2="56" y2="500" />
+              <line x1="26" y1="120" x2="26" y2="500" />
+              <line x1="46" y1="120" x2="46" y2="500" />
+              <line x1="66" y1="130" x2="66" y2="500" />
+              <line x1="336" y1="130" x2="336" y2="500" />
               <line x1="354" y1="120" x2="354" y2="500" />
+              <line x1="374" y1="120" x2="374" y2="500" />
             </g>
           )}
         </g>

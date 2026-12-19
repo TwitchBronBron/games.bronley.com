@@ -260,6 +260,12 @@ const DECOR_SPOTS: Array<{ x: number; y: number; size: number }> = [
   { x: 86, y: 56, size: 66 },
   { x: 26, y: 74, size: 62 },
   { x: 74, y: 74, size: 62 },
+  { x: 22, y: 52, size: 58 },
+  { x: 78, y: 52, size: 58 },
+  { x: 50, y: 84, size: 60 },
+  { x: 12, y: 78, size: 60 },
+  { x: 88, y: 78, size: 60 },
+  { x: 42, y: 60, size: 56 },
 ];
 
 function buildZooLevels(): ZooLevel[] {
@@ -314,7 +320,7 @@ function buildZooLevels(): ZooLevel[] {
       });
 
       const palette = WORLD_DECOR_PALETTES[world.id] ?? WORLD_DECOR_PALETTES[1];
-      const decorCount = world.id >= 2 || idx >= 5 ? DECOR_SPOTS.length : 12;
+      const decorCount = world.id >= 2 || idx >= 4 ? DECOR_SPOTS.length : 18;
       const decorProps: ZooDecorProp[] = DECOR_SPOTS.slice(0, decorCount).map((spot, dIdx) => ({
         kind: palette[(dIdx + idx * 3) % palette.length],
         x: Math.max(5, Math.min(95, spot.x + (((dIdx + idx) % 3) - 1) * 2)),
