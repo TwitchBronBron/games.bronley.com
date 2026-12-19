@@ -264,12 +264,178 @@ export default class ShapeRepairScene extends Phaser.Scene {
                         partner.setDepth(-1);
                         this.assembledSprites.push(sprite, partner);
 
+                        const level = getShapeLevel(selectedLevelId());
+                        const shapeRadius = Math.max(28, Math.min(partner.displayWidth, partner.displayHeight) * 0.48);
+                        this.decorateAssembledShape(partner.x, partner.y, shapeRadius, level.worldId);
+
                         if (this.pairsRemaining <= 0) {
                             this.finishRound();
                         }
                     }
                 });
             }
+        });
+    }
+
+    private decorateAssembledShape(x: number, y: number, radius: number, worldId: number) {
+        if (worldId === 1) {
+            // Sunny Meadow: warm golden sun halo + gently rotating sun rays shining on the shape
+            const halo = this.add.circle(x, y, radius * 1.18, 0xfef08a, 0.24).setDepth(-1.2);
+            const rays = this.add.graphics({ x, y }).setDepth(-1.1);
+            rays.lineStyle(4, 0xfde047, 0.65);
+            for (let i = 0; i < 10; i++) {
+                const a = (i / 10) * Math.PI * 2;
+                rays.lineBetween(
+                    Math.cos(a) * radius * 0.9,
+                    Math.sin(a) * radius * 0.9,
+                    Math.cos(a) * radius * 1.38,
+                    Math.sin(a) * radius * 1.38
+                );
+            }
+            this.tweens.add({
+                targets: rays,
+                angle: 360,
+                duration: 14000,
+                repeat: -1,
+                ease: 'Linear',
+            });
+            this.tweens.add({
+                targets: halo,
+                alpha: 0.4,
+                scaleX: 1.08,
+                scaleY: 1.08,
+                duration: 1400,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+            return;
+        }
+
+        if (worldId === 2) {
+            // Sky High: rocket booster blasting off the shape with flickering flame exhaust
+            const flame = this.add.triangle(
+                x,
+                y + radius * 1.02,
+                -radius * 0.22,
+                -radius * 0.1,
+                radius * 0.22,
+                -radius * 0.1,
+                0,
+                radius * 0.58,
+                0xf97316,
+                0.92
+            ).setDepth(-0.8);
+            const innerFlame = this.add.triangle(
+                x,
+                y + radius * 0.98,
+                -radius * 0.12,
+                -radius * 0.08,
+                radius * 0.12,
+                -radius * 0.08,
+                0,
+                radius * 0.36,
+                0xfef08a,
+                0.95
+            ).setDepth(-0.7);
+            const rocket = this.add.text(x, y - radius * 0.85, '🚀', {
+                fontSize: `${Math.max(24, Math.round(radius * 0.62))}px`,
+            })
+                .setOrigin(0.5)
+                .setAngle(-45)
+                .setDepth(-0.6);
+
+            this.tweens.add({
+                targets: [flame, innerFlame],
+                scaleY: { from: 0.85, to: 1.28 },
+                scaleX: { from: 0.9, to: 1.1 },
+                alpha: { from: 0.78, to: 1 },
+                duration: 160,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+            this.tweens.add({
+                targets: rocket,
+                y: y - radius * 0.98,
+                duration: 700,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+            return;
+        }
+
+        if (worldId === 3) {
+            // Volcano Peak: flickering fire burning off the top of the shape + rising ember sparks
+            const offsets = [-radius * 0.45, 0, radius * 0.45];
+            offsets.forEach((ox, idx) => {
+                const flame = this.add.text(
+                    x + ox,
+                    y - radius * (idx === 1 ? 0.88 : 0.74),
+                    '🔥',
+                    { fontSize: `${Math.max(24, Math.round(radius * (idx === 1 ? 0.66 : 0.5)))}px` }
+                )
+                    .setOrigin(0.5, 0.75)
+                    .setDepth(-0.6);
+                this.tweens.add({
+                    targets: flame,
+                    scaleY: { from: 0.88, to: 1.22 },
+                    scaleX: { from: 0.94, to: 1.08 },
+                    angle: { from: -6, to: 6 },
+                    duration: 210 + idx * 55,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut',
+                });
+            });
+            // Rising embers
+            for (let i = 0; i < 4; i++) {
+                const ex = x + (i - 1.5) * radius * 0.42;
+                const ember = this.add.circle(ex, y - radius * 0.5, 4, i % 2 === 0 ? 0xfacc15 : 0xf97316, 0.9)
+                    .setDepth(-0.5);
+                this.tweens.add({
+                    targets: ember,
+                    y: y - radius * 1.55,
+                    alpha: 0,
+                    scale: 0.3,
+                    duration: 900 + i * 220,
+                    delay: i * 180,
+                    repeat: -1,
+                    ease: 'Sine.easeOut',
+                });
+            }
+            return;
+        }
+
+        // World 4 (Neon Galaxy): electric glowing ring + pulsing sparks
+        const ring = this.add.circle(x, y, radius * 1.06)
+            .setStrokeStyle(4, 0x38bdf8, 0.85)
+            .setFillStyle(0x22d3ee, 0.12)
+            .setDepth(-1.1);
+        const bolt = this.add.text(x + radius * 0.72, y - radius * 0.72, '⚡', {
+            fontSize: `${Math.max(20, Math.round(radius * 0.46))}px`,
+        })
+            .setOrigin(0.5)
+            .setDepth(-0.6);
+        this.tweens.add({
+            targets: ring,
+            scaleX: 1.1,
+            scaleY: 1.1,
+            alpha: 0.45,
+            duration: 750,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+        });
+        this.tweens.add({
+            targets: bolt,
+            angle: { from: -12, to: 12 },
+            scale: { from: 0.9, to: 1.18 },
+            duration: 380,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
         });
     }
 
