@@ -64,11 +64,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
             gameObject.x = dragX;
             gameObject.y = dragY;
 
-            // Stickers just move freely without triggering shape pair matching/reset
-            if (this.placedStickers.includes(gameObject as unknown as Phaser.GameObjects.Text)) {
-                return;
-            }
-
             for (const entry of this.highlightOverlays) {
                 if (entry.target === gameObject && entry.glow.active) {
                     entry.glow.setPosition(dragX, dragY);
@@ -93,11 +88,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
         });
 
         this.input.on('dragend', (pointer: Pointer, sprite: Sprite, dragX: number, dragY: number) => {
-            // Stickers stay wherever you drop them
-            if (this.placedStickers.includes(sprite as unknown as Phaser.GameObjects.Text)) {
-                sprite.setDepth(0.2);
-                return;
-            }
             //reset zindex of the sprite now that it's not being dragged
             sprite.depth = 0;
 
@@ -146,12 +136,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
     private shapePairMap = new Map<Sprite, Sprite>();
 
     private assembledSprites: Sprite[] = [];
-    private placedStickers: Phaser.GameObjects.Text[] = [];
-    private selectedSticker = '⭐';
-
-    public setSelectedSticker(emoji: string) {
-        this.selectedSticker = emoji;
-    }
 
 
     private addPlayAgainButton() {
@@ -199,7 +183,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
         // Clear movements array
         this.movements = [];
         this.assembledSprites = [];
-        this.placedStickers = [];
         setShapeAllDone(false);
         this.clearHighlightOverlays();
 
@@ -280,34 +263,6 @@ export default class ShapeRepairScene extends Phaser.Scene {
                         sprite.setDepth(-1);
                         partner.setDepth(-1);
                         this.assembledSprites.push(sprite, partner);
-
-                        // Allow optional sticker placement right on the completed shape — and make each sticker draggable!
-                        partner.setInteractive({ useHandCursor: true });
-                        partner.on('pointerdown', (pointer: Pointer) => {
-                            if (shapeReadyOpen()) return;
-                            const sticker = this.add.text(pointer.worldX, pointer.worldY, this.selectedSticker, {
-                                fontSize: '42px',
-                            })
-                                .setOrigin(0.5)
-                                .setDepth(0.2)
-                                .setScale(0.2);
-                            sticker.setInteractive({ useHandCursor: true });
-                            this.input.setDraggable(sticker);
-                            this.placedStickers.push(sticker);
-                            this.tweens.add({
-                                targets: sticker,
-                                scaleX: 1,
-                                scaleY: 1,
-                                angle: Phaser.Math.Between(-16, 16),
-                                duration: 220,
-                                ease: 'Back.easeOut',
-                            });
-                            try {
-                                playSound(this, 'whoosh');
-                            } catch {
-                                // ignore sound errors
-                            }
-                        });
 
                         if (this.pairsRemaining <= 0) {
                             this.finishRound();

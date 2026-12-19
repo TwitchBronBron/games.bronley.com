@@ -4403,43 +4403,19 @@ body,
   100% { transform: translate(-120%, -50%) scale(1); opacity: 0; }
 }
 
-.shape-sticker-bar {
+.shape-done-float {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--audit-bar-h) + 10px);
+  bottom: calc(var(--audit-bar-h) + 14px);
   transform: translateX(-50%);
   z-index: 16;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.62);
-  backdrop-filter: blur(8px);
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  padding: 0 26px;
+  height: 46px;
+  font-size: 1.05rem;
 }
 
-.shape-sticker-btn {
-  appearance: none;
-  border: 2px solid transparent;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  width: 40px;
-  height: 40px;
-  font-size: 1.35rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
-}
-
-.shape-sticker-btn.is-active {
-  background: #fef08a;
-  border-color: #f59e0b;
-  transform: scale(1.12);
+.shape-done-float:active {
+  transform: translateX(-50%) translateY(2px);
 }
 
 .shape-sticker-done-btn {

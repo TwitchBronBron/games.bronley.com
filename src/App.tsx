@@ -1584,39 +1584,15 @@ export default function App() {
         })()}
       </Show>
 
-      {/* Optional sticker picker after completing shapes (tap shape to stamp, drag stickers to move!) */}
+      {/* Keep assembled shapes visible until player taps Done */}
       <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play' && shapeAllDone() && !shapeReadyOpen() && !shapeLevelResult()}>
-        {(() => {
-          const STICKERS = ['⭐', '❤️', '😎', '🌈', '🌸', '🦋', '🎉'];
-          const [activeSticker, setActiveSticker] = createSignal(STICKERS[0]);
-          return (
-            <div class="shape-sticker-bar" role="group" aria-label="Optional stickers">
-              <For each={STICKERS}>
-                {(emoji) => (
-                  <button
-                    type="button"
-                    class={`shape-sticker-btn ${activeSticker() === emoji ? 'is-active' : ''}`}
-                    aria-label={`Select ${emoji} sticker`}
-                    onClick={() => {
-                      setActiveSticker(emoji);
-                      const scene = phaserGame?.scene.getScene(SceneName.ShapeRepairScene) as ShapeRepairScene | undefined;
-                      scene?.setSelectedSticker(emoji);
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                )}
-              </For>
-              <button
-                type="button"
-                class="shape-sticker-done-btn"
-                onClick={() => completeShapeLevel()}
-              >
-                Done! →
-              </button>
-            </div>
-          );
-        })()}
+        <button
+          type="button"
+          class="shape-sticker-done-btn shape-done-float"
+          onClick={() => completeShapeLevel()}
+        >
+          Done! →
+        </button>
       </Show>
 
       {/* Shape Level Complete Modal */}
