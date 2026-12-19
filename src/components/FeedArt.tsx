@@ -606,71 +606,6 @@ export function AnimalArt(props: {
   };
 
   const uid = `feed-pat-${props.animalId}-${props.patternFoodId ?? 'none'}`;
-  const renderPatternContent = (spec: FoodPatternSpec) => {
-    switch (spec.motif) {
-      case 'seeds':
-        return (
-          <g>
-            <rect width="28" height="28" fill={spec.color} />
-            <ellipse cx="8" cy="9" rx="2.4" ry="4" fill="#0f172a" transform="rotate(-18 8 9)" />
-            <ellipse cx="20" cy="21" rx="2.4" ry="4" fill="#0f172a" transform="rotate(18 20 21)" />
-            <rect y="24" width="28" height="4" fill={spec.bg} />
-          </g>
-        );
-      case 'stripes':
-        return (
-          <g>
-            <rect width="24" height="24" fill={spec.bg} />
-            <path d="M-4 20 L20 -4 M4 28 L28 4" stroke={spec.color} stroke-width="6" stroke-linecap="round" />
-          </g>
-        );
-      case 'spots':
-        return (
-          <g>
-            <rect width="28" height="28" fill={spec.color} />
-            <circle cx="8" cy="8" r="4.5" fill={spec.bg} opacity="0.9" />
-            <circle cx="21" cy="19" r="3.5" fill={spec.bg} opacity="0.9" />
-          </g>
-        );
-      case 'dots':
-        return (
-          <g>
-            <rect width="22" height="22" fill={spec.color} />
-            <circle cx="6" cy="6" r="3.2" fill={spec.bg} />
-            <circle cx="17" cy="16" r="3.2" fill={spec.bg} />
-          </g>
-        );
-      case 'grid':
-        return (
-          <g>
-            <rect width="22" height="22" fill={spec.bg} />
-            <path d="M0 11 L22 11 M11 0 L11 22" stroke={spec.color} stroke-width="2.6" />
-          </g>
-        );
-      case 'waves':
-        return (
-          <g>
-            <rect width="28" height="20" fill={spec.bg} />
-            <path d="M0 10 Q7 2 14 10 T28 10" fill="none" stroke={spec.color} stroke-width="3.5" />
-          </g>
-        );
-      case 'flames':
-        return (
-          <g>
-            <rect width="26" height="26" fill={spec.color} />
-            <path d="M4 24 Q9 10 13 24 Q17 6 22 24 Z" fill={spec.bg} />
-          </g>
-        );
-      case 'bubbles':
-        return (
-          <g>
-            <rect width="28" height="28" fill={spec.color} />
-            <circle cx="9" cy="10" r="5" fill={spec.bg} stroke="#ffffff" stroke-width="1.6" opacity="0.85" />
-            <circle cx="20" cy="21" r="4" fill={spec.bg} stroke="#ffffff" stroke-width="1.4" opacity="0.85" />
-          </g>
-        );
-    }
-  };
 
   return (
     <svg width={size()} height={size() * 1.15} viewBox="0 0 180 210" aria-hidden="true">
@@ -692,21 +627,36 @@ export function AnimalArt(props: {
               </mask>
               <pattern
                 id={`${uid}-pat`}
-                width={spec().motif === 'dots' || spec().motif === 'grid' ? 22 : spec().motif === 'stripes' ? 24 : 28}
-                height={spec().motif === 'waves' ? 20 : spec().motif === 'dots' || spec().motif === 'grid' ? 22 : spec().motif === 'stripes' ? 24 : 28}
+                width="34"
+                height="34"
                 patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-14)"
               >
-                {renderPatternContent(spec())}
+                <g transform="translate(2, 2) rotate(10 10 10)">
+                  <FeedFoodArt foodId={props.patternFoodId!} size={18} />
+                </g>
+                <g transform="translate(17, 17) rotate(-14 10 10)">
+                  <FeedFoodArt foodId={props.patternFoodId!} size={15} />
+                </g>
               </pattern>
             </defs>
             {renderAnimal()}
+            {/* Food color tint */}
+            <rect
+              width="180"
+              height="210"
+              fill={spec().color}
+              mask={`url(#${uid}-mask)`}
+              opacity="0.32"
+              style={{ 'mix-blend-mode': 'multiply' }}
+            />
+            {/* Tiny tiled pictures of the actual food */}
             <rect
               width="180"
               height="210"
               fill={`url(#${uid}-pat)`}
               mask={`url(#${uid}-mask)`}
-              opacity="0.52"
-              style={{ 'mix-blend-mode': 'multiply' }}
+              opacity="0.88"
             />
           </>
         )}
