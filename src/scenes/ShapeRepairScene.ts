@@ -135,6 +135,14 @@ export default class ShapeRepairScene extends Phaser.Scene {
      */
     private shapePairMap = new Map<Sprite, Sprite>();
 
+    private assembledSprites: Sprite[] = [];
+    private placedStickers: Phaser.GameObjects.Text[] = [];
+    private selectedSticker = '⭐';
+
+    public setSelectedSticker(emoji: string) {
+        this.selectedSticker = emoji;
+    }
+
 
     private addPlayAgainButton() {
         var playAgain = this.add.text(this.cameras.main.centerX, this.cameras.main.centerY, 'Play Again', { fontSize: '48px', color: 'white' })
@@ -179,6 +187,8 @@ export default class ShapeRepairScene extends Phaser.Scene {
 
         // Clear movements array
         this.movements = [];
+        this.assembledSprites = [];
+        this.placedStickers = [];
         this.clearHighlightOverlays();
 
         // Destroy all children except physics world, but preserve sounds
@@ -232,23 +242,59 @@ export default class ShapeRepairScene extends Phaser.Scene {
         this.tweens.add({
             targets: [sprite, partner, ...glowSprites],
             duration: 130,
-            scaleX: 1.24,
-            scaleY: 1.24,
+            scaleX: 1.22,
+            scaleY: 1.22,
             ease: 'Back.easeOut',
             onComplete: () => {
+                // Keep the assembled whole shape visible so kids can admire & optionally add stickers!
                 this.tweens.add({
-                    targets: [sprite, partner, ...glowSprites],
-                    duration: 580,
-                    scaleX: 0.55,
-                    scaleY: 0.55,
+                    targets: glowSprites,
                     alpha: 0,
+                    duration: 240,
                     ease: 'Sine.easeOut',
                     onComplete: () => {
                         for (const glow of glowSprites) {
                             glow.destroy();
                         }
-                        sprite.destroy();
-                        partner.destroy();
+                    }
+                });
+                this.tweens.add({
+                    targets: [sprite, partner],
+                    duration: 200,
+                    scaleX: 1,
+                    scaleY: 1,
+                    ease: 'Sine.easeOut',
+                    onComplete: () => {
+                        sprite.setDepth(-1);
+                        partner.setDepth(-1);
+                        this.assembledSprites.push(sprite, partner);
+
+                        // Allow optional sticker placement right on the completed shape!
+                        partner.setInteractive({ useHandCursor: true });
+                        partner.on('pointerdown', (pointer: Pointer) => {
+                            if (shapeReadyOpen()) return;
+                            const sticker = this.add.text(pointer.worldX, pointer.worldY, this.selectedSticker, {
+                                fontSize: '42px',
+                            })
+                                .setOrigin(0.5)
+                                .setDepth(0.2)
+                                .setScale(0.2);
+                            this.placedStickers.push(sticker);
+                            this.tweens.add({
+                                targets: sticker,
+                                scaleX: 1,
+                                scaleY: 1,
+                                angle: Phaser.Math.Between(-16, 16),
+                                duration: 220,
+                                ease: 'Back.easeOut',
+                            });
+                            try {
+                                playSound(this, 'whoosh');
+                            } catch {
+                                // ignore sound errors
+                            }
+                        });
+
                         if (this.pairsRemaining <= 0) {
                             this.finishRound();
                         }

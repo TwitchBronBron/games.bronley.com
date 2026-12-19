@@ -1582,6 +1582,34 @@ export default function App() {
         })()}
       </Show>
 
+      {/* Optional sticker picker while playing Shapes */}
+      <Show when={activeScene() === SceneName.ShapeRepairScene && shapeScreen() === 'play' && !shapeReadyOpen() && !shapeLevelResult()}>
+        {(() => {
+          const STICKERS = ['⭐', '❤️', '😎', '🌈', '🌸', '🦋', '🎉'];
+          const [activeSticker, setActiveSticker] = createSignal(STICKERS[0]);
+          return (
+            <div class="shape-sticker-bar" role="group" aria-label="Optional stickers">
+              <For each={STICKERS}>
+                {(emoji) => (
+                  <button
+                    type="button"
+                    class={`shape-sticker-btn ${activeSticker() === emoji ? 'is-active' : ''}`}
+                    aria-label={`Select ${emoji} sticker`}
+                    onClick={() => {
+                      setActiveSticker(emoji);
+                      const scene = phaserGame?.scene.getScene(SceneName.ShapeRepairScene) as ShapeRepairScene | undefined;
+                      scene?.setSelectedSticker(emoji);
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                )}
+              </For>
+            </div>
+          );
+        })()}
+      </Show>
+
       {/* Shape Level Complete Modal */}
       <Show when={shapeLevelResult()}>
         {(res) => (
