@@ -148,9 +148,57 @@ function SimpleBody(props: {
   );
 }
 
-export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: number }) {
+interface FoodPatternSpec {
+  color: string;
+  bg: string;
+  motif: 'seeds' | 'stripes' | 'spots' | 'dots' | 'grid' | 'waves' | 'flames' | 'bubbles';
+}
+
+const FOOD_PATTERNS: Record<string, FoodPatternSpec> = {
+  watermelon: { color: '#ef4444', bg: '#22c55e', motif: 'seeds' },
+  banana: { color: '#facc15', bg: '#fef08a', motif: 'stripes' },
+  carrot: { color: '#f97316', bg: '#fb923c', motif: 'stripes' },
+  honey: { color: '#f59e0b', bg: '#fde047', motif: 'grid' },
+  fish: { color: '#0ea5e9', bg: '#38bdf8', motif: 'waves' },
+  hay: { color: '#eab308', bg: '#fef08a', motif: 'stripes' },
+  cheese: { color: '#facc15', bg: '#f59e0b', motif: 'spots' },
+  bamboo: { color: '#16a34a', bg: '#4ade80', motif: 'stripes' },
+  fly: { color: '#334155', bg: '#94a3b8', motif: 'spots' },
+  bone: { color: '#cbd5e1', bg: '#ffffff', motif: 'spots' },
+  milk: { color: '#bae6fd', bg: '#ffffff', motif: 'bubbles' },
+  acorn: { color: '#92400e', bg: '#d97706', motif: 'grid' },
+  peanut: { color: '#ca8a04', bg: '#eab308', motif: 'grid' },
+  apple: { color: '#dc2626', bg: '#ef4444', motif: 'dots' },
+  eucalyptus: { color: '#10b981', bg: '#34d399', motif: 'waves' },
+  crab: { color: '#ef4444', bg: '#f97316', motif: 'dots' },
+  bread: { color: '#d97706', bg: '#fde68a', motif: 'spots' },
+  corn: { color: '#facc15', bg: '#eab308', motif: 'grid' },
+  steak: { color: '#991b1b', bg: '#dc2626', motif: 'stripes' },
+  drumstick: { color: '#b45309', bg: '#d97706', motif: 'spots' },
+  berries: { color: '#7c3aed', bg: '#a855f7', motif: 'dots' },
+  chili: { color: '#dc2626', bg: '#f97316', motif: 'flames' },
+  marshmallow: { color: '#e0f2fe', bg: '#ffffff', motif: 'bubbles' },
+  boot: { color: '#78350f', bg: '#92400e', motif: 'stripes' },
+  rock: { color: '#64748b', bg: '#94a3b8', motif: 'spots' },
+  soap: { color: '#38bdf8', bg: '#f472b6', motif: 'bubbles' },
+  icecube: { color: '#0ea5e9', bg: '#bae6fd', motif: 'grid' },
+  sock: { color: '#84cc16', bg: '#a3e635', motif: 'stripes' },
+  pencil: { color: '#facc15', bg: '#f472b6', motif: 'stripes' },
+  tin_can: { color: '#64748b', bg: '#cbd5e1', motif: 'stripes' },
+  tire: { color: '#1e293b', bg: '#475569', motif: 'grid' },
+  sponge: { color: '#facc15', bg: '#fef08a', motif: 'spots' },
+  spoon: { color: '#92400e', bg: '#b45309', motif: 'waves' },
+};
+
+export function AnimalArt(props: {
+  animalId: string;
+  mood?: AnimalMood;
+  size?: number;
+  patternFoodId?: string | null;
+}) {
   const mood = () => props.mood ?? 'idle';
   const size = () => props.size ?? 190;
+  const patternSpec = () => (props.patternFoodId ? FOOD_PATTERNS[props.patternFoodId] : undefined);
 
   const renderAnimal = () => {
     switch (props.animalId) {
@@ -557,9 +605,112 @@ export function AnimalArt(props: { animalId: string; mood?: AnimalMood; size?: n
     }
   };
 
+  const uid = `feed-pat-${props.animalId}-${props.patternFoodId ?? 'none'}`;
+  const renderPatternContent = (spec: FoodPatternSpec) => {
+    switch (spec.motif) {
+      case 'seeds':
+        return (
+          <g>
+            <rect width="28" height="28" fill={spec.color} />
+            <ellipse cx="8" cy="9" rx="2.4" ry="4" fill="#0f172a" transform="rotate(-18 8 9)" />
+            <ellipse cx="20" cy="21" rx="2.4" ry="4" fill="#0f172a" transform="rotate(18 20 21)" />
+            <rect y="24" width="28" height="4" fill={spec.bg} />
+          </g>
+        );
+      case 'stripes':
+        return (
+          <g>
+            <rect width="24" height="24" fill={spec.bg} />
+            <path d="M-4 20 L20 -4 M4 28 L28 4" stroke={spec.color} stroke-width="6" stroke-linecap="round" />
+          </g>
+        );
+      case 'spots':
+        return (
+          <g>
+            <rect width="28" height="28" fill={spec.color} />
+            <circle cx="8" cy="8" r="4.5" fill={spec.bg} opacity="0.9" />
+            <circle cx="21" cy="19" r="3.5" fill={spec.bg} opacity="0.9" />
+          </g>
+        );
+      case 'dots':
+        return (
+          <g>
+            <rect width="22" height="22" fill={spec.color} />
+            <circle cx="6" cy="6" r="3.2" fill={spec.bg} />
+            <circle cx="17" cy="16" r="3.2" fill={spec.bg} />
+          </g>
+        );
+      case 'grid':
+        return (
+          <g>
+            <rect width="22" height="22" fill={spec.bg} />
+            <path d="M0 11 L22 11 M11 0 L11 22" stroke={spec.color} stroke-width="2.6" />
+          </g>
+        );
+      case 'waves':
+        return (
+          <g>
+            <rect width="28" height="20" fill={spec.bg} />
+            <path d="M0 10 Q7 2 14 10 T28 10" fill="none" stroke={spec.color} stroke-width="3.5" />
+          </g>
+        );
+      case 'flames':
+        return (
+          <g>
+            <rect width="26" height="26" fill={spec.color} />
+            <path d="M4 24 Q9 10 13 24 Q17 6 22 24 Z" fill={spec.bg} />
+          </g>
+        );
+      case 'bubbles':
+        return (
+          <g>
+            <rect width="28" height="28" fill={spec.color} />
+            <circle cx="9" cy="10" r="5" fill={spec.bg} stroke="#ffffff" stroke-width="1.6" opacity="0.85" />
+            <circle cx="20" cy="21" r="4" fill={spec.bg} stroke="#ffffff" stroke-width="1.4" opacity="0.85" />
+          </g>
+        );
+    }
+  };
+
   return (
     <svg width={size()} height={size() * 1.15} viewBox="0 0 180 210" aria-hidden="true">
-      {renderAnimal()}
+      <Show
+        when={patternSpec()}
+        fallback={renderAnimal()}
+      >
+        {(spec) => (
+          <>
+            <defs>
+              <filter id={`${uid}-alpha`} x="0" y="0" width="100%" height="100%">
+                <feColorMatrix
+                  type="matrix"
+                  values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"
+                />
+              </filter>
+              <mask id={`${uid}-mask`}>
+                <g filter={`url(#${uid}-alpha)`}>{renderAnimal()}</g>
+              </mask>
+              <pattern
+                id={`${uid}-pat`}
+                width={spec().motif === 'dots' || spec().motif === 'grid' ? 22 : spec().motif === 'stripes' ? 24 : 28}
+                height={spec().motif === 'waves' ? 20 : spec().motif === 'dots' || spec().motif === 'grid' ? 22 : spec().motif === 'stripes' ? 24 : 28}
+                patternUnits="userSpaceOnUse"
+              >
+                {renderPatternContent(spec())}
+              </pattern>
+            </defs>
+            {renderAnimal()}
+            <rect
+              width="180"
+              height="210"
+              fill={`url(#${uid}-pat)`}
+              mask={`url(#${uid}-mask)`}
+              opacity="0.52"
+              style={{ 'mix-blend-mode': 'multiply' }}
+            />
+          </>
+        )}
+      </Show>
     </svg>
   );
 }
