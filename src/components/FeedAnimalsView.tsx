@@ -244,17 +244,19 @@ export function FeedAnimalsView() {
         }, 80);
       }
     } else {
+      // Allow feeding extra/silly items! The animal still swallows it with a goofy reaction
       setMisses((m) => m + 1);
       setMood('yuck');
       setFeedbackKind('bad');
-      setFeedbackText('Yuck! Not that!');
+      const wantedName = FEED_FOODS[wanted]?.label ?? wanted;
+      setFeedbackText(`Bleh! Ate it! Still want ${wantedName}!`);
       playYuckSound();
 
       if (moodTimer !== undefined) window.clearTimeout(moodTimer);
-      moodTimer = window.setTimeout(() => setMood('idle'), 650);
+      moodTimer = window.setTimeout(() => setMood('idle'), 680);
 
       if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
-      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 850);
+      feedbackTimer = window.setTimeout(() => setFeedbackText(null), 950);
     }
   };
 
@@ -380,11 +382,13 @@ export function FeedAnimalsView() {
       const lvl = currentLevel();
       const wanted = lvl.cravings[bitesFed()];
       const isGoatCooling = lvl.isGoat && performance.now() < goatCooldownUntil;
-      if (!isGoatCooling && (lvl.isGoat || d.foodId === wanted) && animalRef) {
+      if (!isGoatCooling && animalRef) {
         if (lvl.isGoat) {
           goatCooldownUntil = performance.now() + 350;
         }
-        setBarFed((b) => b + 1);
+        if (lvl.isGoat || d.foodId === wanted) {
+          setBarFed((b) => b + 1);
+        }
         const ar = animalRef.getBoundingClientRect();
         setMood('open');
         launchFly(
@@ -399,9 +403,6 @@ export function FeedAnimalsView() {
           190
         );
       } else {
-        if (droppedNear && !isGoatCooling) {
-          feedAttempt(d.foodId);
-        }
         launchFly(d.foodId, e.clientX, e.clientY - 54, d.originX, d.originY, 'return', 320);
       }
     } else {
