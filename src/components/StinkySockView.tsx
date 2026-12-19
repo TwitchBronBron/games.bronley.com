@@ -447,10 +447,10 @@ export function StinkySockView() {
       elapsed += dt * 1000;
       setHideTimeLeft(Number(Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)));
 
-      // Line-of-sight shadow occlusion: anywhere behind an active prop (below its y and within its shadow width)
+      // Tight shadow occlusion: garment must actually stand behind an active prop (not just nearby!)
       const activeSpots = hideSpots().filter((s) => !s.taken);
       const behindSpot = activeSpots.find(
-        (spot) => ny >= spot.y - 8 && Math.abs(nx - spot.x) < 15
+        (spot) => ny >= spot.y - 2 && ny <= spot.y + 18 && Math.abs(nx - spot.x) < 9.5
       );
       const behind = Boolean(behindSpot);
       setIsHiddenBehindCover(behind);
@@ -498,15 +498,16 @@ export function StinkySockView() {
         }
       }
 
-      // Only spot if beam is actively sweeping, garment is NOT behind tall cover, and inside beam
-      if (phase === 'on' && !behind && ny > 28 && Math.abs(nx - bx) < 9 && !caughtFlash()) {
+      // Instantly zap/attack when the sweeping alien ray touches an exposed garment
+      if (phase === 'on' && !behind && ny > 24 && Math.abs(nx - bx) < 13 && !caughtFlash()) {
         sfx.alarm();
         setMisses((m) => m + 1);
         setCaughtFlash(true);
+        setHideBeamX(nx);
         setFeedbackKind('bad');
-        setFeedbackText('🧼 Spotted!');
+        setFeedbackText('⚡ ZAPPED! Hide behind cover!');
         if (caughtTimer !== undefined) window.clearTimeout(caughtTimer);
-        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 1400);
+        caughtTimer = window.setTimeout(() => setCaughtFlash(false), 1100);
         if (feedbackTimer !== undefined) window.clearTimeout(feedbackTimer);
         feedbackTimer = window.setTimeout(() => setFeedbackText(null), 900);
       }
